@@ -12,6 +12,9 @@ convergence shares the execution ceiling and does not get a fresh budget.
    unresolved decision requires the user's input.
 3. Keep recommendations advisory unless the governing requirement, user
    instruction, or an existing quality gate makes them binding.
-4. Report the final disposition and evidence.
+4. Before reporting completion, apply the Closing Question in
+   `workflows/modes/review.md` to the final target. Applying its simpler
+   alternative is a fix, re-reviewed within the same limits.
+5. Report the final disposition and evidence.
 
 Procedure: `workflows/actions/converge.md` supplies additional detail.

@@ -12,6 +12,16 @@ or implementation.
    them. Preserve security, correctness, and user-authorized stop rules.
 3. Separate defects from optional improvements.
 
+## Closing Question
+
+When the target includes an implementation, ask before completing the review
+cycle: "is this implementation the simplest it can be, touching the fewest lines
+of code and minimizing impact on external interfaces and dependencies?" Fewer
+lines never justify a parallel path or weaker required behavior or evidence.
+Answer with evidence; a "no" names the simpler alternative. Do not report the
+review complete until a "no" is resolved or its remaining reason is stated. The
+question adds no review round and raises no spending limit.
+
 ## Source-Code Boundaries
 
 For source changes, review `modularity-and-encapsulation` against Architecture, Contracts, and the project checker evidence. Inspect relevant imports, exports, mutable state/invariants, vendor-type leakage, integration translation and construction ownership. Respect the chosen style and authorized exceptions. Report missing adoption or new violations; do not infer semantics from a populated table.

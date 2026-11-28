@@ -25,7 +25,8 @@ tests while retaining proof of the governing outcomes. Test names follow
 `workflows/concerns/testing/practices.md`.
 
 Before claiming completion, make an adversarial review pass against the
-governing criteria and integration risks. Check:
+governing criteria and integration risks, and apply the Closing Question in
+`workflows/modes/review.md`. Check:
 
 - Each mapped test exists, cites its criterion, asserts its actual outcome and
   ran successfully at the required layer. Names, citations and a green aggregate
