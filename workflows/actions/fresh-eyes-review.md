@@ -41,6 +41,9 @@ test, metric, or measurement must point to the test or observation behind it.
 Do not revise artifacts automatically. Recommend follow-ups when they would
 help.
 
+Before reporting the review complete, apply the Closing Question in
+`workflows/modes/review.md` and include its answer in the report.
+
 ## Optional structured report
 
 When requested, summarize status and findings using

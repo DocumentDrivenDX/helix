@@ -33,12 +33,16 @@ its requirements, decisions, and tests. Use the review action for each pass.
    streak is reached, the round or spending limit is reached, progress stalls,
    or an unresolved decision needs the user's input.
 
+Before reporting completion, apply the Closing Question in
+`workflows/modes/review.md` to the final target. Unless review-only, applying its
+simpler alternative within scope is a fix, re-reviewed under step 3.
+
 Existing build, test, security, and conformance requirements remain binding
 when they apply. External review is useful evidence, but its availability does
 not block a decision.
 
 ## Output
 
-Report the target, number of rounds, final disposition, resolved blockers, and
-any remaining blockers or advisory findings. Support the conclusion with
-evidence.
+Report the target, number of rounds, final disposition, resolved blockers, any
+remaining blockers or advisory findings, and the Closing Question's answer.
+Support the conclusion with evidence.
