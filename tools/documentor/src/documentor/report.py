@@ -1,11 +1,6 @@
-"""How a guide was made, and what would make it better.
+"""What would make a guide better.
 
-`build_report` is the site's "How this guide was made" page, generated at every site build: what
-detection found in the repository and the evidence for each trait, every page with its kind, how it
-was made, who wrote and evaluated it, and how many sources it cites, the architecture views, the
-site's other sections, and the HELIX artifacts that would improve the guide.
-
-`gaps` is that last list on its own (also in `documentor status`): a written page records each
+`gaps` is the list of HELIX artifacts that would improve it (shown by `documentor status`): a written page records each
 HELIX artifact it had to be written without (`<!-- helix:gap artifact:<type> -->`), and the list
 groups them by artifact, so the artifact that would improve the most pages comes first.
 
@@ -19,8 +14,7 @@ import html
 import subprocess
 from pathlib import Path
 
-from documentor import check
-from documentor.lib import PagePlan, incidental, load_traits, repository_files
+from documentor.lib import PagePlan
 
 
 def gaps(pages: list[PagePlan]) -> list[tuple[str, list[str]]]:
@@ -39,65 +33,6 @@ def gap_lines(pages: list[PagePlan]) -> list[str]:
     lines = ["", "Artifacts that would improve the guide (ask HELIX for each; the pages listed are then rewritten from it):"]
     lines += [f"  {artifact:24} {len(keys)} page{'s' if len(keys) != 1 else ''}: {', '.join(keys)}" for artifact, keys in found]
     return lines
-
-
-def _cell(text: str) -> str:
-    return str(text).replace("|", "\\|")
-
-
-def build_report(root: Path, config: dict, pages: list[PagePlan], sections: list[dict]) -> str:
-    """The body of "How this guide was made" (Markdown, without its title)."""
-    from documentor import detect
-
-    lines = ["Every page of this site was made from the repository by documentor, and is rebuilt when the "
-             "repository changes. This page says how each one was made.", "", "## What the repository is", ""]
-    files = [f for f in repository_files(root) if not incidental(f)]
-    chosen = set((config.get("publish") or {}).get("traits") or [])
-    scores = [s for s in (detect.score(root, files, t) for t in load_traits(config, root)) if s.matches]
-    lines += ["| Trait | Chosen | Confidence | Evidence |", "|---|---|---:|---|"]
-    for s in sorted(scores, key=lambda s: -s.confidence):
-        evidence = "; ".join(f"`{m.signal}`" for m in s.matches)
-        lines.append(f"| {s.trait.get('title', s.trait['id'])} | {'yes' if s.trait['id'] in chosen else 'no'} | "
-                     f"{s.confidence:.2f} | {_cell(evidence)} |")
-    lines += ["", "## The pages", "", "| Reader | Page | Kind | Made by | Evaluated by | Sources | State |",
-              "|---|---|---|---|---|---:|---|"]
-    for page in pages:
-        made = {"generated": f"generator `{page.generator or page.command}`", "delegated": page.tool or "its tool",
-                "existing": "a person (adopted)", "written": "an agent"}.get(page.work, page.work)
-        evaluated, count = "—", "—"
-        path = root / page.path
-        if path.is_file() and page.work != "delegated":
-            parsed = check.parse_page(path)
-            if parsed is not None:
-                count = str(len(parsed.sources))
-                if parsed.meta.get("written"):
-                    made = parsed.meta["written"]
-                reviewed = parsed.meta.get("reviewed", "")
-                evaluated = reviewed.split("/")[1] if reviewed.count("/") >= 2 else ("—" if page.work == "generated" else "not yet")
-        lines.append(f"| {page.audience} | {_cell(page.title)} | {page.kind} | {_cell(made)} | {evaluated} | {count} | "
-                     f"{page.entry.get('state', '?')} |")
-    from documentor.architecture.model import default_model, load
-
-    model_path = default_model(root)
-    if model_path.is_file():
-        model = load(model_path)
-        lines += ["", "## The architecture views", "",
-                  f"Drawn from `{model_path.relative_to(root).as_posix()}`: {len(model.elements)} parts and "
-                  f"{len(model.relations)} connections, each citing the file that shows it.", "",
-                  "| View | Type | Parts |", "|---|---|---:|"]
-        lines += [f"| {_cell(v.title or v.id)} | {v.type}{' (presented)' if v.present else ''} | {len(v.elements)} |"
-                  for v in model.views.values()]
-    extra = [s for s in sections if s.get("id") not in {p.audience for p in pages}]
-    if extra:
-        lines += ["", "## The other sections", ""] + [f"- {s['title']}: {s.get('reader', '')}" for s in extra]
-    found = gaps(pages)
-    if found:
-        lines += ["", "## What would improve this guide", "",
-                  "These pages were written without a HELIX artifact that would hold what they explain. "
-                  "Writing the artifact (ask HELIX for it) lets the pages be rewritten from it.", "",
-                  "| Artifact | Pages written without it |", "|---|---|"]
-        lines += [f"| `{a}` | {', '.join(keys)} |" for a, keys in found]
-    return "\n".join(lines) + "\n"
 
 
 VIEWS = ("desktop", "dark", "phone")

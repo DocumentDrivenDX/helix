@@ -82,7 +82,7 @@ The containers are Python modules under `src/documentor/`, plus the catalog and 
 | `src/documentor/prose.py` | Measures a page's prose against its voice profile and word budget |
 | `src/documentor/site.py` | Assembles existing or scaffolded sites, schemas, and Concourse assets |
 | `src/documentor/concourse.py` | Verifies and installs Concourse browser assets into a Hugo site |
-| `src/documentor/report.py` | The "How this guide was made" page, the gap list `status` prints, and `site --shots` screenshots |
+| `src/documentor/report.py` | The gap list `status` prints, and `site --shots` screenshots |
 | `src/documentor/theme.py` | Maps the project's ux-builder theme onto the site, the views, the presentations, and the decks |
 | `src/documentor/schemas.py` | Collects declared schemas, preserves source bytes and provenance, and publishes the pinned browser |
 | `src/documentor/umf_tables.py` | Detects and reads UMF TableSpec tables for references and publication |
@@ -158,7 +158,7 @@ The schema publisher preserves unrelated files and refuses unowned output collis
 
 The Pages template, `src/documentor/catalog/ci/github-pages.yml`, requires selecting a release with UMF support; preflight rejects the placeholder or a tool without schema publication.
 
-A new site gets a Presentations section, one per view marked `present = true`, and a "How this guide was made" page. `site` omits, and names, any presentation the host cannot render.
+A new site gets a Presentations section, one per view marked `present = true`. `site` omits, and names, any presentation the host cannot render.
 
 </details>
 

@@ -47,7 +47,7 @@ The code is one package, `src/documentor/`, with one module per pipeline step; a
 | `src/documentor/check.py` | Checks provenance, links, paths, handling, and prose; stamps source digests |
 | `src/documentor/prose.py` | Measures prose against the voice profile and word budget |
 | `src/documentor/site.py` | Emits pages into an existing mkdocs or Hugo site, or writes a new one |
-| `src/documentor/report.py` | The "How this guide was made" page, the missing HELIX artifacts, and site screenshots |
+| `src/documentor/report.py` | The missing HELIX artifacts, and site screenshots |
 | `src/documentor/theme.py` | The project's ux-builder theme for the site, views, presentations, and decks |
 | `src/documentor/schemas.py` | Publishes versioned design schemas and the UMF browser |
 | `src/documentor/umf_tables.py` | Reads UMF TableSpec tables for generated data references |

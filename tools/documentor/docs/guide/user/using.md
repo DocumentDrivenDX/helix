@@ -132,14 +132,7 @@ A new site needs only Hugo. For the Hextra theme, set `site.target: hextra` unde
 
 For an existing Hugo site, the content folder is the one its `module.mounts` maps to `content`, or else its `content/` folder. Set `site_dir` or `content_root` under `publish.site` to choose another. Files a guide page links go beside the pages. Schema publication separately writes the browser, catalog, and source downloads into the site's static folder.
 
-A Hugo site and a new site also get a page named "How this guide was made", rebuilt at every build. In a new site it is its own section; in an existing Hugo site it sits inside the guide's section. It shows:
-
-- the repository traits detection found, with the evidence for each
-- every page, with its kind, who made and evaluated it, its source count, and its state
-- the architecture views and the site's other sections
-- the HELIX planning documents that would improve the guide, as `status` lists them
-
-Two more settings under `publish.site` add sections the guide does not write:
+Two settings under `publish.site` add sections the guide does not write:
 
 | Setting | What it adds |
 |---|---|
@@ -148,7 +141,7 @@ Two more settings under `publish.site` add sections the guide does not write:
 
 A section's command gets `DOCUMENTOR_SECTION_OUT`, set to that section's folder in the site. If the command fails, `build` stops.
 
-In a new site, `build` lists the record and each generated section in the navigation, ahead of "How this guide was made". A section appears only once its folder exists in the site. The record's navigation title is `Record` unless `record_title` under `publish.site` names another.
+In a new site, `build` lists the record and each generated section in the navigation. A section appears only once its folder exists in the site. The record's navigation title is `Record` unless `record_title` under `publish.site` names another.
 
 Use [Concourse integration](../developer/embedding.md#inline-comments) for optional comments; deploy its service separately.
 

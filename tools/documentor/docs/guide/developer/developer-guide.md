@@ -71,7 +71,7 @@ Code is in `src/documentor`, tests in `tests`, and design records in `docs/helix
 | `src/documentor/generate.py` | Generators for pages whose facts come from a structured source |
 | `src/documentor/write.py` | Drives the agent that writes and evaluates written pages (ADR-003) |
 | `src/documentor/check.py` | The CI gate: missing, stale, or unreviewed pages |
-| `src/documentor/report.py` | The site's "How this guide was made" page, and the missing artifacts the pages name |
+| `src/documentor/report.py` | The missing artifacts the pages name |
 | `src/documentor/site.py` | Assembles the pages into a site |
 | `src/documentor/schemas.py` | Publishes referenced schemas and the pinned UMF browser |
 | `src/documentor/umf_tables.py` | Reads UMF TableSpec sources for data references |
