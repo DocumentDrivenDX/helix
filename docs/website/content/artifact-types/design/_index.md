@@ -23,8 +23,11 @@ Decide how to build it. Capture trade-offs, contracts, and architecture decision
   {{< card link="data-design/" title="Data Design" subtitle="Design-level data architecture covering entities, stores, access patterns, constraints, and migration strategy." >}}
   {{< card link="proof-of-concept/" title="Proof of Concept" subtitle="Minimal working implementation that validates a risky technical concept end-to-end before production design or build commitment." >}}
   {{< card link="security-architecture/" title="Security Architecture" subtitle="Design-level security architecture that maps trust boundaries, controls, and security decisions to implementation and testing." >}}
-  {{< card link="tech-spike/" title="Technical Spike" subtitle="Time-boxed investigation that answers one technical question with evidence before implementation." >}}
+  {{< card link="tech-spike/" title="Technical Spike" subtitle="Time-boxed investigation that answers one technical question with evidence before implementation. Two scopes, set in frontmatter as `ddx.scope`. The default is…" >}}
   {{< card link="data-architecture/" title="Data Architecture" subtitle="Captures the data pipeline architecture, medallion topology, streaming vs batch semantics, processing frameworks, governance model, and quality contracts. The…" >}}
+  {{< card link="decision-brief/" title="Decision Brief" subtitle="A contextual recommendation made before a formal decision. It states the decision and the context it is made in (the requirements, constraints, and concerns th…" >}}
   {{< card link="design-system/" title="Design System" subtitle="The per-project interface-system instance: the concrete UX/design-system decisions this app commits to. It captures the navigation model and active-state conve…" >}}
   {{< card link="solution-overview/" title="Solution Overview" subtitle="Explain the overall solution to a new developer before they read detailed designs." >}}
+  {{< card link="user-flow/" title="User Flow" subtitle="How people move between the views of one feature: the views (screens, modals, panels, voice or chat turns), the actions that connect them, the decision points,…" >}}
+  {{< card link="wireframe/" title="Wireframe" subtitle="The annotated wireframe for one view of a user flow: its modality (screen, voice or chat), a layout per size class with each element annotated, the states the…" >}}
 {{< /cards >}}

@@ -16,6 +16,8 @@
 
 set -euo pipefail
 
+. "$(dirname "${BASH_SOURCE[0]}")/lib/uvpy.sh"
+
 OUT_PARENT="dist/plugin-package"
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -40,6 +42,9 @@ required_paths=(
   ".claude-plugin/plugin.json"
   ".claude-plugin/marketplace.json"
   ".codex-plugin/plugin.json"
+  "LICENSE"
+  "LICENSE-MIT"
+  "LICENSE-APACHE"
   "hooks/hooks.json"
   "$SRC_SKILL"
   "skills/helix/scripts/validate-instance.py"
@@ -57,7 +62,7 @@ for path in "${required_paths[@]}"; do
   fi
 done
 
-python3 - "$SRC_SKILL" <<'PY'
+uvpy - "$SRC_SKILL" <<'PY'
 import re
 import sys
 
@@ -80,6 +85,7 @@ PY
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR/.claude-plugin" "$OUT_DIR/.codex-plugin" "$OUT_DIR/hooks" "$OUT_DIR/skills/helix"
 
+cp -f LICENSE LICENSE-MIT LICENSE-APACHE "$OUT_DIR/"
 cp -f .claude-plugin/plugin.json "$OUT_DIR/.claude-plugin/plugin.json"
 cp -f .claude-plugin/marketplace.json "$OUT_DIR/.claude-plugin/marketplace.json"
 cp -f .codex-plugin/plugin.json "$OUT_DIR/.codex-plugin/plugin.json"
@@ -87,9 +93,9 @@ cp -f hooks/hooks.json "$OUT_DIR/hooks/hooks.json"
 cp -f "$SRC_SKILL" "$OUT_DIR/skills/helix/SKILL.md"
 cp -Rf skills/helix/scripts "$OUT_DIR/skills/helix/scripts"
 
-python3 scripts/sync_references.py "$OUT_DIR/skills/helix/references" >/dev/null
+uvpy scripts/sync_references.py "$OUT_DIR/skills/helix/references" >/dev/null
 
-python3 - "$OUT_DIR/PACKAGE-SOURCE.json" <<'PY'
+uvpy - "$OUT_DIR/PACKAGE-SOURCE.json" <<'PY'
 import json
 import subprocess
 import sys

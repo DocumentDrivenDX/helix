@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml>=6"]
+# ///
 """check-deliverable — deterministic gate for a HELIX deliverable script.
 
 Checks a deck / one-pager / brief script (the `deliverable` artifact type)
@@ -23,7 +27,7 @@ from pathlib import Path
 try:
     import yaml
 except ImportError:  # pragma: no cover
-    print("check-deliverable.py needs PyYAML (python3 -m pip install pyyaml)", file=sys.stderr)
+    print("error: PyYAML is not available; run this script with `uv run --script`, or work by hand (workflows/references/without-scripts.md)", file=sys.stderr)
     sys.exit(2)
 
 LABEL_TITLES = {
@@ -972,7 +976,9 @@ def main() -> int:
             add("BLOCKING", "render.targets", "Render section lists no rendered target path")
     exports = (ddx.get("authoring", {}) or {}).get("export") if isinstance(ddx, dict) else None
     if not exports:
-        add("WARNING", "frontmatter.export", "ddx.authoring.export lists no rendered files")
+        add("WARNING", "frontmatter.export", "ddx.authoring.export names no rendered file")
+    elif not isinstance(exports, str):
+        add("WARNING", "frontmatter.export", "ddx.authoring.export must be one path string (DDx rejects a list); list every render under Render")
 
     return report(findings, args.format, path)
 

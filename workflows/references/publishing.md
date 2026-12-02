@@ -84,6 +84,8 @@ publish:
     name: synaptiq           # a theme in the tokens' manifest; the site, the architecture views, presentations, and decks wear it
     appearance: system       # light | dark | system (the site follows the reader; drawings use light unless dark)
     tokens: 1.6.0            # optional: another published version, or a path to a local tokens build
+  visuals: ux-builder        # optional: draw the model's views as umf.visual documents with @ux-builder/visuals
+                             # (or {renderer: ux-builder, command: "<renderer command>"}; references/visuals.md)
   agent:                     # optional: the agent `documentor write` drives; DOCUMENTOR_AGENT overrides the command
     command: "my-agent --model {model}"   # the prompt on stdin, the page on stdout
     writer: opus
@@ -105,6 +107,8 @@ publish:
 ```
 
 **Theme.** With `publish.theme`, every rendering wears one theme: the site loads the theme's CSS, fonts, and brand artwork, and maps its roles onto the theme's `--piq-*` tokens; the architecture views and presentations draw in its colors (a model's own `[theme]` still overrides a role); a deck takes its colors and keeps typefaces every presentation program has. The tokens are fetched once from the npm registry; without the network, or without `publish.theme`, the look is the packaged neutral theme. An existing Hugo or mkdocs site keeps its own look.
+
+**Visuals.** With `publish.visuals`, documentor projects each view of the architecture model into a `umf.visual` document under `<out>/visuals/` and has ux-builder's renderer draw it in the project's theme: an SVG whose colors follow the page's theme and the reader's light or dark setting, Mermaid for the Markdown record, and a plate and a presentation where they apply. On the site, each generated view and each ```` ```visual id=… ```` block shows the drawn visual inline, with its takeaway as the caption and the picture in words beside it; the Markdown keeps its Mermaid. `documentor check` fails when a visual no longer matches the model, without needing the renderer.
 
 **Schema.** `publish.schema` names the version of this contract the block follows. A block without it is version 1. A key whose meaning changes raises the version; a new optional key does not. documentor refuses a block whose schema it does not read, rather than misread it, and `documentor init` writes the version it reads.
 
@@ -174,12 +178,13 @@ It does not edit artifacts. A page that finds an artifact out of date with the c
 
 Schema references use `ddx.schemas`, defined in
 `workflows/references/umf-schemas.md`. `documentor site` automatically collects
-references under the active HELIX root for Hugo, static, and Hextra targets.
+references under the active HELIX root and the guide output for Hugo, static,
+and Hextra targets.
 It generates `/schemas/`, original source downloads, provenance with SHA-256
 digests, and an embedded UMF schema browser. Published artifacts and referenced
 guide pages gain links to the selected schema and optional definition. Relative
 URLs preserve deployment prefixes such as `/helix/`. No references means no
-browser dependency or generated section. Existing sources are never rewritten.
+browser dependency or generated section. Existing sources are never rewritten. The embedded browser follows the host page’s resolved light or dark theme, including live changes; the standalone explorer follows the saved site preference or the system theme. Theme changes preserve the selected schema and definition.
 
 Install `@documentdrivendx/umf-schema-browser@2.0.0` with the site's package
 manager and commit its lockfile. The publisher looks under `node_modules/` and
@@ -194,10 +199,17 @@ documentor schemas --root . --check  # fail on changed sources, metadata or asse
 ```
 
 `--content` and `--static` can select output directories for another site build.
-The default is the configured Hugo content root and static directory. Run the
-generation step before plain Hugo builds, and the check after generation in CI.
+For Hugo, defaults follow its content mount and static directory; static and
+Hextra use `.helix/site/content` and `.helix/site/static`. Run generation before
+plain Hugo builds. Source drift belongs to the generated-site gate; the schema
+check compares a previously generated publication with current inputs.
 A missing source, conflicting identity, nonexistent selected definition, syntax
 error, transport limit violation, or missing browser package fails the build.
 Rendering and syntax checks establish no native semantic or instance-validation
 claim; run the appropriate pinned UMF/native validator separately. The browser
 loads only selected sources; full-text search of unloaded sources is not implied.
+
+The schema publisher records ownership in its manifest and index marker. It
+refuses to replace unowned schema directories or indexes, preserves unrelated
+files added beside generated output, and retires only unchanged generated files
+listed by its previous inventory. Retirement leaves an unrelated index alone.

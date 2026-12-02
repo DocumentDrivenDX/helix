@@ -1,19 +1,22 @@
-<!-- helix:publish audience=user page=using kind=how-to voice=public-site budget=1500 written=agent-opus reviewed=2026-10-22/agent-sonnet/5d554a8aa8e39766 -->
+<!-- helix:publish audience=user page=using kind=how-to voice=public-site budget=1500 written=codex reviewed=2026-11-27/claude-author-diff-check/6bfb1bcdb1b98053 -->
 <!-- helix:gap artifact:feature-specification -->
 <!-- helix:gap artifact:user-stories -->
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
-<!-- helix:source src/documentor/cli.py sha256:0707cd738e9b6418 -->
-<!-- helix:source src/documentor/write.py sha256:2118376b2c167085 -->
-<!-- helix:source src/documentor/site.py sha256:7462ea891ccb5b5a -->
+<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
+<!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
+<!-- helix:source src/documentor/site.py sha256:db005a9f2608f6c9 -->
 <!-- helix:source src/documentor/report.py sha256:0f48cfca412184a2 -->
-<!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:fa22a42e759b3fda -->
+<!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
+<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
+<!-- helix:source src/documentor/catalog/ci/github-pages.yml sha256:5656014516fa3a2d -->
+<!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
 # Using the product
 
-documentor builds a repository's documentation and keeps it current. That documentation is the repository's *guide*. The tasks below follow the order you meet them.
+Maintain the repository guide.
 
-Every command runs from the repository's root folder, or from another folder given with `--root DIR`. If the repository has no guide yet, start with [Getting started](index.md).
+Use the repository root or `--root DIR`. Start with [Getting started](index.md) for a new guide.
 
-The guide's settings live in the `publish:` block of `.helix.yml`. That block has a `schema` number, which must match the schema your documentor reads. On a mismatch, `status`, `build`, `write`, `check`, and `prompt` stop and tell you to use the documentor from the block's HELIX release. `init`, `review`, and `adopt` do not check the schema.
+Settings live in `.helix.yml` under `publish:`. Its `schema` must match documentor: `status`, `build`, `write`, `check`, and `prompt` reject mismatches; `init`, `review`, and `adopt` do not check it.
 
 ## See what the guide needs
 
@@ -24,7 +27,7 @@ documentor status --format json
 
 `status` lists every page of the guide under its audience, with the page's state and what it needs next. [Getting started](index.md#your-first-task-one-worked-session-step-by-step) explains each state mark.
 
-The list ends with `For the agent`, an ordered work list. Pages to adopt come first, then missing pages, then stale ones, then ones nobody has evaluated.
+`For the agent` orders work: adopt, write missing pages, update stale pages, evaluate.
 
 A *written page* needs explanation, so an AI agent writes it. If the agent lacked a planning document it was told to read, the page's row says `written without` and names that document.
 
@@ -127,7 +130,7 @@ The site goes where your repository already publishes:
 
 A new site needs only Hugo. For the Hextra theme, set `site.target: hextra` under `publish:` in `.helix.yml`; it also needs Go, and the network once. `documentor doctor` marks each tool `ok` or `missing`.
 
-For an existing Hugo site, the content folder is the one its `module.mounts` maps to `content`, or else its `content/` folder. Set `site_dir` or `content_root` under `publish.site` to choose another. Files a page links go beside the pages, so the site's static folder stays untouched.
+For an existing Hugo site, the content folder is the one its `module.mounts` maps to `content`, or else its `content/` folder. Set `site_dir` or `content_root` under `publish.site` to choose another. Files a guide page links go beside the pages. Schema publication separately writes the browser, catalog, and source downloads into the site's static folder.
 
 A Hugo site and a new site also get a page named "How this guide was made", rebuilt at every build. In a new site it is its own section; in an existing Hugo site it sits inside the guide's section. It shows:
 
@@ -146,6 +149,8 @@ Two more settings under `publish.site` add sections the guide does not write:
 A section's command gets `DOCUMENTOR_SECTION_OUT`, set to that section's folder in the site. If the command fails, `build` stops.
 
 In a new site, `build` lists the record and each generated section in the navigation, ahead of "How this guide was made". A section appears only once its folder exists in the site. The record's navigation title is `Record` unless `record_title` under `publish.site` names another.
+
+Use [Concourse integration](../developer/embedding.md#inline-comments) for optional comments; deploy its service separately.
 
 ### Look at the built pages
 
@@ -174,6 +179,23 @@ It exits with status 1 when any of these hold:
 It prints up to ten unfinished pages, each with what it needs. Run `build` for generated pages and `write` for written ones, then check again.
 
 To run the gate on every pull request, copy the CI template into your repository as `guide.yml` in the .github/workflows folder. The template ships inside the `documentor` package at `src/documentor/catalog/ci/github-actions.yml`. It is also in the [HELIX repository](https://github.com/DocumentDrivenDX/helix/blob/main/tools/documentor/src/documentor/catalog/ci/github-actions.yml). Set its `DOCUMENTOR` variable to the HELIX release you use.
+
+## Publish design schemas
+
+Install the browser at the site root: Hugo, static, and Hextra assembly publishes declared schemas and discovered UMF tables with provenance and downloads. For plain Hugo, run:
+
+```sh
+npm install --save-exact @documentdrivendx/umf-schema-browser@2.0.0
+```
+
+Declare existing sources using the [schema-reference format](../../../src/documentor/catalog/helix/references/umf-schemas.md).
+
+```sh
+documentor schemas --root .
+documentor schemas --root . --check
+```
+
+Publication rejects invalid references, unowned output collisions, and stale output; browsing does not validate application data. Before using `src/documentor/catalog/ci/github-pages.yml`, replace its placeholder with a release containing UMF support.
 
 ## Keep the guide current
 

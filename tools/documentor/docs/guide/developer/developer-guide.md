@@ -1,25 +1,33 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-10-22/agent-sonnet/37bf692a709e8c39 -->
-<!-- helix:source pyproject.toml sha256:74a08b4781a32616 -->
-<!-- helix:source justfile sha256:33d64f77836eb9e1 -->
-<!-- helix:source ../../.github/workflows/documentor.yml sha256:ab2fb8338de1a028 -->
-<!-- helix:source ../../.github/workflows/release-tag.yml sha256:cf31b27d56efd66b -->
-<!-- helix:source ../../.github/workflows/release-version-guard.yml sha256:31a73cb81eb3e42a -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-11-27/claude-independent-reader/f97268c061f067c8 -->
+<!-- helix:source pyproject.toml sha256:0b5a4c6ffca5d95d -->
+<!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:ae3601a7067d768e -->
+<!-- helix:source ../../scripts/release-version.py sha256:ad55a7fa2e9e59a7 -->
+<!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
+<!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:20e6696c169591b2 -->
+<!-- helix:source ../../.github/workflows/release-tag.yml sha256:9f88f30d4a26d418 -->
+<!-- helix:source ../../.github/workflows/release-version-guard.yml sha256:1037eabd32707393 -->
 <!-- helix:source ../../CONTRIBUTING.md sha256:d0027006597fad67 -->
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
-<!-- helix:source src/documentor/__init__.py sha256:e612d1e2f68f2667 -->
-<!-- helix:source src/documentor/cli.py sha256:0707cd738e9b6418 -->
+<!-- helix:source src/documentor/__init__.py sha256:70b80c2697080f92 -->
+<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
 <!-- helix:source src/documentor/report.py sha256:0f48cfca412184a2 -->
-<!-- helix:source src/documentor/lib.py sha256:7e594138b133286a -->
-<!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:fa22a42e759b3fda -->
+<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
-<!-- helix:source tests/validate-package.sh sha256:ddc499febfa0dd79 -->
-<!-- helix:source tests/validate-publish.sh sha256:fbe3dede8c6f4a24 -->
-<!-- helix:source ../../scripts/sync_references.py sha256:408f8110f448a604 -->
+<!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
+<!-- helix:source tests/validate-publish.sh sha256:3fa6ea492e8a50c5 -->
+<!-- helix:source ../../scripts/sync_references.py sha256:eb553df2940ca254 -->
+<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
+<!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
+<!-- helix:source tests/python/test_schemas.py sha256:fed68ae9a073185b -->
+<!-- helix:source tests/python/test_tempo_gaps.py sha256:270fdda9944cc658 -->
+<!-- helix:source src/documentor/catalog/ci/github-pages.yml sha256:5656014516fa3a2d -->
 # Developer guide
 
 ## Quick start
 
-To get a working copy, clone the HELIX repository, change to `tools/documentor`, run `uv sync`, and run the tests through `just`. You need Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and `just` on your `PATH`. Hugo is optional; without it, the tests skip the site build.
+Clone HELIX and enter `tools/documentor`. Use Python 3.11+, [uv](https://docs.astral.sh/uv/), and `just`; Hugo enables the optional site-build tests.
 
 ```sh
 git clone https://github.com/DocumentDrivenDX/helix
@@ -28,7 +36,7 @@ uv sync
 uv run just test
 ```
 
-`uv sync` creates `.venv` with the one runtime dependency (`pyyaml>=6`) and the `dev` group (`pytest>=8`). Each passing test script prints an `OK:` line. A failing script prints `FAIL:` with the reason and stops the run.
+`uv sync` creates `.venv` with the one runtime dependency (`pyyaml>=6`) and the `dev` group (`pytest>=8`). A passing test script prints an `OK:` line; `validate-architecture-tour.sh` prints `PASS:`. A failure stops the run; most checks print `FAIL:`.
 
 To check that the working copy's CLI runs:
 
@@ -36,7 +44,7 @@ To check that the working copy's CLI runs:
 uv run documentor --version
 ```
 
-Inside the HELIX checkout, the output is `documentor <version> (HELIX catalog live /path/to/helix/workflows)`. An installed wheel reads its packaged copy and prints `HELIX catalog packaged`. `--catalog DIR` or the `DOCUMENTOR_CATALOG` variable names another catalog.
+Inside the HELIX checkout, the output is `documentor <version> (HELIX catalog live /path/to/helix/workflows)`. An installed wheel reads its packaged copy and prints `HELIX catalog packaged <version>`, the release it shipped in. `--catalog DIR` or the `DOCUMENTOR_CATALOG` variable names another catalog.
 
 To see which optional tools the machine has (hugo, node, Chrome, LibreOffice, the agent CLI):
 
@@ -54,7 +62,7 @@ uv run documentor check --root ../some-repo
 
 ## Repository map
 
-The package is in `src/documentor`, the tests are in `tests`, and the design records are in `docs/helix`. [Architecture](architecture.md) explains how the parts fit together.
+Code is in `src/documentor`, tests in `tests`, and design records in `docs/helix`. [Architecture](architecture.md) explains how the parts fit together.
 
 | Path | What it holds |
 |---|---|
@@ -65,6 +73,8 @@ The package is in `src/documentor`, the tests are in `tests`, and the design rec
 | `src/documentor/check.py` | The CI gate: missing, stale, or unreviewed pages |
 | `src/documentor/report.py` | The site's "How this guide was made" page, and the missing artifacts the pages name |
 | `src/documentor/site.py` | Assembles the pages into a site |
+| `src/documentor/schemas.py` | Publishes referenced schemas and the pinned UMF browser |
+| `src/documentor/umf_tables.py` | Reads UMF TableSpec sources for data references |
 | `src/documentor/record.py` | Publishes the governed record (the HELIX root) into the site |
 | `src/documentor/prose.py` | Prose checks against the voice profile |
 | `src/documentor/theme.py` | Resolves the theme a project names |
@@ -74,12 +84,13 @@ The package is in `src/documentor`, the tests are in `tests`, and the design rec
 | `src/documentor/catalog/traits/` | One YAML file per trait, such as `significant.yml` |
 | `src/documentor/catalog/helix/` | The packaged HELIX catalog: `publish/`, `voice.yml`, `deliverables/`, `references/`; do not edit by hand |
 | `src/documentor/catalog/ci/github-actions.yml` | The CI template that target repositories copy |
+| `src/documentor/catalog/ci/github-pages.yml` | The Pages deployment template, with schema publication and UMF tables |
 | `src/documentor/catalog/ux-builder/` | The packaged `plain` theme, copied unchanged from `@ux-builder/tokens` |
 | `src/documentor/catalog/site/` | Site layouts and static files |
 | `tests/` | `validate-*.sh` end-to-end scripts and `tests/python/` unit tests |
 | `docs/helix/` | Product vision, PRD, ADRs, and plans |
 
-documentor uses the `plain` theme when a project names no theme, or when the named theme cannot be fetched. Every other theme comes from `@ux-builder/tokens`, through `publish.theme`.
+documentor uses the `plain` theme when a project names none or the named theme cannot be fetched. Every other theme comes from `@ux-builder/tokens`, through `publish.theme`.
 
 [Command line](cli.md) lists the CLI's commands. [Embedding the library](embedding.md) covers calling the package from Python.
 
@@ -107,16 +118,21 @@ Run one suite like this; on success the last line starts with `OK:`:
 uv run just test-write
 ```
 
-`just test-write` needs no agent credentials. The script writes a fake agent that answers writer and evaluator prompts and logs each call.
+`just test-write` needs no agent credentials; the script writes a fake agent that logs each call.
 
-`just test-publish` checks that the built site has an `about` section titled "How this guide was made", with a `## The pages` list. Without Hugo, its `OK:` line ends with `(hugo not installed; build skipped)`, and the suite still passes.
+`just test-catalog` runs the sync script in check mode. On success it prints `documentor floor matches workflows/: N files`.
 
-`just test-package` builds the wheel with `uv build` and runs the installed CLI with `uv run --isolated`. It also checks that `--catalog` refuses a directory that is no HELIX catalog.
+When a change touches `schemas.py` or `umf_tables.py`, run their pytest files before the full suite:
 
-CI is HELIX's `documentor` workflow. It runs on pull requests and pushes to `main` that touch documentor, HELIX's publish catalog, or HELIX's voice profiles.
+```sh
+uv run python -m pytest -q tests/python/test_schemas.py tests/python/test_tempo_gaps.py
+uv run just test
+```
+
+CI is the `documentor` job in HELIX's `Test` workflow. It runs on pull requests matching its path filter, and on manual, weekly, and release runs, but not pushes to `main`.
 
 <details>
-<summary>The CI job, from HELIX's documentor workflow</summary>
+<summary>The CI job, from HELIX's <code>Test</code> workflow</summary>
 
 ```yaml
 - uses: astral-sh/setup-uv@v6
@@ -147,13 +163,15 @@ documentor/deliverable/icons/
 documentor/deliverable/package.json
 ```
 
-A new packaged file the CLI needs at run time belongs in this list.
+A new packaged file the CLI needs at run time belongs in this list. `just test-package` also checks that `--catalog` refuses a directory that is no HELIX catalog.
 
 </details>
 
 ## Making a change
 
-To make a change, edit the module or catalog file, add an assertion to the matching test script, and run that suite before the full suite. HELIX's [AGENTS.md](../../../../../AGENTS.md) and [CONTRIBUTING.md](../../../../../CONTRIBUTING.md) set the contributor rules. Commit messages state the resulting behaviour in one sentence.
+To make a change, edit the module or catalog file, add an assertion to the matching test script, and run that suite before the full suite. HELIX's [AGENTS.md](../../../../../AGENTS.md) and [CONTRIBUTING.md](../../../../../CONTRIBUTING.md) set the contributor rules.
+
+All Python runs through uv; also run `just test-python-policy` from the HELIX root.
 
 1. Create a branch from `main`:
 
@@ -163,13 +181,13 @@ To make a change, edit the module or catalog file, add an assertion to the match
 
 2. Make the change. For example, to change which files a trait detects, edit its YAML under `src/documentor/catalog/traits/`.
 
-3. Add an assertion to the matching script. Each script builds a scratch repository in a temporary directory, runs the CLI, and calls `fail` when a result is wrong:
+3. Add an assertion to the matching script. Scripts exit with an error on a wrong result:
 
    ```sh
    fail() { echo "FAIL: $*" >&2; exit 1; }
    ```
 
-4. Run the suite, then everything. Every script ends with an `OK:` line:
+4. Run the suite, then everything:
 
    ```sh
    uv run just test-traits
@@ -182,61 +200,56 @@ To make a change, edit the module or catalog file, add an assertion to the match
    uv run documentor init --root ../some-repo
    ```
 
-   The proposal shows the traits and pages your change adds or removes.
+   Review the proposed traits and pages.
 
 Three kinds of change follow their own path:
 
 - **A new packaged generator** registers under `[project.entry-points."documentor.generators"]` in `pyproject.toml` as `name = "module:function"`. The function takes `(root, page)` and returns `(body, source_globs)`. A repository's own generator is a command under `generated:` in its `.helix.yml` and needs no entry point.
-- **The HELIX catalog** (audiences, voice, deliverables, and the publishing and writing-pass references) comes from HELIX's `workflows/`. Change it there, then copy it rather than editing `src/documentor/catalog/helix/`:
+- **The HELIX catalog** comes from HELIX's `workflows/`. It holds `voice.yml`, the `publish/` and `deliverables/` trees, and four references: `publishing.md`, `writing-pass.md`, `architecture-model.md`, and `umf-schemas.md`. Change these under `workflows/`, then copy them rather than editing `src/documentor/catalog/helix/`:
 
   ```sh
   uv run just sync-helix
   ```
 
-  The script prints `synced documentor floor -> tools/documentor/src/documentor/catalog/helix: N files`. When the copy and `workflows/` differ, `just test-catalog` lists each `stale:` or `extra:` file and fails.
+  The script replaces the whole copy and prints `synced documentor floor -> tools/documentor/src/documentor/catalog/helix: N files`. When the copy and `workflows/` differ, `just test-catalog` lists each `stale:` or `extra:` file and fails. A new file the tool reads from `../../workflows/references/` must be added to the script's `DOCUMENTOR_FILES` list (`../../scripts/sync_references.py`).
 - **The prose checks** in `src/documentor/prose.py` must stay byte-identical to `../../skills/helix/scripts/prose_audit.py`. Change both together, or `just test-catalog` fails.
 
-A change to the CLI's behaviour may change the pages in `docs/guide/`. `uv run documentor status` lists every page of the repository's guide and what each needs next, such as missing, stale, or unreviewed:
+A change to the CLI's behaviour may change the pages in `docs/guide/`. `uv run documentor status` lists every guide page and what it needs next: missing, stale, or unreviewed.
 
 ```sh
 uv run documentor status
 ```
 
-When written pages name a HELIX artifact the repository lacks, the report ends with `Artifacts that would improve the guide`. Each line names the artifact and the pages written without it, most pages first. Once HELIX supplies that artifact, the listed pages are rewritten from it.
+When written pages name a HELIX artifact the repository lacks, the report includes `Artifacts that would improve the guide`. Each line names the artifact and the pages written without it, most pages first.
 
 ## Releasing
 
-documentor is released with HELIX: a HELIX release tag carries it, and it has no tag of its own. The steps below come from HELIX's `release-tag` and `release-version-guard` workflows; no contributor file lists release steps.
+documentor ships under HELIX release tags. The packaged catalog carries no version of its own; it ships at the HELIX version.
 
-Release work requires a separately authorized release scope ([CONTRIBUTING.md](../../../../../CONTRIBUTING.md)). No file in the repository defines that scope or says how to get it. The HELIX release owner grants it, and you need it before step 3.
+Obtain a separately authorized release scope from the HELIX release owner before step 2 ([CONTRIBUTING.md](../../../../../CONTRIBUTING.md)).
 
-1. Run every suite and the guide check from `tools/documentor`. Every script ends with an `OK:` line, and `check` exits zero:
+1. Run the suites and guide check from `tools/documentor`:
 
    ```sh
    uv run just test
    uv run documentor check --root .
    ```
 
-2. Set the release version in all five places. Each one holds the current version, and no script updates them.
+2. In GitHub's Releases UI, create a new `vX.Y.Z` tag on current `main`, write the release notes, and publish. The UI preparation workflow returns the release to draft and opens a version bump PR. GitHub Actions must have permission to create PRs in the repository.
 
-   | File | Field |
-   |---|---|
-   | `../../.claude-plugin/plugin.json` | `version` |
-   | `../../.codex-plugin/plugin.json` | `version` |
-   | `../../.claude-plugin/marketplace.json` | `version` of the `helix` entry under `plugins` |
-   | `pyproject.toml` | `version` |
-   | `src/documentor/__init__.py` | `__version__` |
+3. Review and merge that `chore(release): vX.Y.Z` PR. The shared version script updates the three plugin manifests and the package versions, runtime versions, and lockfiles for documentor. It refreshes current guide source fingerprints; stale fingerprints still require review.
 
-   The three plugin manifests decide whether HELIX gets a tag. The two documentor files decide what `documentor --version` prints.
+   The tag workflow checks all six version fields. It corrects an existing draft's tag only when the intervening changes contain version metadata and guide source fingerprints alone. If unrelated changes land meanwhile, it stops for the release owner to resolve the scope.
 
-3. Open a pull request to `main` whose title starts with `chore(release): vX.Y.Z`. On merge, HELIX's `release-tag` workflow reads the three plugin manifests. When all three equal `X.Y.Z`, it pushes the tag and starts the publish workflows.
+   It dispatches bundle publication, install smoke tests, and the Pages build. Bundle publication validates versions before any build or upload and publishes the draft with new assets and its original notes.
 
-   <details>
-   <summary>When the manifests and the title disagree</summary>
+   It then publishes `plugins/helix` to the organization marketplace; [AGENTS.md](../../../../../AGENTS.md) lists what that needs.
 
-   The workflow prints one `::error::` line per mismatched manifest, under `manifest version(s) do not match the PR title, refusing to tag:`. It exits without a tag. It also stops when the tag already exists. To recover, merge a new `chore(release):` pull request whose manifests match its title.
+   For local preparation, run from the HELIX root and open a `chore(release): vX.Y.Z` PR:
 
-   </details>
+   ```sh
+   uv run --locked python scripts/release-version.py vX.Y.Z --write
+   ```
 
 4. Check the release from the tag. The output starts with `documentor X.Y.Z`:
 
@@ -244,6 +257,6 @@ Release work requires a separately authorized release scope ([CONTRIBUTING.md](.
    uvx --from git+https://github.com/DocumentDrivenDX/helix@vX.Y.Z#subdirectory=tools/documentor documentor --version
    ```
 
-Neither release workflow reads documentor's own version, so only the step 2 edits keep `documentor --version` matched to the tag. The `release-version-guard` workflow deletes a pushed tag and its release when the plugin manifests disagree with the tag.
+The version guard checks the requested tag on manual runs. It returns invalid UI releases to draft without deleting tags. A valid published release is not retagged automatically; corrections normally use a new patch version.
 
-An installed wheel reports its catalog as `HELIX catalog packaged <version>`, the release it shipped in.
+`src/documentor/catalog/ci/github-pages.yml` pins `DOCUMENTOR` to the placeholder `REPLACE_WITH_UMF_RELEASE`. Its verify step fails until `DOCUMENTOR` names a released tag with UMF schema publication; v0.19.1 predates that support.

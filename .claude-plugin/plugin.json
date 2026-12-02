@@ -1,6 +1,6 @@
 {
   "name": "helix",
-  "version": "0.19.1",
+  "version": "0.25.1",
   "description": "HELIX methodology, artifact catalog, and routing skill for AI-assisted development.",
   "author": {
     "name": "DocumentDrivenDX",
@@ -8,6 +8,6 @@
   },
   "homepage": "https://github.com/DocumentDrivenDX/helix",
   "repository": "https://github.com/DocumentDrivenDX/helix",
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "skills": "./skills/"
 }

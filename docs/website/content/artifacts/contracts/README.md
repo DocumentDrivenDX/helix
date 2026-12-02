@@ -1,7 +1,7 @@
 ---
 title: "Contracts"
 slug: README
-weight: 400
+weight: 460
 activity: "Design"
 source: "02-design/contracts/README.md"
 generated: true

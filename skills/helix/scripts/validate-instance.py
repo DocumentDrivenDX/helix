@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml>=6"]
+# ///
 """Validate a HELIX artifact instance against its catalog type's `validation:` block.
 
 Usage:
@@ -10,9 +14,25 @@ Checks run, in order:
   pattern_checks     regex entries {pattern, expected, message[, severity]}
                      where expected is 0 (must not match) or >=N
   automated_checks   rule entries {check, type, field[, severity, message]}
-                     with type unique_constraint, module_boundaries, ux_coverage, or not_equals plus `value`;
+                     with type unique_constraint, module_boundaries, ux_coverage, findings_sources,
+                     reader_views, limits_table, or not_equals plus `value`;
                      other rule types are reported as unsupported without failing
   placeholder        leftover template markers ([TODO], TBD, [Fill in], ...)
+  structured blocks  a technology assessment's `assessment:` and a position paper's `recommendations:`
+                     and `weights:` front matter: criteria from the graph's criteria.yml, a rating or
+                     gap for every criterion and subject, stances, rationale, pinned assessments,
+                     review dates, approval given whole, and a weight (decisive, important, minor)
+                     only in a position paper and only on a criterion its assessments have a
+                     finding for (structured_blocks.py); `assessment-tables.py` keeps the
+                     Markdown tables equal to them
+  figures            `{basis=... accessed=... source=...}` attribute lists on figures: basis is
+                     published, third-party, or not-published; the first two need source and a
+                     YYYY-MM-DD accessed date (figure_attributes.py)
+  visuals            each fenced `visual` block (and each Mermaid block naming `%% id:`): an id that
+                     is present, well formed, and unique; a body naming a `source`, or a `kind`,
+                     `form`, and `question`; a form of its kind (umf.visual 1.0). A kind and form
+                     the type's meta.yml `visuals:` does not list is a warning
+                     (workflows/references/visuals.md)
   prose              for a type people read (meta.yml prose.audience: human), the voice
                      profile's limits and phrase lists in workflows/voice.yml:
                      long sentences, crowded paragraphs, overfull cells, avoided phrases, and a
@@ -28,10 +48,29 @@ effect on the scoped user outcome before blocking authorized work. Explicit
 source and identity metadata still protect authoring correctness when a ddx
 block is supplied.
 
+Scope variants: when the instance sets `ddx.scope` and the type's
+`validation.by_scope.<scope>` exists, its `required_sections`,
+`pattern_checks` and `automated_checks` replace the type-level lists.
+
+Pinned links: under `--tier publish`, when the type declares
+`validation.pin_links: {kinds: [...]}`, every `ddx.links` mapping whose `kind`
+is listed must carry `rev` (a `git:<commit>` or `sha256:<hex>` revision), so an
+issued document is reproducible from pinned sources. `pin-sources.py` fills
+and verifies pins. The flow profile's `validation.default` tier softens content
+findings to warnings until `--tier publish` is requested; lifecycle status
+selects nothing. `pin-sources.py` fills and verifies pins.
+
+Validation tiers (graph profiles, ADR-017): when the instance sets
+`ddx.status: draft` and its flow's profile (`.helix.yml` `flows[].profile`,
+default software-delivery) does not run `all` checks at draft, content checks
+(required_sections, pattern_checks, automated_checks, placeholder) are reported
+as warnings; frontmatter checks stay blocking. Any other status runs every check.
+
 Exit codes: 0 = no blocking findings, 1 = blocking findings, 2 = usage or
 resolution error (instance unreadable, type or catalog unresolvable).
 
-Requires PyYAML (`python3 -c 'import yaml'`); fails with a clear message otherwise.
+Run it with `uv run --script`; the header declares its dependencies. Without uv, do the
+checks by hand (workflows/references/without-scripts.md).
 """
 from __future__ import annotations
 
@@ -44,11 +83,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prose_audit  # noqa: E402  (sibling module, found beside this script)
+import figure_attributes  # noqa: E402  (sibling module: {basis=... accessed=... source=...} on figures)
+import structured_blocks  # noqa: E402  (sibling module: assessment and recommendations blocks)
 
 try:
     import yaml
 except ImportError:  # pragma: no cover
     yaml = None
+
+NEEDS_UV = ("PyYAML is not available. Run this script as `uv run --script validate-instance.py`, "
+            "or do the checks by hand (workflows/references/without-scripts.md)")
 
 # Uppercase ID prefixes that identify a type when the frontmatter has no
 # `ddx.type`. Catalog `id_format.prefix` entries are merged over this table.
@@ -73,6 +117,21 @@ PREFIX_TYPES = {
 PLACEHOLDER_RE = re.compile(r"\[TODO\]|\bTBD\b|<placeholder>|\[Fill in\]|\[NEEDS CLARIFICATION")
 BRACKET_TOKEN_RE = re.compile(r"(?<!\[)\[(?:[A-Z][a-z]+)(?:[ /][A-Za-z]+)*\](?!\()")
 H2_RE = re.compile(r"^##\s+(?!#)(.+?)\s*$")
+
+# The visual vocabulary: umf.visual 1.0 (DocumentDrivenDX/umf-visual CONTRACT-083, `visualForms`).
+# workflows/references/visuals.md says which kind answers which question.
+VISUAL_FORMS = {
+    "flow": ("network", "pipeline", "zoned", "lanes"),
+    "sequence": ("lifelines", "ladder"),
+    "structure": ("stack", "tree", "nested", "entities"),
+    "state": ("machine", "lifecycle"),
+    "timeline": ("milestones", "roadmap", "history"),
+    "comparison": ("matrix", "quadrant", "before-after"),
+    "metric": ("stat", "bar", "line", "meter"),
+}
+VISUAL_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([^\n]*)$")
+MERMAID_ID_RE = re.compile(r"^\s*%%\s*id:\s*(\S+)")
 KNOWN_SEVERITIES = {"blocking": "blocking", "warning": "warning", "informational": "info", "info": "info"}
 
 
@@ -121,7 +180,7 @@ def split_frontmatter(text: str) -> tuple[dict | None, str, int]:
     raw = text[4:end]
     body = text[end + 5:]
     data = yaml.safe_load(raw) or {}
-    return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 3
+    return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 4
 
 
 def strip_fences(body: str) -> str:
@@ -134,6 +193,28 @@ def strip_fences(body: str) -> str:
         else:
             out.append("" if in_fence else line)
     return "\n".join(out)
+
+
+def fenced_blocks(body: str):
+    """Yield (line index, info string, content) for each top-level fenced block.
+
+    A block closes only on a fence of its own character at least as long as the one that opened
+    it, so a ```visual sample inside a ````markdown block stays text, not a visual.
+    """
+    lines = body.split("\n")
+    i = 0
+    while i < len(lines):
+        opened = FENCE_OPEN_RE.match(lines[i])
+        if not opened or (opened.group(1)[0] == "`" and "`" in opened.group(2)):
+            i += 1
+            continue
+        fence, start = opened.group(1), i
+        close = re.compile(rf"^ {{0,3}}{re.escape(fence[0])}{{{len(fence)},}}\s*$")
+        i += 1
+        while i < len(lines) and not close.match(lines[i]):
+            i += 1
+        yield start, opened.group(2).strip(), "\n".join(lines[start + 1:i])
+        i += 1
 
 
 def line_of(body: str, offset: int, base: int) -> int:
@@ -168,6 +249,32 @@ def load_catalog(activities: Path) -> dict[str, dict]:
         type_id = (meta.get("artifact") or {}).get("id") or meta_path.parent.name
         types[type_id] = {"dir": meta_path.parent, "meta": meta}
     return types
+
+
+def find_profile(instance: Path, activities: Path) -> dict:
+    """Profile of the flow whose root contains the instance (default software-delivery)."""
+    profile_id = "software-delivery"
+    for parent in instance.resolve().parents:
+        marker = parent / ".helix.yml"
+        if not marker.is_file():
+            continue
+        try:
+            flows = (yaml.safe_load(marker.read_text(encoding="utf-8")) or {}).get("flows") or []
+        except yaml.YAMLError:
+            flows = []
+        best = None
+        for flow in flows:
+            root = (parent / str(flow.get("root", ""))).resolve()
+            if root == instance.resolve() or root in instance.resolve().parents:
+                if best is None or len(str(root)) > len(str(best[0])):
+                    best = (root, flow)
+        if best:
+            profile_id = best[1].get("profile") or profile_id
+        break
+    path = activities.parent / "profiles" / f"{profile_id}.yml"
+    if not path.is_file():
+        return {"validation": {"draft": ["all"]}}
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
 def resolve_type(fm: dict | None, explicit: str | None, instance: Path, catalog: dict[str, dict]) -> str:
@@ -222,6 +329,53 @@ def check_frontmatter(fm: dict | None, report: Report) -> None:
     home = (ddx.get("authoring") or {}).get("home") if isinstance(ddx.get("authoring"), dict) else None
     if home not in ("repo", "external-tool"):
         report.add("blocking", "frontmatter.authoring_home", "ddx.authoring.home must be `repo` or `external-tool`", 1)
+
+
+LINK_KINDS = {"informed_by", "informs", "addresses", "evaluates", "supported_by", "contradicts", "answers"}
+
+
+def check_links(fm: dict | None, profile: dict, report: Report) -> None:
+    """ddx.links shape, vocabulary, and the profile's authority grant (ADR-018)."""
+    ddx = (fm or {}).get("ddx") or {}
+    authority = profile.get("authority") or {}
+    for i, link in enumerate(ddx.get("links") or []):
+        if isinstance(link, str):
+            continue  # bare id: an upstream reference
+        if not isinstance(link, dict) or not link.get("id"):
+            report.add("blocking", f"links.{i}", "a ddx.links entry must be an id string or a mapping with `id`")
+            continue
+        kind = link.get("kind")
+        if kind is not None and kind not in LINK_KINDS:
+            report.add("warning", f"links.{i}.kind", f"link '{link['id']}' has unknown kind '{kind}'")
+        allowed = profile.get("edge_kinds")
+        if allowed and kind and kind not in {"informed_by", "informs", *allowed}:
+            report.add("warning", f"links.{i}.kind", f"link kind '{kind}' is not allowed by this flow's profile")
+        grant = link.get("authority")
+        if grant is not None and grant not in ("advisory", "governing"):
+            report.add("blocking", f"links.{i}.authority", f"link '{link['id']}' authority must be advisory or governing")
+        if grant == "governing":
+            scope = "cross_graph" if link.get("graph") else "within_graph"
+            if authority.get(scope, "advisory" if scope == "cross_graph" else "positional") == "advisory":
+                report.add("blocking", f"links.{i}.authority",
+                           f"link '{link['id']}' claims governing authority but this flow's profile grants {scope.replace('_', '-')} references advisory only; the consuming graph must grant it")
+        if kind == "answers" and not (type(link.get("question")) is int and link["question"] >= 1):
+            report.add("blocking", f"links.{i}.question",
+                       f"link '{link['id']}' answers an open question, so it names that question's number: `question: <n>`")
+        if kind == "contradicts":
+            report.add("info", f"links.{i}.contradicts", f"contradicts '{link['id']}': surfaced for review, never a validation failure")
+
+
+def check_pinned_links(fm: dict | None, pin: dict, report: Report) -> None:
+    ddx = (fm or {}).get("ddx") or {}
+    if not pin:
+        return
+    kinds = set(pin.get("kinds") or [])
+    for i, link in enumerate(ddx.get("links") or []):
+        if not isinstance(link, dict) or link.get("kind") not in kinds:
+            continue
+        rev = str(link.get("rev") or "")
+        if not structured_blocks.PIN_RE.match(rev):
+            report.add("blocking", f"pin_links.{i}", f"link '{link.get('id')}' ({link.get('kind')}) needs a pinned rev (git:<commit> or sha256:<hex>) at the publish tier")
 
 
 def check_required_sections(required: list, template: Path, body: str, markdown: bool, report: Report) -> None:
@@ -420,6 +574,111 @@ def check_ux_coverage(body: str, base: int, severity: str, report: Report) -> No
         fail("Missing UX patterns: " + ", ".join(sorted(missing)))
 
 
+def check_findings_sources(body: str, base: int, severity: str, report: Report) -> None:
+    """A present Findings section's Claims table has a Source column, filled for every claim.
+
+    Only the table under `### Claims` is read; other tables beneath Findings are not claims.
+    """
+    lines = strip_fences(body).splitlines()
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"##[ \t]+Findings[ \t]*", l)), None)
+    if start is None:
+        return
+
+    def fail(message: str, i: int) -> None:
+        report.add(severity, "findings_sources", message, base + i)
+
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"##[ \t]", lines[i])), len(lines))
+    claims = next((i for i in range(start + 1, end) if re.fullmatch(r"###[ \t]+Claims[ \t]*", lines[i])), None)
+    rows = []
+    for i in range(claims + 1, end) if claims is not None else ():
+        if re.match(r"#{1,3}[ \t]", lines[i]) or (rows and not lines[i].lstrip().startswith("|")):
+            break  # the first table under Claims only
+        if lines[i].lstrip().startswith("|"):
+            cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+            rows.append((i, cells))
+    rows = [(i, cells) for i, cells in rows if not all(re.fullmatch(r":?-+:?", c) for c in cells)]
+    if not rows:
+        fail("Findings needs a Claims table", start if claims is None else claims)
+        return
+    header = [slugify(c) for c in rows[0][1]]
+    if "source" not in header:
+        fail("The Claims table needs a Source column", rows[0][0])
+        return
+    source = header.index("source")
+    claim = header.index("claim") if "claim" in header else 0
+    for i, cells in rows[1:]:
+        if not any(cells):
+            continue
+        value = cells[source] if source < len(cells) else ""
+        if value.lower() in {"", "-", "n/a", "none"}:
+            fail(f"Claim has no Source: {cells[claim] if claim < len(cells) else ''}", i)
+
+
+READER_VIEWS = ("Risk & Compliance", "Finance", "IT Operations", "Apps Dev")
+
+
+def check_reader_views(body: str, base: int, severity: str, report: Report) -> None:
+    """A Views section has the four reader headings, each with an answer or a stated absence.
+
+    A document with no Views section predates it: that is a warning at every tier, so a brief
+    written to an older template still publishes, and gains the section at its next revision.
+    """
+    scan = strip_fences(body)
+    lines = scan.splitlines()
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"##[ \t]+Views[ \t]*", l)), None)
+    if start is None:
+        report.add("warning", "views", "no Views section: a brief written to the current template closes with "
+                   "one (" + ", ".join(READER_VIEWS) + "); add it at the next revision")
+        return
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"##[ \t]", lines[i])), len(lines))
+    text: dict[str, str] = {}
+    current = None
+    for line in lines[start + 1:end]:
+        heading = re.match(r"###[ \t]+(.+?)[ \t]*$", line)
+        if heading:
+            current = slugify(heading.group(1))
+            text.setdefault(current, "")
+        elif current:
+            text[current] += line.strip()
+    for view in READER_VIEWS:
+        if slugify(view) not in text:
+            report.add(severity, "views", f"Views has no `### {view}` heading; a view that does not apply says "
+                       "Not applicable or Not researched, it is not left out", base + start)
+        elif not text[slugify(view)]:
+            report.add(severity, "views", f"`### {view}` is empty; give the one-sentence answer and its pointers, "
+                       "or say Not applicable or Not researched", base + start)
+
+
+LIMITS_COLUMNS = ["condition", "option_that_wins", "evidence"]
+
+
+def check_limits_table(body: str, base: int, severity: str, report: Report) -> None:
+    """A table under Limits of the Position has the columns Condition, Option that wins, Evidence
+    and at least one row.
+
+    A paper whose Limits section has no table predates it: that is a warning at every tier, so a
+    paper written to an older template still publishes, and gains the table at its next revision.
+    """
+    lines = strip_fences(body).splitlines()
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"##[ \t]+Limits of the Position[ \t]*", l)), None)
+    if start is None:
+        return  # required_sections reports a missing section
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"##[ \t]", lines[i])), len(lines))
+    rows = [[c.strip() for c in l.strip().strip("|").split("|")]
+            for l in lines[start + 1:end] if l.lstrip().startswith("|")]
+    if not rows:
+        report.add("warning", "limits_table", "Limits of the Position has no table: a paper written to the current "
+                   "template gives Condition, Option that wins, and Evidence there; add it at the next revision",
+                   base + start)
+        return
+    filled = [r for r in rows[1:] if any(r) and not all(re.fullmatch(r":?-+:?", c or "-") for c in r)]
+    if [slugify(c) for c in rows[0]] != LIMITS_COLUMNS:
+        report.add(severity, "limits_table", "the Limits of the Position table has the columns Condition, "
+                   "Option that wins, Evidence", base + start)
+    elif not filled:
+        report.add(severity, "limits_table", "the Limits of the Position table needs at least one row", base + start)
+
+
 def check_rule_entries(key: str, entries: list, body: str, base: int, report: Report) -> None:
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
@@ -440,6 +699,12 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
             check_ux_coverage(body, base, severity, report)
         elif rule == "module_boundaries":
             check_module_boundaries(body, base, severity, report)
+        elif rule == "findings_sources":
+            check_findings_sources(body, base, severity, report)
+        elif rule == "limits_table":
+            check_limits_table(body, base, severity, report)
+        elif rule == "reader_views":
+            check_reader_views(body, base, severity, report)
         elif rule == "unique_constraint" and field:
             values = field_values(body, str(field))
             dupes = sorted({v for v in values if values.count(v) > 1})
@@ -456,6 +721,59 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
                 report.add("info", check, f"field '{field}' not found in tables or **Label**: lines; check skipped")
         else:
             report.add("info", check, f"unsupported automated check type '{rule}'; skipped")
+
+
+def check_visuals(meta: dict, body: str, base: int, report: Report) -> None:
+    """Every visual block names a stable id and a form of its kind (workflows/references/visuals.md)."""
+    listed = {(v.get("kind"), v.get("form")) for v in meta.get("visuals") or [] if isinstance(v, dict)}
+    seen: dict[str, int] = {}
+
+    def claim(raw: str, line: int) -> None:
+        if not VISUAL_ID_RE.match(raw):
+            report.add("blocking", "visual.id", f"visual id {raw!r} must be lowercase letters, digits, and hyphens", line)
+        elif raw in seen:
+            report.add("blocking", "visual.id", f"visual id {raw!r} is used twice (first at line {seen[raw]})", line)
+        else:
+            seen[raw] = line
+
+    for index, info, content in fenced_blocks(body):
+        line = base + index
+        word = info.split(maxsplit=1)[0] if info else ""
+        if word == "mermaid":
+            named = MERMAID_ID_RE.match(content)
+            if named:
+                claim(named.group(1), line)
+            continue
+        if word != "visual":
+            continue
+        found = re.search(r"\bid=(\S+)", info)
+        if not found:
+            report.add("blocking", "visual.id", "a visual block needs `id=<stable-id>` after ```visual", line)
+        else:
+            claim(found.group(1), line)
+        try:
+            spec = yaml.safe_load(content) or {}
+        except yaml.YAMLError as error:
+            report.add("blocking", "visual.body", f"the visual block is not YAML: {error}", line)
+            continue
+        if not isinstance(spec, dict):
+            report.add("blocking", "visual.body", "the visual block must be a YAML mapping", line)
+            continue
+        if spec.get("source") and not spec.get("kind"):
+            continue
+        kind, form = spec.get("kind"), spec.get("form")
+        if kind not in VISUAL_FORMS:
+            report.add("blocking", "visual.kind", f"a visual block needs a `source`, or a kind of {', '.join(VISUAL_FORMS)}; got {kind!r}", line)
+            continue
+        if form not in VISUAL_FORMS[kind]:
+            report.add("blocking", "visual.form", f"{kind} has the forms {', '.join(VISUAL_FORMS[kind])}; got {form!r}", line)
+            continue
+        if not spec.get("question"):
+            report.add("blocking", "visual.question", "a visual block names the one question it answers (`question:`)", line)
+        if listed and (kind, form) not in listed:
+            report.add("warning", "visual.unlisted",
+                       f"{kind}/{form} is not among this type's visuals ({', '.join(f'{k}/{f}' for k, f in sorted(listed))}); "
+                       "list it in meta.yml or draw it in another artifact", line)
 
 
 def check_delivery_history(body: str, base: int, report: Report) -> None:
@@ -478,6 +796,11 @@ def check_delivery_history(body: str, base: int, report: Report) -> None:
     )
     for match in pattern.finditer(body):
         report.add("warning", "delivery_history", "Keep repository-history citations in source control or the runtime tracker", line_of(body, match.start(), base))
+
+
+def check_figures(body: str, base: int, report: Report) -> None:
+    for offset, check, message in figure_attributes.find(body):
+        report.add("blocking", check, message, line_of(body, offset, base))
 
 
 def check_placeholders(body: str, base: int, report: Report) -> None:
@@ -542,11 +865,13 @@ def main() -> int:
     parser.add_argument("--catalog", help="workflows/ (or activities/) directory of the artifact catalog")
     parser.add_argument("--type", dest="type_id", help="artifact type id when the instance does not declare one")
     parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--tier", choices=("default", "publish"), default="default",
+                        help="publish applies the flow profile's publish tier (full validation and pinned sources); default applies its default tier")
     parser.add_argument("--strict-prose", action="store_true", help="report prose findings as blocking")
     args = parser.parse_args()
 
     if yaml is None:
-        die("PyYAML is required (python3 -m pip install pyyaml)")
+        die(NEEDS_UV)
     if not args.instance.is_file():
         die(f"instance not found: {args.instance}")
 
@@ -559,18 +884,37 @@ def main() -> int:
     validation = entry["meta"].get("validation") or {}
     template = entry["dir"] / ((entry["meta"].get("template") or {}).get("file") or "template.md")
 
+    ddx = (fm or {}).get("ddx") or {}
+    scoped = (validation.get("by_scope") or {}).get(str(ddx.get("scope"))) or {}
+    validation = {**validation, **{k: v for k, v in scoped.items() if k in ("required_sections", "pattern_checks", "automated_checks")}}
+    profile = find_profile(args.instance, activities)
+    default_tier = (profile.get("validation") or {}).get("default") or ["all"]
+    soften = args.tier == "default" and "all" not in default_tier
     report = Report()
     check_frontmatter(fm, report)
+    check_links(fm, profile, report)
+    structured_blocks.check(fm, type_id, args.instance, report.add, publish=args.tier == "publish")
+    structural = len(report.findings)
     markdown = str((entry["meta"].get("output") or {}).get("format") or "markdown").lower() == "markdown"
     check_required_sections(validation.get("required_sections") or [], template, body, markdown, report)
     check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report)
     check_rule_entries("automated_checks", validation.get("automated_checks") or [], body, base, report)
     check_placeholders(body, base, report)
     check_delivery_history(text, 1, report)
+    check_visuals(entry["meta"], body, base, report)
+    check_figures(body, base, report)
+    if args.tier == "publish":
+        check_pinned_links(fm, validation.get("pin_links") or {}, report)
     settings, root = project_prose_settings(args.instance)
     if prose_audited(entry["meta"], args.instance, settings, root):
         strict = args.strict_prose or bool(settings.get("strict"))
         check_prose(entry["meta"], activities, body, base, strict, report)
+
+    if soften:
+        for finding in report.findings[structural:]:
+            if finding["severity"] == "blocking":
+                finding["severity"] = "warning"
+                finding["message"] += " (enforced at the publish tier)"
 
     summary = report.summary()
     if args.format == "json":

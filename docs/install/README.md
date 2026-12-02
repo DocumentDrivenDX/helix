@@ -52,6 +52,24 @@ half of present, and the by-hand form of `guide`. Item 4 is optional;
 and documentor use it. This is the binding form of PRD R-4 (runtime-neutral
 content).
 
+## The shared-edit companion (optional)
+
+The `shared-edit` mode keeps a governed document and a shared draft of it (a Claude Doc) in step. The sync is done by [docsync](https://github.com/DocumentDrivenDX/docsync), a separate plugin in the DocumentDrivenDX marketplace. HELIX does not install it for you. In Claude Code:
+
+```sh
+claude plugin marketplace add DocumentDrivenDX/plugins
+claude plugin install docsync@documentdrivendx
+```
+
+In Codex:
+
+```sh
+codex plugin marketplace add DocumentDrivenDX/plugins
+codex plugin add docsync@documentdrivendx
+```
+
+docsync needs the Claude Docs tools and a git repository; installing it does not give a host those tools. Without it the mode stops and says so, and the rest of HELIX is unaffected. Releases through v0.25.0 shipped their own tool, draftsync; `workflows/modes/shared-edit.md` says how to move its bindings.
+
 ## The documentation tool (optional)
 
 The `guide` and `present` modes have one optional host tool, documentor,
@@ -376,3 +394,30 @@ alignment finding.
 - [FEAT-013](../helix/01-frame/features/FEAT-013-runtime-install-coverage.md)
   and [TD-013](../helix/02-design/technical-designs/TD-013-multi-runtime-install.md):
   feature spec and technical design behind the install matrix.
+
+## Maintainers: publish a release
+
+Use GitHub **Releases → Draft a new release**, choose a new `vX.Y.Z` tag on
+current `main`, write the notes, and click **Publish release**. GitHub does not
+change source manifests itself. **Prepare UI release** returns a mismatched
+release to draft and opens a `chore(release): vX.Y.Z` PR synchronizing the
+Claude, Codex, marketplace, and documentor versions. Review and merge that PR.
+**Release auto-tag** then corrects the draft's tag and dispatches publication,
+install smoke checks, and the site build. The bundle publisher validates all
+versions before building, replaces the assets, and publishes the release.
+
+The repository must allow GitHub Actions to create pull requests. Only version
+metadata may differ between the original UI tag and the merged release commit;
+if other changes land meanwhile, completion stops instead of including them
+silently. Releases targeting older commits need a deliberately prepared release
+branch. Already published valid releases are never automatically retagged.
+
+For a release PR prepared locally, run
+`uv run --locked python scripts/release-version.py vX.Y.Z --write`, then open a PR titled
+`chore(release): vX.Y.Z`. The same merge workflow tags and publishes it.
+Manual version-guard runs check the requested tag rather than `main`.
+
+The v0.20.0 repair synchronizes all six version surfaces and replaces its tag
+and assets. Previously an independent guard deleted the mismatched tag while
+the publisher recreated it with stale manifests. Publication now blocks on its
+own version check and never relies on a parallel workflow deleting its output.

@@ -1,15 +1,20 @@
-<!-- helix:publish audience=developer page=embedding kind=how-to voice=onboarding budget=1100 written=agent-opus reviewed=2026-10-22/agent-sonnet/41399bb8da0d8456 -->
+<!-- helix:publish audience=developer page=embedding kind=how-to voice=onboarding budget=1100 written=codex reviewed=2026-11-27/claude-independent-reader/583726fa4ddfcffb -->
 <!-- helix:gap artifact:examples -->
 <!-- helix:source README.md#install sha256:11003d4123be1f55 -->
 <!-- helix:source README.md#what-it-reads-and-writes sha256:55f9002fc000e454 -->
-<!-- helix:source src/documentor/__init__.py sha256:e612d1e2f68f2667 -->
-<!-- helix:source src/documentor/cli.py sha256:0707cd738e9b6418 -->
+<!-- helix:source src/documentor/__init__.py sha256:70b80c2697080f92 -->
+<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
 <!-- helix:source src/documentor/report.py sha256:0f48cfca412184a2 -->
-<!-- helix:source src/documentor/generate.py sha256:47b5e3e1d2d06cbd -->
-<!-- helix:source src/documentor/write.py sha256:2118376b2c167085 -->
-<!-- helix:source src/documentor/lib.py sha256:7e594138b133286a -->
-<!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:fa22a42e759b3fda -->
-<!-- helix:source pyproject.toml sha256:74a08b4781a32616 -->
+<!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
+<!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
+<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
+<!-- helix:source pyproject.toml sha256:0b5a4c6ffca5d95d -->
+<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
+<!-- helix:source src/documentor/detect.py sha256:376f1dd87ec38e48 -->
+<!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
+<!-- helix:source src/documentor/site.py sha256:db005a9f2608f6c9 -->
+<!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
 # Embedding the library
 
 A host can embed documentor in three ways. It can run the `documentor` command, call `documentor.cli.main` from Python, or ship a generator that documentor loads. The package exports only `__version__`, so `main` and the generator entry point are the contract.
@@ -32,19 +37,17 @@ documentor <version> (HELIX catalog packaged <version>)
 
 `<version>` is the release: documentor and the catalog it carries ship together.
 
-The host's interpreter cannot import from a tool install. To call `main`, add the same URL to the host's environment:
+For Python imports, install into the host environment too:
 
 ```sh
 uv add "documentor @ git+https://github.com/DocumentDrivenDX/helix@<tag>#subdirectory=tools/documentor"
-# or, without uv:
-pip install "git+https://github.com/DocumentDrivenDX/helix@<tag>#subdirectory=tools/documentor"
 ```
 
 ```sh
-python -c "import documentor; print(documentor.__version__)"
+uv run python -c "import documentor; print(documentor.__version__)"
 ```
 
-The host needs Python 3.11 or later.
+Requires Python 3.11+.
 
 ## Configure
 
@@ -91,6 +94,8 @@ The HELIX catalog supplies the audiences and the voice. documentor takes it from
 documentor --catalog /path/to/helix/workflows check --root /path/to/host
 ```
 
+Init proposes design-stage skips or operational data pages when applicable; existing publish settings remain authoritative. The `umf-tablespec` trait adds table references and browser sources; tablespec pipelines coexist separately.
+
 ## First call
 
 The first call is `check`, because it changes no files and reports every page's state. After `init`, no written pages exist, so `check` returns 1.
@@ -127,7 +132,7 @@ from documentor.cli import main
 code = main(["check", "--root", "/path/to/host"])
 ```
 
-`status --format json` prints every page and the views' state as JSON:
+`status --format json` returns JSON:
 
 ```python
 main(["status", "--root", "/path/to/host", "--format", "json"])
@@ -148,11 +153,55 @@ def tables(root: Path, page: dict) -> tuple[str, list[str]]:
     return "| Table | Columns |\n|---|---|\n", ["specs/*.yml"]
 ```
 
-A page names it with `generated: my-tables`. An empty body marks the page empty. A packaged generator of the same name wins, so the host should pick a name that `documentor generate --list` does not show. A host without Python can name a command instead: `generated: {command: ..., sources: [...]}`.
+Use `generated: my-tables`; an empty body marks it empty. Avoid packaged names listed by `documentor generate --list`. Non-Python hosts can use `generated: {command: ..., sources: [...]}`.
+
+## Publish design schemas
+
+Install the browser at the site root: `src/documentor/schemas.py` defines its version and reference fields; `publish.schemas.browser_package` overrides its location.
+
+```sh
+npm install --save-exact @documentdrivendx/umf-schema-browser@2.0.0
+```
+
+Declare existing sources using the [schema-reference format](../../../src/documentor/catalog/helix/references/umf-schemas.md).
+
+```python
+from documentor.cli import main
+
+code = main(["schemas", "--root", "/path/to/host"])
+code = main(["schemas", "--root", "/path/to/host", "--check"])
+```
+
+Site assembly publishes schemas; Hugo needs generation first. Unowned collisions fail; unrelated files survive. Browsing proves no semantic conformance.
+
+## Inline comments
+
+Build a pinned Concourse browser distribution before assembling Hugo, static, or Hextra output.
+
+<details>
+<summary>Configuration and installer behavior</summary>
+
+Configure `publish.site.concourse` in the host's `.helix.yml`:
+
+```yaml
+publish:
+  site:
+    concourse:
+      enabled: true
+      site: guide
+      api: /__concourse/
+      package: .tools/concourse
+```
+
+`package` names the checkout relative to the host root; `CONCOURSE_PACKAGE` is the fallback. The installer verifies the manifest before copying assets and preserves existing footer hooks. Add the installed partial to an existing hook yourself.
+
+Omit the block to skip installation; `enabled: false` still installs assets but disables comments. Deploy authentication and storage separately on the publication's origin.
+
+</details>
 
 ## Errors and their meaning
 
-The guide commands (`init`, `status`, `build`, `write`, `check`, `review`, `adopt`, `prompt`) return 0, 1, or 2. The tools (`generate`, `site`, `tour`, `estate`, `deck`, `doc`, `doctor`, `record`, and the rest) return their own codes. `views` always returns 0.
+Guide commands use the exit codes below; `views` returns 0.
 
 | Code | Meaning | Host's response |
 |---|---|---|
@@ -216,6 +265,6 @@ uvx --from "git+https://github.com/DocumentDrivenDX/helix@<new-tag>#subdirectory
 uvx --from "git+https://github.com/DocumentDrivenDX/helix@<new-tag>#subdirectory=tools/documentor" documentor check --root .
 ```
 
-A new catalog can add pages or tighten prose limits, so `check` can start returning 1 with no host change.
+Catalog changes can make `check` fail without host changes.
 
 `publish.schema` versions the configuration contract, and this release reads schema 1. A missing `schema` counts as 1. Against any other schema, a guide command returns 2 and says to use the documentor from the block's HELIX release.

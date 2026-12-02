@@ -27,12 +27,12 @@ facts = ["hosted-mcp:genie-ask"]    # optional: declared systems the project's f
 evidence = [{ path = "config/tools.toml", contains = 'name = "genie-ask"' }]
 
 [[element]]
-id = "hohfeld"
-name = "Hohfeld"
+id = "ledger"
+name = "Ledger"
 kind = "container"
 status = "built"
-system = "hohfeld"                  # optional: this element is another repository's system (see The estate)
-evidence = [{ path = "pyproject.toml", contains = "hohfeld>=" }]
+system = "ledger"                   # optional: this element is another repository's system (see The estate)
+evidence = [{ path = "pyproject.toml", contains = "ledger>=" }]
 
 [[relation]]
 from = "backend"
@@ -50,6 +50,8 @@ takeaway = "One sentence a reader keeps."
 direction = "LR"
 elements = ["analyst", "proxy", "atlas", "gateway"]
 document = "architecture.md"        # the file that holds the view's markers (default)
+question = "Who uses atlas, and what does it call?"   # optional: the one question it answers (umf.visual); else its form's
+form = "network"                    # optional, flowcharts: `pipeline` when the view is a sequence of stages
 ```
 
 **A first model is drafted, not drawn.** `documentor model draft` (and `documentor init`, when the project has no model) proposes one from what the repository already declares: the services a compose file runs and what each depends on, the apps, jobs, pipelines, and dashboards a Databricks bundle deploys (following its `include:` files, and drawing a bundle's many jobs as one part), the database its Alembic migrations build, a web frontend its package manifest names and the API it calls, and the API or command line its Python project installs. Each element and relation cites the file and line that show it, so the draft passes the check as written; `--write` writes it (never over an existing model). Then a person or the agent names things better, adds what no file declares (the people, the outside systems, the steps), and removes what a reader does not need.
@@ -155,12 +157,12 @@ host = "github.example.com"           # for --fetch; omit for github.com
 
 [[system]]
 id = "atlas"
-repo = "the client/atlas-harness"
+repo = "example-org/atlas-harness"
 path = "../atlas-harness"          # a local checkout; with --fetch the model is read from the repository instead
 
 [[system]]
-id = "hohfeld"
-repo = "the client/hohfeld"
+id = "ledger"
+repo = "example-org/ledger"
 ```
 
 `documentor estate check --config estate.toml` composes the models and fails when a connection is **one-sided**: A's model has a relation to an element marked `system = "B"`, and B's model has no relation in the same direction to an element marked `system = "A"`. Each repository keeps its own model checked against its own code; the estate checks that the repositories agree about each other. A model that names a system the estate does not include is a warning: the list of those is the estate's backlog.

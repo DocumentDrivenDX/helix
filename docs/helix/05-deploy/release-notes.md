@@ -12,81 +12,57 @@ ddx:
     reviewed_at: "2026-10-04T03:52:23Z"
 ---
 
-# Release Notes — HELIX v0.19.1
+# Release Notes — HELIX v0.25.1
 
 ## Release Scope
 
-- Release identifier: `v0.19.1`
-- Release date: 2026-10-22
-- Previous release: `v0.19.0`
-- Scope: a patch to documentor's version report. The guide mode and documentor themselves
-  arrived in `v0.19.0`; its notes are at the `v0.19.0` tag.
-- Release owner: HELIX maintainer; published through the release PR workflow.
+- Release identifier: `v0.25.1`
+- Release date: 2026-11-27
+- Previous release: `v0.25.0`
+- Scope: HELIX is published to the DocumentDrivenDX plugin marketplace, is licensed `MIT OR Apache-2.0`, and draftsync no longer inserts a landed block twice.
+- Release owner: HELIX maintainer, publishing through the release PR workflow.
 
 ## Audience and Channels
 
 | Audience | Impact | Channel |
 |----------|--------|---------|
-| documentor users | `documentor --version` names the release its catalog shipped in | documentor, installed from the tag |
-| HELIX users | No change to the skill or the catalog | Plugin and bundles |
+| Claude Code users | Can install `helix@documentdrivendx` | DocumentDrivenDX plugin marketplace |
+| draftsync users | A write-back skips a block that git already took from the draft | draftsync uv tool |
 
 ## Highlights
 
-- `documentor --version` now prints `documentor 0.19.1 (HELIX catalog packaged 0.19.1)`.
-  In `v0.19.0` it printed `packaged in-repo`, which named no release.
+- Each release now publishes the plugin to the DocumentDrivenDX marketplace. The `helix@helix` marketplace stays in service.
+- HELIX is licensed `MIT OR Apache-2.0`, and the plugin package ships the license files.
+- `draftsync doc-ops` no longer inserts a reviewer's added paragraph or table row a second time after it lands in git.
 
 ## Required Actions Summary
 
-- Install documentor from this tag:
-  `uv tool install --force "git+https://github.com/DocumentDrivenDX/helix@v0.19.1#subdirectory=tools/documentor"`.
-- Plugin users need no action.
+- None. Existing installs of `helix@helix` keep working.
 
 ## Changes and Fixes
 
-### New or Improved
-
 | Area | What changed | Who is affected |
 |------|--------------|-----------------|
-| None | This release fixes one report and adds nothing. | — |
-
-### Fixes
-
-| Issue or symptom | Resolution | User or operator impact |
-|------------------|------------|-------------------------|
-| `documentor --version` printed `packaged in-repo` | It prints the package's own version, which equals the HELIX release | A reader can tell which catalog an installed documentor carries |
+| Distribution | The release workflow publishes `plugins/helix` to DocumentDrivenDX/plugins | Claude Code users |
+| License | `MIT OR Apache-2.0` | Anyone who uses or redistributes HELIX |
+| draftsync | The write-back pairs added git blocks with blocks the draft already holds, and reports close matches to compare by hand | draftsync users |
 
 ## Breaking Changes and Required Actions
 
-There are no breaking changes and no migrations.
-
-| Change | Impact | Required action | Deadline or trigger |
-|--------|--------|-----------------|---------------------|
-| None | — | — | — |
+No breaking changes.
 
 ## Migration or Rollback Guidance
 
-### Upgrade or Migration
-
-1. Reinstall documentor from `v0.19.1`, or update the pin in a CI workflow copied from
-   documentor's template.
-
-### Rollback or Hold Guidance
-
-- Pin `v0.19.0` to roll back; only the version line differs.
-- Ask for help in the HELIX repository's issues.
+Pin `v0.25.0` to return to the previous release.
 
 ## Known Issues and Support
 
-| Issue | Who is affected | Workaround or next step |
-|------|------------------|-------------------------|
-| Writing pages needs an agent and its credentials | `documentor write` users | Run it where the agent is signed in; the CI check needs no agent |
-| The evaluating model sometimes returns no verdict | `documentor write` users | Run `write` again, or evaluate with `documentor prompt --reviewer` and record it with `documentor review` |
-
-Support: open an issue in the HELIX repository.
+- If git rewrites a landed block heavily, draftsync can still insert it again. If git deletes a landed block, the draft keeps it and nothing is reported.
+- Open a GitHub issue in the HELIX repository for support.
 
 ## References
 
 - Deployment checklist: [deployment-checklist.md](deployment-checklist.md)
-- Release changes: https://github.com/DocumentDrivenDX/helix/compare/v0.19.0...v0.19.1
+- Pull requests: #134, #135
+- Release changes: https://github.com/DocumentDrivenDX/helix/compare/v0.25.0...v0.25.1
 - Bundle publication: `.github/workflows/release-genie-bundle.yml`
-- Version guard: `.github/workflows/release-version-guard.yml`

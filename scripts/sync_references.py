@@ -20,6 +20,7 @@ package-local `references/` directory:
     workflows/templates/   -> references/templates/   (report templates)
     workflows/deliverables/-> references/deliverables/ (theme, slide patterns, mappings)
     workflows/references/  -> references/references/   (shared references the actions cite)
+    workflows/profiles/    -> references/profiles/     (graph profiles)
     workflows/publish/     -> references/publish/      (the guide's audiences)
 
 Single source of truth: edit under `workflows/`, regenerate graph.yml
@@ -27,8 +28,8 @@ Single source of truth: edit under `workflows/`, regenerate graph.yml
 between generated references and `workflows/` is a validation failure.
 
 Usage:
-    python3 scripts/sync_references.py [OUTPUT_DIR]
-    python3 scripts/sync_references.py --subset documentor [--check] [OUTPUT_DIR]
+    uv run --locked python scripts/sync_references.py [OUTPUT_DIR]
+    uv run --locked python scripts/sync_references.py --subset documentor [--check] [OUTPUT_DIR]
 
 OUTPUT_DIR defaults to dist/plugin-package/helix/skills/helix/references.
 validate-skills.sh passes a temp dir and diffs the generated package floor
@@ -64,6 +65,7 @@ TREES = [
     ("workflows/templates", "templates"),
     ("workflows/deliverables", "deliverables"),
     ("workflows/references", "references"),
+    ("workflows/profiles", "profiles"),
     ("workflows/publish", "publish"),
 ]
 

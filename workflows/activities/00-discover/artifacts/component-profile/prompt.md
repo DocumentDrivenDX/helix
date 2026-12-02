@@ -6,7 +6,9 @@ before anyone spikes it or decides on it.
 
 ## Storage Location
 
-Store at: `docs/helix/00-discover/component-profile-[component-name].md`
+Store at: `docs/helix/00-discover/component-profile-[component-name].md`, or
+the path the flow's graph profile sets for this type (`locations:`), for
+example a technology-atlas flow's `technology/[component-name].md`.
 
 One file per candidate. A decision with six candidates: say PostgreSQL,
 MySQL and four managed Postgres providers, is six profiles in six files. Separate files let candidates be researched in parallel, added late,
@@ -39,15 +41,24 @@ candidates.
 
 ## Ownership and Reuse
 
-A profile belongs to the project whose decision it feeds and lives in that
-project's Discover directory. Its factual sections (What It Is,
-Technology and Operations, Pricing and Licensing, the evidence paragraphs in
-Capability Alignment, Sources) are portable: another project may copy them.
-Scope, Need, Required Capabilities, the status words, the verdict, and the
+A **contextual** profile (the default) belongs to the project whose decision
+it feeds and lives in that project's Discover directory. Its factual
+sections (What It Is, Technology and Operations, Pricing and Licensing, the
+evidence paragraphs in Capability Alignment, Sources) are portable. Scope,
+Need, Required Capabilities, the status words, the verdict, and the
 Competitive Landscape are not: they name this project's artifacts and
-decisions, and a copy that keeps them asserts a fit nobody measured. A project
-that reuses a profile rewrites those, re-grades Confidence, and re-dates every
-source it keeps. The graph has no cross-project edge for this; a project copies the file.
+decisions, and a copy that keeps them asserts a fit nobody measured.
+
+A **reusable** profile (`ddx.scope: reusable`) is the portable part written
+once for use across projects and graphs. It carries the factual sections and
+Capabilities and Limits, and none of the project-bound ones. Other documents
+cite it by pinned revision (a link of kind `supported_by` or `informs`; see
+ADR-018) instead of copying it; the citing document supplies the Need, the
+fit, and the verdict, and the reusable brief stays advisory unless the
+consuming graph grants it authority. When a project needs a profile of the
+same component, it writes a contextual profile that cites the reusable brief
+for the facts and adds its own Need, Required Capabilities, Capability
+Alignment, and Competitive Landscape.
 
 ## Method
 
@@ -80,7 +91,7 @@ whatever the maker chose to advertise.
    comparisons, conference talks, issue trackers, post-mortems) for how it
    behaves in practice under the conditions the Need names (a pooled
    connection, a write burst, a region). Record each source with its URL,
-   its class (maker, vendor, independent, community), its author or
+   its class (maker, vendor, independent, community, or measured), its author or
    organisation, its publication date when shown, and the date you read it.
    Cite the versioned documentation URL for the scoped version. Record the
    search strings you used under Sources, so a Not published cell shows
@@ -107,7 +118,8 @@ whatever the maker chose to advertise.
    Below the table, one line per alternative: shared ground and the
    divergence this project cares about.
 9. **Grade confidence by the rubric.** A design-defining capability left
-   Unknown caps the grade at Medium. Say which claims are corroborated, which
+   Unknown caps the grade at Medium. A `measured` source counts as
+   independent corroboration for the configuration measured only; name it. Say which claims are corroborated, which
    rest on the maker alone, and which have none. Name the weakest area.
 10. **Route what the record cannot answer.** Every Unknown that bears on a
     design-defining decision becomes an Open Question with a route: a spike,
@@ -117,6 +129,40 @@ whatever the maker chose to advertise.
     tenant count".
 11. **Write the Summary last.** Three sentences a brief can lift: the need,
     the capabilities in one clause each, the verdict with its conditions.
+
+## Reusable scope
+
+For `ddx.scope: reusable`, replace Method steps 1, 2, 6, 8 and the verdict
+with Capabilities and Limits, and keep the rest.
+
+1. **Fix the scope.** Name the exact component, edition, version line, and
+   hosting forms covered, and what is excluded.
+2. **Choose capability areas from the record, not from a project.** Use the
+   areas the maker's documentation and independent coverage organise the
+   component by (transactions, security, replication, extensibility, and so
+   on). A capability area no source documents is left out, not guessed.
+3. **Research each area** as in Method step 4, and write Capabilities and
+   Limits: what the record shows, the version, the documented limits, and
+   attributed independent coverage, then Applicability: when the record shows
+   it well and poorly suited, each cited.
+4. **Write the Views** after the factual sections and before Confidence:
+   four headings (Risk & Compliance, Finance, IT Operations, Apps Dev), each
+   a one-sentence answer to that reader's first question and pointers to the
+   sections that carry the facts. The sentence sums up what those sections
+   already say: it adds no fact, cites no new source, and takes no side. If a
+   view needs a fact the brief lacks, add the fact to its section first. A
+   view the brief does not cover says Not applicable, with the reason, or
+   Not researched; no heading is left out. A brief written before this
+   section existed gains it at its next revision, and the validator warns
+   until then.
+5. **Write What It Is, Technology and Operations, Pricing and Licensing,
+   Confidence, Open Questions, Sources** as for any profile. Open Questions
+   state what the record cannot answer about the component generally, routed
+   to a spike or a maker question, with no project-specific rationale.
+6. **Write the Summary last,** with no project, client, or recommendation.
+
+A reusable brief must read the same to any project. If a sentence needs a
+project to make sense, it belongs in a contextual profile or a decision-brief.
 
 ## Researching Honestly
 
@@ -141,8 +187,14 @@ source.
   and do not recommend a candidate: that is the ADR's job.
 - **A fit row without an artifact is an opinion.** If nothing in the
   project's own documents requires it, it is not a requirement.
-- **Hands-on claims do not belong here.** If you find yourself writing "in
-  our test", stop and open a spike.
+- **Hands-on claims do not start here.** If you find yourself writing "in
+  our test", stop and open a spike. A profile never runs anything. It may
+  cite a finished [[tech-spike]] as a source of class `measured`, by pinned
+  revision, and then says which configuration was measured.
+- **A measurement speaks for its configuration.** A `measured` source
+  corroborates a claim independently of the maker for the version, hardware,
+  and settings the spike ran, and for nothing wider. A grade that rests on
+  one says so.
 - **Owners, dates, durations, and scales come from project artifacts.** "The
   platform team needs two weeks" is a plan, and a plan belongs to the
   artifact that owns it. "About 2,000 tenants" is a scale, and it belongs to
