@@ -11,12 +11,12 @@
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
 <!-- helix:source src/documentor/__init__.py sha256:70b80c2697080f92 -->
 <!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
-<!-- helix:source src/documentor/report.py sha256:0f48cfca412184a2 -->
+<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
-<!-- helix:source tests/validate-publish.sh sha256:3fa6ea492e8a50c5 -->
+<!-- helix:source tests/validate-publish.sh sha256:9ed8978eb414fb4f -->
 <!-- helix:source ../../scripts/sync_references.py sha256:eb553df2940ca254 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
