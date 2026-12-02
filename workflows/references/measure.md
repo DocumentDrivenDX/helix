@@ -31,7 +31,7 @@ declared in its `practices.md` under `## Quality Gates`:
 |---------|--------------|
 | `rust-cargo` | `cargo clippy`, `cargo fmt --check`, `cargo deny check advisories` |
 | `typescript-bun` | `biome check`, `bun test` |
-| `python-uv` | `ruff check`, `ruff format --check`, `pyright` |
+| `python-uv` | `ruff check`, `ruff format --check`, `ty check` |
 | `go-std` | `go vet`, `golangci-lint run`, `govulncheck` |
 | `security-owasp` | Per-stack dependency audit command |
 

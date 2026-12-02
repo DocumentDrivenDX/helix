@@ -38,7 +38,7 @@ must not duplicate its neighbors:
   runs **inside** this runtime; `databricks-appkit-ui` owns the Databricks React
   component layer when selected.
 - **`language-runtime`** (`python-uv` for a Python backend) owns
-  `pyproject.toml`, `uv.lock`, ruff, pyright, and pytest. This concern owns only
+  `pyproject.toml`, `uv.lock`, ruff, ty, and pytest. This concern owns only
   how the platform resolves those dependencies and what the start command may
   assume. It is not a FastAPI concern; the API contract is `api-style`'s.
 - **Generic `deploy-target`** owns *deploy mechanics for self-hosted infra*.

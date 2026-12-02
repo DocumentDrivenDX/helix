@@ -21,7 +21,7 @@ It composes with its neighbors and does not duplicate them:
 - **`verification`** owns observed evidence that the system runs; **`testing`**
   owns test strategy and the coverage floor. Neither bounds code shape.
 - **`python-uv`**, **`typescript-bun`**, and **`react-vite`** own the
-  toolchain (ruff, pyright, Biome, ESLint). This concern owns the rule set and
+  toolchain (ruff, ty, Biome, ESLint). This concern owns the rule set and
   the strict default values for those tools (see `practices.md`).
 - **`architecture-style`** fillers (onion, hexagonal, clean, classic-layered)
   own *where* code lives between layers; this concern owns how big any one
@@ -57,7 +57,7 @@ It composes with its neighbors and does not duplicate them:
 ### Global, no exceptions
 
 - Ceilings apply to the whole tree. No per-file ignore, `noqa`, `eslint-disable`,
-  `biome-ignore`, or `# pyright: ignore` for a complexity or size rule.
+  `biome-ignore`, or `# ty: ignore` for a complexity or size rule.
   When a unit trips a ceiling, split it along responsibility boundaries.
 - Review parameter counts for cohesion; they are not a default blocking ceiling.
   Evolve an existing operation and update callers rather than adding a wrapper,
