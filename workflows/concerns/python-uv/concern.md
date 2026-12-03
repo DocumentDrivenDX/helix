@@ -16,14 +16,14 @@ language-runtime
 - **Virtual environment**: uv-managed (`.venv` via `uv sync`)
 - **Build backend**: `hatchling` with `uv-dynamic-versioning` for versioned packages
 - **Linter**: `ruff` — NOT flake8, NOT pylint
-- **Type checker**: `pyright` — NOT mypy
+- **Type checker**: `ty` (Astral) — NOT mypy, NOT pyright
 - **Test framework**: `pytest` with `pytest-cov`
 - **Property-based testing**: `hypothesis`
 - **Configuration**: `pydantic-settings` (TOML file sources plus environment) — one central typed `Settings` class; NOT bare `os.environ`/`os.getenv`, NOT `python-dotenv` called directly, NOT `dynaconf`/`configparser`
 
 ## Constraints
 
-- All code must pass `pyright` type checking
+- All code must pass `ty check` type checking
 - All code must pass `ruff check` and `ruff format --check`
 - Use `pyproject.toml` for all project metadata (not `setup.py`, not `setup.cfg`)
 - Pin Python version in `.python-version`

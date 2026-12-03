@@ -1,4 +1,4 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-11-27/claude-independent-reader/f97268c061f067c8 -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-02/agent-sonnet/a95ec66ac9868ffe -->
 <!-- helix:source pyproject.toml sha256:0b5a4c6ffca5d95d -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source ../../.github/workflows/test.yml sha256:ae3601a7067d768e -->
@@ -11,12 +11,12 @@
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
 <!-- helix:source src/documentor/__init__.py sha256:70b80c2697080f92 -->
 <!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
-<!-- helix:source src/documentor/report.py sha256:0f48cfca412184a2 -->
+<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
-<!-- helix:source tests/validate-publish.sh sha256:3fa6ea492e8a50c5 -->
+<!-- helix:source tests/validate-publish.sh sha256:9ed8978eb414fb4f -->
 <!-- helix:source ../../scripts/sync_references.py sha256:eb553df2940ca254 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
@@ -71,7 +71,7 @@ Code is in `src/documentor`, tests in `tests`, and design records in `docs/helix
 | `src/documentor/generate.py` | Generators for pages whose facts come from a structured source |
 | `src/documentor/write.py` | Drives the agent that writes and evaluates written pages (ADR-003) |
 | `src/documentor/check.py` | The CI gate: missing, stale, or unreviewed pages |
-| `src/documentor/report.py` | The site's "How this guide was made" page, and the missing artifacts the pages name |
+| `src/documentor/report.py` | The missing artifacts the pages name |
 | `src/documentor/site.py` | Assembles the pages into a site |
 | `src/documentor/schemas.py` | Publishes referenced schemas and the pinned UMF browser |
 | `src/documentor/umf_tables.py` | Reads UMF TableSpec sources for data references |

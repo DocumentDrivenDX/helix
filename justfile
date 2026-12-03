@@ -97,6 +97,10 @@ check-website-links:
 test-schema-browser:
     cd website && npm run test:schemas
 
+# Exercise the real UMF browser and definition links beneath /helix/.
+test-schema-browser:
+    cd website && npm run test:schemas
+
 # Install HELIX via DDx (refresh the local snapshot)
 install:
     ddx install helix --force

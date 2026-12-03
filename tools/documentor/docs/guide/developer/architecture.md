@@ -1,12 +1,12 @@
-<!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-11-27/claude-independent-reader/9ef5f69e91e8b3c5 -->
+<!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-12-02/agent-sonnet/6e50c609fdf85867 -->
 <!-- helix:gap artifact:architecture -->
 <!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
 <!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
-<!-- helix:source src/documentor/site.py sha256:db005a9f2608f6c9 -->
+<!-- helix:source src/documentor/site.py sha256:76522ed25af0e104 -->
 <!-- helix:source src/documentor/record.py sha256:ab468e2c1eef452a -->
-<!-- helix:source src/documentor/report.py sha256:0f48cfca412184a2 -->
+<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/theme.py sha256:17adf6a5c35f2e4d -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
 <!-- helix:source src/documentor/architecture/model.py sha256:1dd45080b698edb2 -->
@@ -82,7 +82,7 @@ The containers are Python modules under `src/documentor/`, plus the catalog and 
 | `src/documentor/prose.py` | Measures a page's prose against its voice profile and word budget |
 | `src/documentor/site.py` | Assembles existing or scaffolded sites, schemas, and Concourse assets |
 | `src/documentor/concourse.py` | Verifies and installs Concourse browser assets into a Hugo site |
-| `src/documentor/report.py` | The "How this guide was made" page, the gap list `status` prints, and `site --shots` screenshots |
+| `src/documentor/report.py` | The gap list `status` prints, and `site --shots` screenshots |
 | `src/documentor/theme.py` | Maps the project's ux-builder theme onto the site, the views, the presentations, and the decks |
 | `src/documentor/schemas.py` | Collects declared schemas, preserves source bytes and provenance, and publishes the pinned browser |
 | `src/documentor/umf_tables.py` | Detects and reads UMF TableSpec tables for references and publication |
@@ -158,7 +158,7 @@ The schema publisher preserves unrelated files and refuses unowned output collis
 
 The Pages template, `src/documentor/catalog/ci/github-pages.yml`, requires selecting a release with UMF support; preflight rejects the placeholder or a tool without schema publication.
 
-A new site gets a Presentations section, one per view marked `present = true`, and a "How this guide was made" page. `site` omits, and names, any presentation the host cannot render.
+A new site gets a Presentations section, one per view marked `present = true`. `site` omits, and names, any presentation the host cannot render.
 
 </details>
 

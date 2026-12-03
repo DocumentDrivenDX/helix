@@ -51,7 +51,7 @@ consists of two files:
 |---------|-----------|
 | **rust-cargo** | Cargo workspace, clippy, cargo-deny, proptest |
 | **typescript-bun** | Bun runtime, Biome, bun:test, strict tsconfig |
-| **python-uv** | uv, ruff, pyright, pytest + hypothesis |
+| **python-uv** | uv, ruff, ty, pytest + hypothesis |
 | **go-std** | gofmt, go vet, golangci-lint, govulncheck |
 | **scala-sbt** | sbt-dynver, scalafmt, scalafix, ScalaTest |
 | **react-nextjs** | React 19, Next.js, functional components + hooks |

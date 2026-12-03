@@ -26,14 +26,14 @@ language-runtime
 - **Virtual environment**: uv-managed (`.venv` via `uv sync`)
 - **Build backend**: `hatchling` with `uv-dynamic-versioning` for versioned packages
 - **Linter**: `ruff` — NOT flake8, NOT pylint
-- **Type checker**: `pyright` — NOT mypy
+- **Type checker**: `ty` (Astral) — NOT mypy, NOT pyright
 - **Test framework**: `pytest` with `pytest-cov`
 - **Property-based testing**: `hypothesis`
 - **Configuration**: `pydantic-settings` (TOML file sources plus environment) — one central typed `Settings` class; NOT bare `os.environ`/`os.getenv`, NOT `python-dotenv` called directly, NOT `dynaconf`/`configparser`
 
 ## Constraints
 
-- All code must pass `pyright` type checking
+- All code must pass `ty check` type checking
 - All code must pass `ruff check` and `ruff format --check`
 - Use `pyproject.toml` for all project metadata (not `setup.py`, not `setup.cfg`)
 - Pin Python version in `.python-version`
@@ -89,7 +89,7 @@ Agents working in any of these activities inherit the practices below through ru
 - Read configuration only through the central `Settings` object, built once at the entrypoint and injected; never `os.getenv`
 - Tests construct `Settings(...)` directly (or via `monkeypatch.setenv`) — never depend on a developer's `.env`
 - Type annotations: all public functions and methods must have type annotations
-- Avoid `Any` — use `pyright` targeted `# type: ignore` with comment when unavoidable
+- Avoid `Any` — use a targeted `# ty: ignore[rule]` with a comment when unavoidable
 - Use `TYPE_CHECKING` guard for import-only type imports
 
 ## Testing
@@ -104,10 +104,10 @@ Agents working in any of these activities inherit the practices below through ru
 ## Quality Gates (pre-commit / CI)
 - `ruff check .` — lint
 - `ruff format --check .` — format
-- `pyright` — type check
+- `ty check` — type check
 - `uv run pytest --cov` — tests with coverage
 - `pre-commit run --all-files` for the full gate
-- Complexity, statement, and public-method ceilings, a file-size cap, and pyright `strict` on application code, per `code-shape-ceilings` (strict defaults for new projects; ceilings only go down)
+- Complexity, statement, and public-method ceilings, a file-size cap, and every ty rule at `error` severity (`[tool.ty.rules] all = "error"`) on application code, per `code-shape-ceilings` (strict defaults for new projects; ceilings only go down)
 - Reject `os.environ`/`os.getenv` outside the settings module (ruff `TID251` banned-api on `os.getenv`/`os.environ`, ignored per-file for the settings module)
 
 ## Dependency Management

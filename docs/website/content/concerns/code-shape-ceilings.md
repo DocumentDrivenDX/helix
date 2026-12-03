@@ -31,7 +31,7 @@ It composes with its neighbors and does not duplicate them:
 - **`verification`** owns observed evidence that the system runs; **`testing`**
   owns test strategy and the coverage floor. Neither bounds code shape.
 - **`python-uv`**, **`typescript-bun`**, and **`react-vite`** own the
-  toolchain (ruff, pyright, Biome, ESLint). This concern owns the rule set and
+  toolchain (ruff, ty, Biome, ESLint). This concern owns the rule set and
   the strict default values for those tools (see `practices.md`).
 - **`architecture-style`** fillers (onion, hexagonal, clean, classic-layered)
   own *where* code lives between layers; this concern owns how big any one
@@ -67,7 +67,7 @@ It composes with its neighbors and does not duplicate them:
 ### Global, no exceptions
 
 - Ceilings apply to the whole tree. No per-file ignore, `noqa`, `eslint-disable`,
-  `biome-ignore`, or `# pyright: ignore` for a complexity or size rule.
+  `biome-ignore`, or `# ty: ignore` for a complexity or size rule.
   When a unit trips a ceiling, split it along responsibility boundaries.
 - Review parameter counts for cohesion; they are not a default blocking ceiling.
   Evolve an existing operation and update callers rather than adding a wrapper,
@@ -169,8 +169,8 @@ Scaffold the gate before feature work: the lint config, the two scripts, one
 
 Python also selects `C901` and `PLR` (ignore `PLR2004`, `PLR0913` and `PLR0917`), sets
 `preview = true` with `explicit-preview-rules = true` and
-`extend-select = ["PLR0904"]`, and runs pyright with `strict` on application
-code. TypeScript also sets `strict: true` and `noUncheckedIndexedAccess: true`,
+`extend-select = ["PLR0904"]`, and runs ty with every rule at `error` severity on
+application code. TypeScript also sets `strict: true` and `noUncheckedIndexedAccess: true`,
 and enables `@typescript-eslint/strict`, `no-floating-promises`, and
 `no-misused-promises`. Under `typescript-bun`, enable the Biome rule in
 `biome.json`; Biome has no function-length, parameter, or depth rule, so those
@@ -199,9 +199,8 @@ max-branches = 12
 max-statements = 40
 max-public-methods = 15
 
-[tool.pyright]
-typeCheckingMode = "standard"
-strict = ["src"]
+[tool.ty.rules]
+all = "error"
 ```
 
 ### ESLint config (flat)
@@ -328,7 +327,7 @@ lint:
 	uv run ruff check . && uv run ruff format --check .
 	python3 scripts/check_file_size.py
 	python3 scripts/check_ceilings.py
-	uv run pyright
+	uv run ty check
 ```
 
 Add the stack's own lines (`npm run lint`, `tsc --noEmit`, `biome check`). CI,
