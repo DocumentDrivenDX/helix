@@ -1,5 +1,5 @@
 <!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-02/agent-sonnet/a95ec66ac9868ffe -->
-<!-- helix:source pyproject.toml sha256:0b5a4c6ffca5d95d -->
+<!-- helix:source pyproject.toml sha256:74da4105c09e84d1 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source ../../.github/workflows/test.yml sha256:ae3601a7067d768e -->
 <!-- helix:source ../../scripts/release-version.py sha256:ad55a7fa2e9e59a7 -->
@@ -9,7 +9,7 @@
 <!-- helix:source ../../.github/workflows/release-version-guard.yml sha256:1037eabd32707393 -->
 <!-- helix:source ../../CONTRIBUTING.md sha256:d0027006597fad67 -->
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
-<!-- helix:source src/documentor/__init__.py sha256:70b80c2697080f92 -->
+<!-- helix:source src/documentor/__init__.py sha256:489025765c359504 -->
 <!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
