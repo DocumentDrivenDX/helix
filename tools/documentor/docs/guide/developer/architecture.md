@@ -1,4 +1,4 @@
-<!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-11-27/claude-independent-reader/9ef5f69e91e8b3c5 -->
+<!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-12-02/agent-sonnet/6e50c609fdf85867 -->
 <!-- helix:gap artifact:architecture -->
 <!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
 <!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->

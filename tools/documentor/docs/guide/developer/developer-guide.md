@@ -1,4 +1,4 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-11-27/claude-independent-reader/f97268c061f067c8 -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-02/agent-sonnet/a95ec66ac9868ffe -->
 <!-- helix:source pyproject.toml sha256:0b5a4c6ffca5d95d -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source ../../.github/workflows/test.yml sha256:ae3601a7067d768e -->
