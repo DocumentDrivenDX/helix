@@ -28,6 +28,10 @@ all
   CI must checkout with `fetch-depth: 0`
 - `goldmark.renderer.unsafe: true` — allows raw HTML in markdown for shortcodes
 - Hugo version pinned in CI workflow — do not rely on ambient `hugo` from PATH
+- Every page emits a social preview (see Social Preview below); a site
+  without one is incomplete
+- Diagrams are rendered from sources kept in the repository with `umf.visual`
+  (see Diagrams below), never hand-drawn SVG
 - When governing artifacts change (new features, renamed commands, changed
   workflow rules, new artifact types), the corresponding microsite pages must
   be updated in the same pass — not deferred to a separate task
@@ -173,6 +177,141 @@ params:
     base: https://github.com/<org>/<project>/edit/main/website/content
 ```
 
+## Social Preview (unfurl)
+
+Links to the site shared in Slack, chat, and social feeds show a card built
+from the page's meta tags. Hextra does not emit Open Graph or Twitter tags for
+an image, so the site adds them. Every page, including the home page, emits
+exactly one of each:
+
+| Tag | Value |
+|-----|-------|
+| `<title>` | Page title, with the site title on the home page |
+| `<meta name="description">` | Page `description`, else the site `params.description` |
+| `og:title` | Same as `<title>` |
+| `og:description` | Same as the meta description |
+| `og:type` | `website` for the home page, `article` for other pages |
+| `og:url` | The page's absolute permalink |
+| `og:site_name` | Site title |
+| `og:image` | Absolute URL of the card image |
+| `og:image:alt` | Alt text for the card image |
+| `og:image:width`, `og:image:height` | `1200`, `630` |
+| `twitter:card` | `summary_large_image` |
+
+The card image is a raster. Slack and most unfurlers do not render SVG. It is
+a PNG or JPEG of 1200 x 630 pixels and under 5 MB. A page's image is, in order:
+
+1. The page's front matter `image` (a path under `static/` or a page resource),
+   with `imageAlt` for its alt text.
+2. The site default card, `static/og-default.png`.
+
+### Default card generated at build time
+
+The site generates its default card from sources in the repository; nobody
+exports it by hand. The card is 1200 x 630 and shows the product name, its
+one-line description, and either a `umf.visual` diagram of the product's main
+flow or structure, or, when no diagram fits, the design tokens (color, type)
+from `DESIGN.md`. A build step rasterises it:
+
+1. Render the card's SVG from its source (the same `umf.visual` rendering step
+   as Diagrams below, or a small template filled from `hugo.yaml` `title` and
+   `params.description`).
+2. Rasterise to `static/og-default.png` at 1200 x 630 (for example
+   `resvg --width 1200 --height 630 card.svg static/og-default.png`, or
+   `sharp` in Node). Commit the script, not the output, or commit both and let
+   CI check they match; the project chooses one and states it in the TD.
+3. Run this step before `hugo` in CI and locally, so the file exists when Hugo
+   builds. It uses the same pinned toolchain as the rest of the build.
+
+### Hextra mechanism
+
+Add `layouts/_partials/custom/head-end.html`, the hook Hextra includes at the
+end of `<head>`. If the site already has that file (fonts, for example), append
+the preview tags to it.
+
+```go-html-template
+{{- $title := cond .IsHome site.Title (printf "%s | %s" .Title site.Title) -}}
+{{- $desc := .Description | default site.Params.description | default site.Title -}}
+{{- $img := .Params.image | default "og-default.png" -}}
+{{- $imgURL := "" -}}
+{{- with .Resources.GetMatch $img }}{{ $imgURL = .Permalink }}{{ else }}{{ $imgURL = $img | absURL }}{{ end -}}
+{{- $alt := .Params.imageAlt | default site.Params.ogImageAlt | default site.Title -}}
+<meta name="description" content="{{ $desc }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:type" content="{{ cond .IsHome "website" "article" }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:image" content="{{ $imgURL }}">
+<meta property="og:image:alt" content="{{ $alt }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+```
+
+Check the built page for tags the theme already emits. Hextra emits
+`<title>` and, on some versions, a description or basic Open Graph tags.
+Emit each tag once: remove the duplicate from the partial or override the
+theme's partial, rather than shipping two values.
+
+Set `baseURL` to the deployed URL with its trailing slash and set
+`params.description` and `params.ogImageAlt` in `hugo.yaml`, or `absURL` and
+`.Permalink` produce wrong image links.
+
+## Diagrams
+
+Structure, flow, state, comparison, and metrics are shown as `umf.visual`
+diagrams (CONTRACT-083 in DocumentDrivenDX/umf-visual), rendered by
+`@ux-builder/visuals`. `workflows/references/visuals.md` says which kind and
+form answers which question.
+
+- Sources live in the repository (JSON `umf.visual` documents, or the
+  governed source a visual block names), for example `docs/helix/visuals/src/`.
+- A script renders every source to `<id>.svg` and a text version `<id>.md`,
+  checks each (text fits its box, crossings within budget, contrast) and
+  fails the build on findings. The reference is `apps/studio/scripts/doc-diagrams.mjs`
+  in DocumentDrivenDX/ux-builder-studio:
+  `node --import tsx scripts/doc-diagrams.mjs <source dir> <out dir> [--theme <name>]`.
+  Render in the project's theme.
+- The renders are mounted into the site as static files (a Hugo `module.mounts`
+  entry from the render directory to `static/diagrams`), so there is one copy.
+- A `diagram` shortcode embeds one: image, alt text, a caption, and a link
+  to the text version. The reference shortcode is
+  `website/layouts/shortcodes/diagram.html` in ux-builder-studio.
+
+```markdown
+{{</* diagram name="sign-in"
+  alt="Sequence of the sign-in steps between the person, the app, and the identity provider."
+  caption="How does sign-in reach the app? The person never hands a token to the studio." */>}}
+```
+
+This is a default with an opt-out. A page with no structure to show (a
+changelog, a short how-to with one command) goes without. Write the reason in
+the page's front matter or the TD (`diagrams: none, <reason>`). Do not draw by
+hand what a source already holds, and do not use hand-drawn SVG.
+
+## Verification
+
+Run these on the built site (`hugo --gc --minify`) before merging:
+
+- `public/index.html` has one each of `<title>`, meta description,
+  `og:title`, `og:description`, `og:type`, `og:url`, `og:site_name`,
+  `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and
+  `twitter:card` set to `summary_large_image`.
+- `og:image` is an absolute `https://` URL. After deploy, `curl -sI` on it
+  returns 200 with `content-type: image/png` or `image/jpeg` and a
+  `content-length` under 5 MB. `file` or `identify` on the built asset reports
+  1200 x 630.
+- A page with front matter `image` emits that image and a page without it
+  emits the default.
+- Each diagram embed has alt text, a caption, and a working text-version link,
+  and each page that explains how something works opens with a diagram or
+  records an opt-out reason.
+- The diagram render script exits 0.
+
+A Playwright test can cover the tag checks against the built `public/` tree;
+the image checks run in the deploy workflow after publish.
+
 ## E2E Testing Pattern
 
 Playwright tests live at `website/e2e/` with `website/package.json`:
@@ -205,8 +344,12 @@ GitHub Actions workflow for GitHub Pages deployment:
 1. Trigger: successful test workflow on main + version tags + manual dispatch
 2. Install Hugo (extended, pinned version) and Go
 3. Checkout with `fetch-depth: 0` (required for `enableGitInfo`)
-4. Build: `hugo --gc --minify` in `website/` directory
-5. Deploy to GitHub Pages
+4. Render diagrams and the default social card (see Diagrams and Social
+   Preview). This runs before Hugo and fails the build on findings.
+5. Build: `hugo --gc --minify` in `website/` directory
+6. Deploy to GitHub Pages
+7. After deploy, request the `og:image` URL of the home page and fail the job
+   unless it returns 200 with an image content type and under 5 MB
 
 ## Drift Signals (anti-patterns to reject in review)
 
@@ -218,6 +361,12 @@ GitHub Actions workflow for GitHub Pages deployment:
 - `hx-mb-6` between CTA buttons and feature grid on landing page → use `hx-mb-12` + `hx-mt-8` spacer
 - Custom CSS when Hextra utility classes would suffice → use `hx-` classes
 - Missing `_index.md` in a content section → add it for proper sidebar nav
+- Page without `og:image`, a relative `og:image`, an SVG card, or duplicate
+  Open Graph tags → fix `head-end.html`, regenerate the card
+- Hand-drawn SVG, or a diagram without a source in the repository, alt text,
+  caption, or text version → render it from a source
+- Page that explains how something works with no diagram and no recorded
+  reason → add one or record the opt-out
 - Hardcoded URLs instead of Hugo `relref` or `ref` → use Hugo link functions
 
 ## When to use
@@ -229,4 +378,4 @@ minimal configuration.
 ## Artifact Impact
 
 Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: website/ layout, pinned theme/Hugo versions, Hugo config (enableGitInfo, unsafe HTML); states the Hugo Modules and GitHub Pages deploy choices
+- TD: website/ layout, pinned theme/Hugo versions, Hugo config (enableGitInfo, unsafe HTML); states the Hugo Modules and GitHub Pages deploy choices, how the default social card is generated, and where diagram sources and the render script live

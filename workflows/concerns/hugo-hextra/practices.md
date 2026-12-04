@@ -24,6 +24,13 @@
 - Home page uses `layout: hextra-home` with hero and feature-grid shortcodes
 - Menu items use `pageRef` for internal links, `url` for external (GitHub icon)
 - Set `params.editURL.base` to enable "Edit this page" links
+- Add `layouts/_partials/custom/head-end.html` with the social preview tags and
+  generate `static/og-default.png` at build time (concern.md, Social Preview)
+- Set `description` in each page's front matter; add `image` and `imageAlt`
+  when a page deserves its own card
+- Draw structure, flow, state, and comparison as `umf.visual` diagrams from
+  sources in the repository and embed them with a `diagram` shortcode
+  (concern.md, Diagrams)
 - Keep content readable as plain markdown — someone reading on GitHub should
   understand the docs even without Hextra rendering
 
@@ -105,6 +112,8 @@ Specifically:
 - `playwright test` passes (if e2e tests exist)
 - No broken internal links (Hugo reports these as build warnings)
 - Content files have valid YAML frontmatter
+- The Verification list in `concern.md` passes: preview tags, card image
+  size and status, diagram embeds, render script
 
 ## Deployment
 - GitHub Actions deploys on successful test + push to main
