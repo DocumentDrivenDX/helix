@@ -84,6 +84,8 @@ reaches the page. Rasterize the PDF (`pdftoppm`, or any PDF viewer) and look
 at every page before calling the render clean, the same discipline as
 `documentor deck qa`'s slide-by-slide inspection.
 
+A deliverable leans on pictures: each flow, state change, comparison, and set of numbers it explains is a `umf.visual` diagram when one fits (`workflows/references/visuals.md`), and prose alone needs a reason. Each diagram carries a caption with its question and takeaway and alt text. A deck or brief that is also published on a site follows the microsite rules in `workflows/concerns/product-microsite-ia/concern.md` (Graphical Explanation).
+
 Architecture visuals in a deliverable are generated, not drawn, when the project has an
 architecture model: a Visual spec that shows the system names the model's view, and documentor
 renders it (`documentor views` for a static figure; `documentor tour` for a stepped

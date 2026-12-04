@@ -32,6 +32,11 @@ site, docs, frontend
   state, and human-readable titles.
 - Supporting material may be grouped or disclosed, but core decision-making
   material must be visible without drilldown.
+- Every page has a title, a description, and a social preview card; the card
+  rules live in the stack concern (`hugo-hextra`, Social Preview) and apply to
+  any stack.
+- Pages that explain how something works lead with a diagram (see Graphical
+  Explanation).
 - Custom layout and CSS are allowed only when the site framework cannot express
   the required hierarchy, state, or responsive behavior.
 
@@ -56,6 +61,32 @@ Top-level IA should usually separate:
 
 These names are not mandatory. The distinction is mandatory: do not mix
 persuasion, onboarding, flow, and exact reference into one flat tree.
+
+## Graphical Explanation
+
+Show before telling. Each feature, flow, access rule, state machine, data
+model, or comparison on a page is drawn as a `umf.visual` diagram when one
+fits. Text only is the exception and needs a reason.
+
+- A page that explains how something works leads with its diagram, then the
+  prose that walks it.
+- Pick the kind and form from the reader's question
+  (`workflows/references/visuals.md`): flow for parts and stages, sequence for
+  who does what in order, state for lifecycles, structure for data and
+  containment, comparison for options, metric for numbers.
+- Each diagram has a caption that states the question it answers and its
+  takeaway, alt text that says what the diagram shows, and a link to a text
+  version.
+- Diagrams are rendered from sources kept in the repository, never hand-drawn
+  SVG. The stack concern says how (`hugo-hextra`, Diagrams).
+- The home page shows the product's main flow or structure as a diagram or
+  uses one in the social card.
+
+Opt-out: a page with nothing to show, such as a changelog or a one-command
+how-to, goes without. Record the reason in the page's front matter
+(`diagrams: none, <reason>`) so review can tell a choice from an omission.
+This is a default, not a quota; a diagram that answers no reader question is
+decoration and is removed.
 
 ## Artifact and Reference Navigation
 
@@ -96,6 +127,10 @@ next?" before they answer "what files exist?"
 - Supporting pages are differentiated without becoming undiscoverable.
 - Right-nav styling is subordinate to left-nav styling and has no decorative
   treatment that competes with page content.
+- Every page that explains how something works opens with a captioned diagram
+  with alt text and a text version, or records an opt-out reason.
+- A link to the home page, shared in Slack, shows a card with the product name,
+  description, and image.
 - Navigation screenshots show no clipped text, overlapping elements, cramped
   controls, or inconsistent active state.
 

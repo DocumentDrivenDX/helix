@@ -161,7 +161,10 @@ profiles:
       - State what the reader can do with the page before diving into detail.
       - Make card, table, and module copy understandable without assuming prior page context.
       - Separate public explanation from generated artifact evidence.
+      - "Show structure as a diagram first: a page that explains how something works leads with a umf.visual diagram, and each flow, state machine, access rule, data model, or comparison is drawn when one fits. Give each a caption (its question and takeaway), alt text, and a text version. Text only is the exception and needs a reason."
+      - Write a page description of one sentence; it becomes the meta description and the preview card text.
     avoid:
+      - hand-drawn SVG or a diagram with no source in the repository
       - unexplained "the catalog", "the flow", or "the methodology" references
       - internal-only shorthand
       - proof-source disclaimers that read like doctrine

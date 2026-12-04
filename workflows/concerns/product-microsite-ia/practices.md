@@ -21,6 +21,9 @@
 - Put the product's durable value in the first supporting sentence.
 - Keep the hero action path focused: one primary action and one secondary
   proof or explanation path.
+- Show the product's main flow or structure as a captioned `umf.visual`
+  diagram below the hero, or in the social card, rather than describing it
+  in feature-card copy alone.
 - Make the first viewport expose a hint of the next section so the page does
   not feel like a sealed landing card.
 
@@ -84,6 +87,10 @@
   absence of duplicate current-page nav.
 - Link assertions: core pages reachable from landing page and sidebar;
   supporting pages reachable from parent activity.
+- Diagram assertions: each embed has alt text, a caption, and a text-version
+  link; each how-it-works page opens with a diagram or records an opt-out.
+- Preview assertions: the built home page has the social preview tags and the
+  card image URL returns 200 at 1200 x 630 (`hugo-hextra`, Verification).
 - Visual assertions: no clipped nav labels, no overlapping scroll controls,
   no decorative nav treatment that looks like content.
 
@@ -94,4 +101,7 @@
 - Core pages are visible without unrelated drilldown.
 - Supporting pages are secondary but discoverable.
 - Generated reference pages preserve context and active state.
+- Diagrams come from sources in the repository and every omission has a
+  recorded reason.
+- Shared links unfurl with a title, description, and 1200 x 630 raster image.
 - Screenshot review passes on desktop and mobile before release.

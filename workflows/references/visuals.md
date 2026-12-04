@@ -99,6 +99,17 @@ flowchart LR
 unique (Mermaid ids included); a body that names a `source` or a `kind`, `form`, and
 `question`; and a form that belongs to its kind.
 
+## On a microsite
+
+A public site leans on these visuals. Each feature, flow, access rule, state machine, data model,
+or comparison on a page is drawn when one fits, and a page that explains how something works leads
+with its diagram. Text only is the exception and needs a reason in the page's front matter
+(`diagrams: none, <reason>`). Each diagram has a caption that states its question and takeaway,
+alt text, and a link to its text version. Sources stay in the repository and a script renders them
+(DocumentDrivenDX/ux-builder-studio's `apps/studio/scripts/doc-diagrams.mjs` is the reference: it
+renders each source with `@ux-builder/visuals`, checks it, and writes `<id>.svg` and `<id>.md`).
+The `hugo-hextra` concern says how the renders reach the site and how the social card is built.
+
 ## Never
 
 - A hand-drawn picture of something a model or an artifact already holds: it drifts, and nothing
