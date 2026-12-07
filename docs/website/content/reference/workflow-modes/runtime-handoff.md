@@ -9,8 +9,7 @@ Generated from [`workflows/modes/runtime-handoff.md`](https://github.com/Documen
 
 Use when a workflow mode concludes that the next step is execution, source
 control, packaging, or a long-lived operator loop. HELIX does not own those
-surfaces; the runtime does. When the work is a defect, follow §Defects and
-skip the checklist below.
+surfaces; the runtime does.
 
 1. Name the implementation-ready plan, explicitly selected work item, or
    artifact gap that is ready for runtime action. Follow
@@ -40,9 +39,10 @@ skip the checklist below.
 
 ## Defects
 
-Reproduce the failure yourself on the surface the user hit. Land that failure
-as a test before the fix, and verify the fix on that same surface. Revert a
-guess that fails its run.
+Reproduce the failure yourself on the surface the user hit, or under the
+verification practices when that surface cannot be reached. Before editing
+the fix, observe a failing check that demonstrates the failure, reusing one
+that already does. Revert a guess that fails its run.
 
 ## Source-Code Boundaries
 
