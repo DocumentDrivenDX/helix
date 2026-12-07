@@ -17,7 +17,7 @@ def release_version(tag):
 def synchronize(root, tag, write=False):
     version = release_version(tag)
     paths = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json",
-             ".claude-plugin/marketplace.json"]
+             ".antigravity-plugin/plugin.json", ".claude-plugin/marketplace.json"]
     changes = []
     for name in paths:
         path = root / name

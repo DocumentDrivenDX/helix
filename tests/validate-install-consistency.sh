@@ -27,6 +27,7 @@ fi
 
 PLUGIN_JSON="$REPO_ROOT/.claude-plugin/plugin.json"
 CODEX_PLUGIN_JSON="$REPO_ROOT/.codex-plugin/plugin.json"
+AGY_PLUGIN_JSON="$REPO_ROOT/.antigravity-plugin/plugin.json"
 MARKETPLACE_JSON="$REPO_ROOT/.claude-plugin/marketplace.json"
 INSTALL_DOCS_DIR="$REPO_ROOT/docs/install"
 GENIE_INSTALL="$REPO_ROOT/scripts/genie-install"
@@ -38,6 +39,11 @@ fi
 
 if [[ ! -f "$CODEX_PLUGIN_JSON" ]]; then
   echo "FAIL: Codex plugin.json not found at $CODEX_PLUGIN_JSON" >&2
+  exit 1
+fi
+
+if [[ ! -f "$AGY_PLUGIN_JSON" ]]; then
+  echo "FAIL: Antigravity plugin.json not found at $AGY_PLUGIN_JSON" >&2
   exit 1
 fi
 
@@ -57,18 +63,21 @@ if [[ ! -f "$GENIE_INSTALL" ]]; then
 fi
 
 # Extract and compare manifest repos with python
-uvpy - "$PLUGIN_JSON" "$CODEX_PLUGIN_JSON" "$MARKETPLACE_JSON" <<'PY'
+uvpy - "$PLUGIN_JSON" "$CODEX_PLUGIN_JSON" "$AGY_PLUGIN_JSON" "$MARKETPLACE_JSON" <<'PY'
 import sys
 import json
 import re
 
-plugin_path, codex_plugin_path, marketplace_path = sys.argv[1:4]
+plugin_path, codex_plugin_path, agy_plugin_path, marketplace_path = sys.argv[1:5]
 
 with open(plugin_path) as f:
     plugin = json.load(f)
 
 with open(codex_plugin_path) as f:
     codex_plugin = json.load(f)
+
+with open(agy_plugin_path) as f:
+    agy_plugin = json.load(f)
 
 with open(marketplace_path) as f:
     marketplace = json.load(f)
@@ -108,6 +117,20 @@ for field in ("name", "version", "description", "skills"):
     if codex_plugin.get(field) != plugin.get(field):
         print(f"FAIL: Codex plugin field {field!r} does not match Claude plugin manifest", file=sys.stderr)
         print(f"  Codex: {codex_plugin.get(field)!r}", file=sys.stderr)
+        print(f"  Claude: {plugin.get(field)!r}", file=sys.stderr)
+        sys.exit(1)
+
+agy_path_norm = extract_repo_path(agy_plugin.get("repository", ""))
+if agy_path_norm != plugin_path_norm:
+    print("FAIL: Antigravity plugin repo mismatch", file=sys.stderr)
+    print(f"  .antigravity-plugin/plugin.json repository: {agy_plugin.get('repository', '')} → {agy_path_norm}", file=sys.stderr)
+    print(f"  .claude-plugin/plugin.json repository: {plugin_repo} → {plugin_path_norm}", file=sys.stderr)
+    sys.exit(1)
+
+for field in ("name", "version", "description"):
+    if agy_plugin.get(field) != plugin.get(field):
+        print(f"FAIL: Antigravity plugin field {field!r} does not match Claude plugin manifest", file=sys.stderr)
+        print(f"  Antigravity: {agy_plugin.get(field)!r}", file=sys.stderr)
         print(f"  Claude: {plugin.get(field)!r}", file=sys.stderr)
         sys.exit(1)
 
@@ -164,13 +187,13 @@ if [[ ! -f "$README_MD" ]]; then
 fi
 echo "ok: docs/install/README.md exists"
 
-for host in 'Claude Code' 'OpenAI Codex CLI' 'GitHub Copilot' 'Grok Build' 'Databricks Genie Code' 'DDx'; do
+for host in 'Claude Code' 'OpenAI Codex CLI' 'Google Antigravity' 'GitHub Copilot' 'Grok Build' 'Databricks Genie Code' 'DDx'; do
   if ! grep -qE "^### ${host}\$" "$README_MD"; then
     echo "FAIL: docs/install/README.md must have a per-host section '### ${host}'" >&2
     exit 1
   fi
 done
-echo "ok: README has a per-host section for all six hosts"
+echo "ok: README has a per-host section for all seven hosts"
 
 if ! grep -q 'grok plugin install' "$README_MD"; then
   echo "FAIL: docs/install/README.md must document grok plugin install" >&2

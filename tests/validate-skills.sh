@@ -73,13 +73,15 @@ plugin_manifest="$repo_root/.claude-plugin/plugin.json"
 [[ -f "$plugin_manifest" ]] || fail "missing plugin manifest at .claude-plugin/plugin.json"
 codex_plugin_manifest="$repo_root/.codex-plugin/plugin.json"
 [[ -f "$codex_plugin_manifest" ]] || fail "missing Codex plugin manifest at .codex-plugin/plugin.json"
+agy_plugin_manifest="$repo_root/.antigravity-plugin/plugin.json"
+[[ -f "$agy_plugin_manifest" ]] || fail "missing Antigravity plugin manifest at .antigravity-plugin/plugin.json"
 plugin_hooks="$repo_root/hooks/hooks.json"
 marketplace_manifest="$repo_root/.claude-plugin/marketplace.json"
 
 # Validate plugin.json is parseable JSON with required fields
-  uvpy - "$plugin_manifest" "$codex_plugin_manifest" "$plugin_hooks" "$marketplace_manifest" <<'PYEOF'
+  uvpy - "$plugin_manifest" "$codex_plugin_manifest" "$agy_plugin_manifest" "$plugin_hooks" "$marketplace_manifest" <<'PYEOF'
 import json, sys
-path, codex_path, plugin_hooks, marketplace_path = sys.argv[1:5]
+path, codex_path, agy_path, plugin_hooks, marketplace_path = sys.argv[1:6]
 try:
     manifest = json.load(open(path))
 except json.JSONDecodeError as e:
@@ -209,6 +211,49 @@ if len(default_prompt) > 3 or any(
         file=sys.stderr,
     )
     sys.exit(1)
+
+try:
+    agy_manifest = json.load(open(agy_path))
+except json.JSONDecodeError as e:
+    print(f"invalid JSON in {agy_path}: {e}", file=sys.stderr)
+    sys.exit(1)
+allowed_agy_fields = {
+    "$schema",
+    "name",
+    "displayName",
+    "description",
+    "version",
+    "disabled",
+    "logo",
+    "suggestedPrompts",
+    "skills",
+    "author",
+    "homepage",
+    "repository",
+    "license",
+    "keywords",
+    "extensions",
+}
+unknown_agy = sorted(set(agy_manifest) - allowed_agy_fields)
+if unknown_agy:
+    print(f"Antigravity plugin.json unsupported fields: {', '.join(unknown_agy)}", file=sys.stderr)
+    sys.exit(1)
+required_agy = ("name", "displayName", "version", "description", "author")
+missing_agy = [k for k in required_agy if not agy_manifest.get(k)]
+if missing_agy:
+    print(f"Antigravity plugin.json missing required fields: {', '.join(missing_agy)}", file=sys.stderr)
+    sys.exit(1)
+for field in ("name", "version", "description"):
+    if agy_manifest[field] != manifest[field]:
+        print(f"Antigravity plugin.json {field} must match Claude plugin.json {field}", file=sys.stderr)
+        sys.exit(1)
+suggested = agy_manifest.get("suggestedPrompts")
+if suggested is not None:
+    if not isinstance(suggested, list) or not (1 <= len(suggested) <= 3) or any(
+        not isinstance(p, str) or not p.strip() for p in suggested
+    ):
+        print("Antigravity plugin.json suggestedPrompts must be 1-3 non-empty strings", file=sys.stderr)
+        sys.exit(1)
 # The standard hooks file is optional; when present, validate shape.
 import os
 if os.path.exists(plugin_hooks):

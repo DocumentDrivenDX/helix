@@ -42,6 +42,7 @@ required_paths=(
   ".claude-plugin/plugin.json"
   ".claude-plugin/marketplace.json"
   ".codex-plugin/plugin.json"
+  ".antigravity-plugin/plugin.json"
   "LICENSE"
   "LICENSE-MIT"
   "LICENSE-APACHE"
@@ -83,12 +84,13 @@ if not name_match or name_match.group(1).strip() != "helix":
 PY
 
 rm -rf "$OUT_DIR"
-mkdir -p "$OUT_DIR/.claude-plugin" "$OUT_DIR/.codex-plugin" "$OUT_DIR/hooks" "$OUT_DIR/skills/helix"
+mkdir -p "$OUT_DIR/.claude-plugin" "$OUT_DIR/.codex-plugin" "$OUT_DIR/.antigravity-plugin" "$OUT_DIR/hooks" "$OUT_DIR/skills/helix"
 
 cp -f LICENSE LICENSE-MIT LICENSE-APACHE "$OUT_DIR/"
 cp -f .claude-plugin/plugin.json "$OUT_DIR/.claude-plugin/plugin.json"
 cp -f .claude-plugin/marketplace.json "$OUT_DIR/.claude-plugin/marketplace.json"
 cp -f .codex-plugin/plugin.json "$OUT_DIR/.codex-plugin/plugin.json"
+cp -f .antigravity-plugin/plugin.json "$OUT_DIR/.antigravity-plugin/plugin.json"
 cp -f hooks/hooks.json "$OUT_DIR/hooks/hooks.json"
 cp -f "$SRC_SKILL" "$OUT_DIR/skills/helix/SKILL.md"
 cp -Rf skills/helix/scripts "$OUT_DIR/skills/helix/scripts"
