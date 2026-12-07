@@ -145,11 +145,11 @@ Engagement is the first tool action of the turn, in one of two shapes:
 - Hosts with a skill tool (Claude Code, Codex CLI) invoke the `helix`
   skill through that tool. Interactively, `/helix <mode>` does this and
   `/helix` alone asks for intent.
-- Hosts without a skill tool (Copilot, Genie Code, Grok Build chat) load
-  the `SKILL.md` body first: `/helix`, skill auto-load, or a read of the
-  file.
+- Hosts without a skill tool (Google Antigravity, Copilot, Genie Code,
+  Grok Build chat) load the `SKILL.md` body first: `/helix`, skill
+  auto-load, or a read of the file.
 
-Headless and piped runs (`claude -p`, `codex exec`, CI) do not expand slash
+Headless and piped runs (`claude -p`, `codex exec`, `agy -p`, CI) do not expand slash
 commands. Name the skill or describe the work instead:
 
 ```text
@@ -263,6 +263,40 @@ codex plugin add helix@helix
   installs are removed by deleting the directory or setting
   `enabled = false` under `[[skills.config]]` in `~/.codex/config.toml`.
 - Recorded scenarios: `tests/workflows/codex-cli/run-scenarios.sh`.
+
+### Google Antigravity
+
+Install the built HELIX plugin (which includes the generated `references/`
+catalog floor) from the `DocumentDrivenDX/plugins` repository or from a local
+build:
+
+```bash
+agy plugin install https://github.com/DocumentDrivenDX/plugins/tree/main/plugins/helix
+```
+
+Or build the self-contained package locally and install it directly:
+
+```bash
+bash scripts/build-plugin-package.sh
+agy plugin install dist/plugin-package/helix
+```
+
+- Lands under `~/.gemini/config/plugins/helix/`; confirm with
+  `agy plugin list --json`. When installed from the built package (or
+  `DocumentDrivenDX/plugins`), the catalog binds at step 5 (`references/`
+  floor). A full-repo checkout also binds at step 3 (`../../workflows/`).
+- Workspace-scoped install: place the built plugin directory under
+  `.agents/plugins/helix/` in your project, or point `.agents/plugins.json`
+  at a local checkout of `DocumentDrivenDX/plugins`.
+- Invoke with `/helix <mode>` in chat, natural-language auto-load, or
+  headless via `agy -p "Use the helix skill to ..."`. All four contract
+  items are satisfied.
+- Validate locally: `agy plugin validate dist/plugin-package/helix` (note:
+  `hooks/hooks.json` is Claude/Codex-only and produces an expected
+  multi-tool warning in Antigravity).
+- Enable/disable/uninstall: `agy plugin enable helix`,
+  `agy plugin disable helix`, `agy plugin uninstall helix` (or manage on the
+  **Customizations → Installed** page in the Antigravity App).
 
 ### GitHub Copilot
 

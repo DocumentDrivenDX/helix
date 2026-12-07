@@ -18,6 +18,7 @@ class ReleaseVersionTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         for name in ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json',
+                     '.antigravity-plugin/plugin.json',
                      '.claude-plugin/marketplace.json', 'tools/documentor/pyproject.toml',
                      'tools/documentor/src/documentor/__init__.py', 'tools/documentor/uv.lock']:
             target = self.root / name
@@ -28,6 +29,7 @@ class ReleaseVersionTests(unittest.TestCase):
         release.synchronize(self.root, 'v1.2.3', write=True)
         self.assertEqual(release.synchronize(self.root, 'v1.2.3'), [])
         self.assertEqual(json.loads((self.root / '.codex-plugin/plugin.json').read_text())['version'], '1.2.3')
+        self.assertEqual(json.loads((self.root / '.antigravity-plugin/plugin.json').read_text())['version'], '1.2.3')
         self.assertIn('__version__ = "1.2.3"', (self.root / 'tools/documentor/src/documentor/__init__.py').read_text())
 
     def test_rejects_each_stale_surface_without_writing(self):

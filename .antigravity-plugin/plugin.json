@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "helix",
+  "displayName": "HELIX",
+  "version": "0.26.0",
+  "description": "HELIX methodology, artifact catalog, and routing skill for AI-assisted development.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Use the helix skill to frame this product idea.",
+    "Use the helix skill to review the current plan.",
+    "Use the helix skill to align the PRD and designs."
+  ],
+  "author": {
+    "name": "DocumentDrivenDX",
+    "url": "https://github.com/DocumentDrivenDX"
+  },
+  "homepage": "https://documentdrivendx.github.io/helix/",
+  "repository": "https://github.com/DocumentDrivenDX/helix",
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "helix",
+    "document-driven-development",
+    "requirements",
+    "agent-skills"
+  ]
+}
