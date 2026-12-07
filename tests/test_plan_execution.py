@@ -20,7 +20,16 @@ class PlanExecutionTests(unittest.TestCase):
         self.assertIn('context-window boundary is not a stopping condition', policy)
         self.assertIn('Reconcile it against the actual diff and tests on resume', policy)
         self.assertIn('Do not widen acceptance criteria', policy)
-        self.assertIn('Planning readiness does not authorize execution', read('workflows/modes/runtime-handoff.md'))
+        handoff = read('workflows/modes/runtime-handoff.md')
+        skill = read('skills/helix/SKILL.md')
+        self.assertIn('Planning readiness does not authorize execution', handoff)
+        self.assertIn('Land that failure as a test before the fix', handoff)
+        self.assertIn('A defect follows', policy)
+        routing = skill.split('## Routing Rules', 1)[1].split('## Mode Contracts', 1)[0]
+        self.assertLess(
+            routing.index('Fix a defect in existing behavior'),
+            routing.index('incident-driven requirement'),
+        )
 
     def test_tracking_preserves_audit_and_avoids_per_step_items(self):
         policy = read('workflows/references/work-item-first.md')

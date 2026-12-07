@@ -2,7 +2,8 @@
 
 Use when a workflow mode concludes that the next step is execution, source
 control, packaging, or a long-lived operator loop. HELIX does not own those
-surfaces; the runtime does.
+surfaces; the runtime does. When the work is a defect, follow §Defects and
+skip the checklist below.
 
 1. Name the implementation-ready plan, explicitly selected work item, or
    artifact gap that is ready for runtime action. Follow
@@ -29,6 +30,16 @@ surfaces; the runtime does.
 5. Do not prescribe runtime commands from the skill body. Point to the
    runtime's install or operator guide for concrete execution, source control,
    packaging, or loop commands.
+
+## Defects
+
+Reproduce the failure on the surface the user hit, and build the trigger
+yourself. Land that failure as a test before the fix. Cite the governing
+criterion with `@covers`, or revise the specification that owns the behavior
+under `workflows/modes/_authoring.md` §One statement of each behavior. Each
+guess needs a run; revert a guess that fails. Verify on the same surface. A
+pass at another layer, or an inconclusive run, is not a fix. Two failed fixes
+that share a premise mean test that premise before a third fix.
 
 ## Source-Code Boundaries
 
