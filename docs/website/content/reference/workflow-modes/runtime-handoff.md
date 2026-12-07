@@ -40,13 +40,9 @@ skip the checklist below.
 
 ## Defects
 
-Reproduce the failure on the surface the user hit, and build the trigger
-yourself. Land that failure as a test before the fix. Cite the governing
-criterion with `@covers`, or revise the specification that owns the behavior
-under `workflows/modes/_authoring.md` §One statement of each behavior. Each
-guess needs a run; revert a guess that fails. Verify on the same surface. A
-pass at another layer, or an inconclusive run, is not a fix. Two failed fixes
-that share a premise mean test that premise before a third fix.
+Reproduce the failure yourself on the surface the user hit. Land that failure
+as a test before the fix, and verify the fix on that same surface. Revert a
+guess that fails its run.
 
 ## Source-Code Boundaries
 

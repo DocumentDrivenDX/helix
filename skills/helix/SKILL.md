@@ -254,9 +254,8 @@ When several routes fit, take the highest-authority planning route: `frame`
 before `design`; `align` before `evolve` when the task is diagnostic;
 `evolve` before a runtime handoff when the requested implementation lacks
 governing coverage. A defect in existing behavior stays on `runtime-handoff`
-§Defects. `evolve` changes what the product should do. `grill` beats
-`input`/`frame`/`design` when the operator asks to be interviewed or to
-stress-test decisions before authoring; a bare
+§Defects. `grill` beats `input`/`frame`/`design` when the operator asks to
+be interviewed or to stress-test decisions before authoring; a bare
 "plan" is not grill. A roadmap, iteration plan, status report, or review of an
 iteration against its plan routes to `iterate` even when a change triggers it;
 `review` stays fresh-eyes critique of work products, PRs, and plans.

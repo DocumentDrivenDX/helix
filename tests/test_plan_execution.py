@@ -23,7 +23,7 @@ class PlanExecutionTests(unittest.TestCase):
         handoff = read('workflows/modes/runtime-handoff.md')
         skill = read('skills/helix/SKILL.md')
         self.assertIn('Planning readiness does not authorize execution', handoff)
-        self.assertIn('Land that failure as a test before the fix', handoff)
+        self.assertIn('verify the fix on that same surface', handoff)
         self.assertIn('A defect follows', policy)
         routing = skill.split('## Routing Rules', 1)[1].split('## Mode Contracts', 1)[0]
         self.assertLess(
