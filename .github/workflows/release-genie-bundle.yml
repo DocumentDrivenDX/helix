@@ -82,6 +82,7 @@ jobs:
           test -f dist/plugin-package/helix/.claude-plugin/plugin.json
           test -f dist/plugin-package/helix/.codex-plugin/plugin.json
           test -f dist/plugin-package/helix/.antigravity-plugin/plugin.json
+          test -f dist/plugin-package/helix/assets/logo.svg
           test -f dist/plugin-package/helix/skills/helix/SKILL.md
           test -d dist/plugin-package/helix/skills/helix/references/activities
           test -d dist/plugin-package/helix/skills/helix/references/concerns

@@ -254,6 +254,13 @@ if suggested is not None:
     ):
         print("Antigravity plugin.json suggestedPrompts must be 1-3 non-empty strings", file=sys.stderr)
         sys.exit(1)
+import os
+logo = agy_manifest.get("logo")
+if logo is not None:
+    logo_path = os.path.join(os.path.dirname(os.path.dirname(agy_path)), logo)
+    if not os.path.isfile(logo_path):
+        print(f"Antigravity plugin.json logo file not found: {logo}", file=sys.stderr)
+        sys.exit(1)
 # The standard hooks file is optional; when present, validate shape.
 import os
 if os.path.exists(plugin_hooks):
