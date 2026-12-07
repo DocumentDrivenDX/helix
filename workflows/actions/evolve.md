@@ -21,7 +21,7 @@ separate requested change.
 
 1. **Understand the change.** Identify the requirement or decision being added,
    changed, or removed. Preserve its stated strength, limits, and exceptions.
-2. **Find the owning specification.** Read the relevant authorities and apply
+2. **Find the owning specification and affected artifacts.** Apply
    `workflows/modes/_authoring.md` §One statement of each behavior. Include
    code or tests only when the user requests implementation work or an audit.
 3. **Resolve conflicts.** State any conflict with higher-authority content.

@@ -165,6 +165,15 @@ rejection/failure proof. Plan affected downstream-consumer checks and any
 substitute proof. Keep a required running system reachable with its start command
 and seed data. Planned proof is not a passing run.
 
+## Acceptance coverage
+
+Plan an exercising test for each in-scope criterion. At completion, a criterion
+without an exercising test is `UNTESTED` unless a reviewed manual or
+non-automatable exception supplies evidence. Every covering test cites the
+criterion with `@covers US-<n>-AC<m>`. Add the missing citation to a passing,
+exercising test classified as `UNCITED_COVERAGE`. A citation without a matching
+assertion is `ASSERTED_UNBACKED`.
+
 ## Completion contract
 
 Use test-source `@covers` citations and observed run reports. Other requirement
@@ -253,9 +262,4 @@ adopting project runs checks and reviewers assess their meaning.
 
 ## UX and package proof
 
-Apply `workflows/references/ux-evidence.md` for
-affected interactive UI work, including selected package versions, actual
-presentation/accessibility checks, supported routes/themes and reviewed finding
-or exception dispositions. Those checks do not replace interaction tests.
-Legacy omission of UX Coverage remains structurally valid but is a readiness gap
-for new affected work. Static/API-only work needs no invented UI or package audit.
+For affected interactive UI work, apply `workflows/references/ux-evidence.md`.

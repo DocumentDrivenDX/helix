@@ -71,18 +71,5 @@ concerns or claiming the adopting-project pilot ran.
 
 ## UX and package alignment
 
-For affected UI work, apply `workflows/references/ux-evidence.md`. For plan
-reviews, verify each covered row names stable AC IDs and the plan names the
-tests and commands. Do not require future passing results. For
-implementation/completion reviews, verify those IDs are cited by real tests
-with meaningful assertions. Review
-pattern applicability, visible current location, keyboard/modality/focus,
-async duplicate guards, validation and recovery, and destructive policy.
-For completion claims require observed runtime outcomes; coverage structure
-is not behavioral proof.
-For packaged-design-system, inspect actual availability/compatibility evidence,
-installed-version documentation, token references and component ownership.
-For plans inspect the declared supplied/project check commands and evidence
-capture; for completion inspect observed results and reviewed findings/exceptions.
-Do not assume a package includes lint/audit tooling. Report missing evidence;
-never invent a consumer test run from HELIX's catalog tests.
+For affected interactive UI work, apply the readiness or completion checks in
+`workflows/references/ux-evidence.md`.

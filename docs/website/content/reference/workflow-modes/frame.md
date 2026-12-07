@@ -60,20 +60,11 @@ stories.
    User Story, Solution Design, or Technical Design. Those artifacts may name or
    reference the need for an interface; they do not define the normative
    surface inline.
-5. Give each user-story acceptance criterion a stable `US-<n>-AC<m>` ID in
-   Given/When/Then form so a test can cite it with `@covers`.
-   Decompose to a **coverage floor** (minimum rigor, not equal depth): every PRD
-   functional requirement `FR-n` maps to ≥1 user story (don't bundle unrelated
-   `FR-n`s without justification), and every acceptance criterion gets ≥1 test
-   that *exercises* it — a named test with no relevant assertion is `UNTESTED`,
-   not covered. An untested AC blocks unless a reviewed manual/non-automatable
-   exception is recorded with evidence. Every covering test must **cite the AC
-   ID it covers** in the canonical, parseable syntax `@covers US-<n>-AC<m>` so
-   traceability is machine-checkable — an exercising, passing test that omits
-   the citation is `UNCITED_COVERAGE` (fix = add the citation, not a new test),
-   distinct from `UNTESTED`; a test that cites an AC it does not exercise is
-   `ASSERTED_UNBACKED`. Citation is an additional gate on top of
-   exercise+pass+satisfy, never a replacement.
+5. Give each user-story acceptance criterion a stable `US-<n>-AC<m>` ID
+   in Given/When/Then form. Map every PRD functional requirement (`FR-n`) to at
+   least one story. Record a justification for bundling unrelated requirements.
+   Apply the acceptance-coverage rules in
+   `workflows/concerns/verification/practices.md`.
 6. Validate blocking template checks before treating the artifact as ready.
 7. Create follow-up design or implementation work only after the framing
    artifact can govern it.

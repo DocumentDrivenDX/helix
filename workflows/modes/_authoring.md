@@ -11,13 +11,11 @@ Apply `workflows/principles.md` §Living documents and material gaps.
 
 ## One statement of each behavior
 
-Each behavior has one statement, in the specification that already owns it. This grooms that specification. Review stamps, link hygiene, and status labels stay as they are.
-
-Before creating a feature specification, user story, technical design, or story test plan:
-
-1. Search the existing specifications for this behavior.
-2. When one already states it, revise that document and delete the sentence or section that is no longer true. Create a new specification document only when none contains the capability.
-3. Delete a lower document's repetition instead of copying the revised statement into it. The test cites the surviving criterion with `@covers`. Leave no superseded section and no pointer to the deleted text.
+Find the specification that owns the behavior and revise it in place. Remove
+superseded wording and downstream restatements. Keep distinct user outcomes,
+design decisions, and verification details in the artifacts that own them.
+Create an artifact only when it adds material content with no existing home.
+Use requirement IDs to refer to governing behavior.
 
 ## Consult relevant authority
 

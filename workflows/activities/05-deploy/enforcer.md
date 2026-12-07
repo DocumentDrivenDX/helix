@@ -1,6 +1,7 @@
 # Deploy Activity Enforcer
 
-Deploy the authorized release. Use the deploy activity catalog under `workflows/activities/05-deploy/`. Do not invent a smaller deploy contract than the four outputs below.
+Deploy the authorized release. Apply the Quality Gates in
+`workflows/activities/05-deploy/README.md` and use the deploy artifact catalog.
 
 ## Deploy Artifacts
 

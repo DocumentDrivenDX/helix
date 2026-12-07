@@ -24,15 +24,10 @@ Use these local resource summaries as grounding:
 
 - the governing `[[US-XXX-*]]` and `[[TD-XXX-*]]` references
 - a tight scope statement plus explicit out-of-scope boundaries
-- the commands, test files, and fixtures that prove the story. Each test cites
-  its criterion with `@covers US-<n>-AC<m>` in the test body, name, or doc
-  comment. The story states the criterion; this plan does not copy it. A test
-  that exercises a criterion and does not cite it is `UNCITED_COVERAGE`. A
-  named test with no relevant assertion leaves the criterion `UNTESTED`
-- behavior-and-condition names per [testing practices](../../../../concerns/testing/practices.md)
-- planned report locations in Executable Proof; apply the
-  [verification contract](../../../../concerns/verification/practices.md) at completion
-- executable proof details: test file paths, commands, or named test cases
+- named tests, commands, and report locations in Executable Proof. Cite the
+  governing criterion IDs beside the planned UX checks. Apply
+  [testing practices](../../../../concerns/testing/practices.md) and the
+  [verification contract](../../../../concerns/verification/practices.md).
 - setup, fixtures, seed data, mocks, and environment assumptions
 - edge cases and error scenarios that the story must prove before build begins
 - build handoff notes that help implementation sequence the work
@@ -74,24 +69,5 @@ each criterion with `@covers`.
 
 ## UX Coverage
 
-For affected interactive UI work, apply ux-interaction-patterns and
-workflows/references/ux-evidence.md. This section is optional for legacy
-structural validity; current affected UI handoff requires adoption. Each
-covered row names the stable AC IDs. The test cites them with `@covers`.
-Mark absent patterns not-applicable with concrete reasons.
-
-| Pattern | Disposition | AC IDs or Reason | Evidence |
-|---|---|---|---|
-| navigation | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-| keyboard-overlays | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-| async-actions | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-| forms | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-| data-states | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-| destructive-actions | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-
-The Evidence column is optional. It cites the presentation or accessibility
-check run behind a row: a committed report by its path, or, for a run whose
-output is not committed, the run date, command and where the report is kept.
-
-Structure checks only declared coverage integrity. Verify real test source and
-observed outcomes before completion; SDK lint/audit is separate evidence.
+For affected interactive UI work, use the template's UX Coverage section and
+apply `workflows/references/ux-evidence.md`.

@@ -7,9 +7,9 @@ existing artifacts.
    `ddx.links` only where a relationship can affect this change; use the
    activity hierarchy when links are absent. Do not traverse the whole project
    by default.
-2. Find the specification that owns the behavior. Apply
+2. Find the owning specification and affected downstream artifacts. Apply
    `workflows/modes/_authoring.md` §One statement of each behavior. Preserve
-   legacy relationship fields as written; do not migrate them incidentally.
+   legacy relationship fields.
 3. Resolve ordinary lower-layer drift from clear higher authority within the
    authorized scope. Surface a material choice only when existing intent cannot
    resolve it. An ADR establishes direction, not implementation completion.

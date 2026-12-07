@@ -56,13 +56,10 @@ pnpm test:e2e -- upload-csv
 - `apps/api/test/routes/importSessions.test.ts`
 - `apps/api/test/services/importUploadService.test.ts`
 - `apps/web/src/features/import/ImportSessionUpload.test.tsx`
-- `apps/web/e2e/upload-csv.spec.ts`
-
-### Coverage Focus
-
-- P0: valid two-file upload, non-CSV rejection, metadata persistence, no raw
-  financial row logging.
-- P1: UI advisory validation for missing second file.
+- `apps/web/e2e/upload-csv.spec.ts` — `upload-csv` checks for routing,
+  keyboard overlay, and pending/duplicate submission (`US-001-AC1`), plus
+  non-CSV rejection and recovery (`US-001-AC2`).
+  Run `pnpm test:e2e -- upload-csv`.
 
 ## Data and Setup
 

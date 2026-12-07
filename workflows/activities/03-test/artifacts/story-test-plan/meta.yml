@@ -71,7 +71,7 @@ validation:
       severity: warning
 
     - check: acceptance_traced
-      description: Every active acceptance criterion has a test that cites it with `@covers`
+      description: Plan proof for each in-scope criterion and apply the verification contract at completion
       severity: blocking
 
     - check: proof_is_executable
@@ -89,22 +89,6 @@ validation:
     - check: review_references_the_governing_story_and_01
       description: >-
         References the governing story and technical design
-      severity: warning
-    - check: review_active_acceptance_criterion_maps_concrete
-      description: >-
-        Every active acceptance criterion is cited by a test with its stable `US-<n>-AC<m>` ID
-      severity: warning
-    - check: review_ac_row_names_behavior_assertion
-      description: >-
-        Each covering test asserts the criterion's observable outcome. Test names describe behavior and conditions
-      severity: warning
-    - check: review_ac_row_names_covering_test
-      description: >-
-        Each covering test cites `@covers US-<n>-AC<m>`
-      severity: warning
-    - check: review_file_paths_commands_test_identifiers
-      description: >-
-        File paths, commands, or test identifiers are specific enough to execute
       severity: warning
     - check: review_setup_fixtures_mocks_seed_data
       description: >-

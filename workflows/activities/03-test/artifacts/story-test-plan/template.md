@@ -40,15 +40,9 @@ only for completion claims. At planning time, name commands and report locations
 [command that proves this TP]
 ```
 
-### Planned Test Files
+### Planned Checks
 
-- `tests/...`
-- `tests/...`
-
-### Coverage Focus
-
-- P0: [Must-pass behavior]
-- P1: [Important secondary behavior]
+- `tests/...` — `test_name`, command above, `US-XXX-AC1`
 
 ## Data and Setup
 
@@ -70,12 +64,6 @@ only for completion claims. At planning time, name commands and report locations
 
 **Constraints**
 - [Constraint inherited from requirements, design, concern, or contract]
-
-**Done When**
-- [ ] Every in-scope acceptance criterion has passing evidence
-- [ ] Named commands or test files exist and run
-- [ ] Out-of-scope coverage remains explicitly deferred rather than silently skipped
-- [ ] Tests detect meaningful failures and supply observed proof of required behavior
 
 ## Diagnostic Proof (when applicable)
 
@@ -101,11 +89,7 @@ journey.
 
 ## UX Coverage
 
-For affected interactive UI work, apply ux-interaction-patterns and
-workflows/references/ux-evidence.md. This section is optional for legacy
-structural validity; current affected UI handoff requires adoption. Each
-covered row names the stable AC IDs. The test cites them with `@covers`.
-Mark absent patterns not-applicable with concrete reasons.
+For affected interactive UI work, apply `workflows/references/ux-evidence.md`.
 
 | Pattern | Disposition | AC IDs or Reason | Evidence |
 |---|---|---|---|
@@ -115,10 +99,3 @@ Mark absent patterns not-applicable with concrete reasons.
 | forms | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
 | data-states | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
 | destructive-actions | covered / not-applicable | [stable AC IDs or exclusion reason] | [check run, or none] |
-
-The Evidence column is optional. It cites the presentation or accessibility
-check run behind a row: a committed report by its path, or, for a run whose
-output is not committed, the run date, command and where the report is kept.
-
-Structure checks only declared coverage integrity. Verify real test source and
-observed outcomes before completion; SDK lint/audit is separate evidence.

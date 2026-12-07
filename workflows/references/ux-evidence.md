@@ -49,10 +49,14 @@ the behavior. Semantic review must assess the assertion and each exclusion. A
 present but incomplete section blocks structural validation. Legacy absence
 passes structure and cannot establish readiness for affected new UX work.
 
-Planning and readiness check named tests, commands, component gaps, and
-evidence capture. They do not demand a future passing result. Completion
-checks the test source and the observed run. An SDK audit does not prove an
-interaction flow.
+At planning and readiness, resolve every covered ID to a criterion in the
+governing story or a referenced journey story. Find the named test and command
+for that ID in Executable Proof. An unresolved ID or missing check blocks
+readiness. Review component ownership, unresolved gaps, and planned evidence
+capture. Planned checks can be new.
+
+At completion, follow the verification contract for each cited test and its
+observed results.
 
 ## Runtime proof and exceptions
 
@@ -65,9 +69,11 @@ for modals test focus entry/containment/return; for async actions test pending,
 duplicate guard and failure recovery. Non-modal and native navigation behavior
 follow their actual patterns. No screenshot-only semantic proof.
 
-With packaged-design-system also record installed versions, the project's
-actual presentation/accessibility check commands, exits, supported route/theme
-coverage and report paths. Use supplied package tools where applicable; if
+With packaged-design-system, review package availability, compatibility,
+installed-version documentation, token references, and component ownership.
+Plan applicable presentation and accessibility checks. At completion record
+installed versions, actual commands and exits, supported routes and themes,
+and report paths. Use supplied package tools where applicable; if
 none exist, define project checks. Never assume a specific audit executable,
 report format or a second appearance. These checks do not replace behavioral
 flows. Reviewed exceptions identify scope, owner, rationale, alternative observed
