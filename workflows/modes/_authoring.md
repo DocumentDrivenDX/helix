@@ -11,15 +11,13 @@ Apply `workflows/principles.md` §Living documents and material gaps.
 
 ## One statement of each behavior
 
-The specification set is the abstract view of the application. Each behavior has one statement, in the specification that already owns it. Revise that statement so the set still describes the application. This revision grooms the specification. It does not retouch review stamps, link hygiene, or status labels.
+Each behavior has one statement, in the specification that already owns it. This grooms that specification. Review stamps, link hygiene, and status labels stay as they are.
 
 Before creating a feature specification, user story, technical design, or story test plan:
 
 1. Search the existing specifications for this behavior.
-2. When one already states it, edit that document so it states the current behavior. Delete the sentence or section that is no longer true in the same edit.
-3. Create a new specification document only when the application gains a capability that no current specification contains.
-4. Do not copy the revised statement into a lower document that only repeats it. When a lower document contains only that repetition, delete the repetition. The test cites the surviving criterion with `@covers`.
-5. Source control holds the previous wording. Leave no superseded section and no pointer to the deleted text.
+2. When one already states it, revise that document and delete the sentence or section that is no longer true. Create a new specification document only when none contains the capability.
+3. Delete a lower document's repetition instead of copying the revised statement into it. The test cites the surviving criterion with `@covers`. Leave no superseded section and no pointer to the deleted text.
 
 ## Consult relevant authority
 

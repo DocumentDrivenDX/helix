@@ -7,20 +7,15 @@ existing artifacts.
    `ddx.links` only where a relationship can affect this change; use the
    activity hierarchy when links are absent. Do not traverse the whole project
    by default.
-2. Identify the specification that owns the behavior. A downstream artifact is
-   affected when it holds a decision or constraint that specification does not.
-   A document that only restates the behavior is a repetition to remove, not a
-   second copy to update. Preserve legacy relationship fields as written; do
-   not migrate them incidentally.
+2. Find the specification that owns the behavior. Apply
+   `workflows/modes/_authoring.md` §One statement of each behavior. Preserve
+   legacy relationship fields as written; do not migrate them incidentally.
 3. Resolve ordinary lower-layer drift from clear higher authority within the
    authorized scope. Surface a material choice only when existing intent cannot
    resolve it. An ADR establishes direction, not implementation completion.
-4. Revise the owning specification first, then any affected artifact that holds
-   a decision the revised specification does not, from highest authority to
-   lowest. Preserve the user's intended requirement strength and edit only
-   within the authorized scope. Apply `workflows/modes/_authoring.md` §One
-   statement of each behavior: delete a repetition instead of copying the
-   revised statement into it. Source control keeps the history.
+4. Revise from highest authority to lowest under that rule. Preserve the
+   user's intended requirement strength and edit only within the authorized
+   scope. Source control keeps the history.
 5. Summarize changed, unchanged, and unresolved artifacts with evidence.
 
 Procedure: `workflows/actions/evolve.md` supplies additional detail.
