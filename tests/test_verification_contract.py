@@ -65,8 +65,8 @@ class VerificationContractTests(unittest.TestCase):
                      'skipped, deselected or unreported', 'retention period',
                      'expired results are unknown', 'unknown until recovered or rerun'):
             self.assertIn(term, policy)
-        for name in ('fresh-eyes-review', 'reconcile-alignment'):
-            policy = prose(f'workflows/actions/{name}.md')
+        for name in ('review', 'align'):
+            policy = prose(f'workflows/modes/{name}.md')
             for term in ('test-source citations', 'assertions', 'observed',
                          'verification completion contract', 'verification/practices.md'):
                 self.assertIn(term, policy)

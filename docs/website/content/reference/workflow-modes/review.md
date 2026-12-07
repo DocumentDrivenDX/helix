@@ -10,17 +10,26 @@ Generated from [`workflows/modes/review.md`](https://github.com/DocumentDrivenDX
 Use for an explicitly requested fresh-eyes review of a plan, artifact, change,
 or implementation.
 
-1. Define the target and keep the review within that scope. Read the governing
-   requirements, decisions, tests, and changed material that bear on it. Assess
-   cohesion, redundant mechanisms and consequential operations or costs where
-   relevant. Existing test success alone does not justify the design.
-2. Report actionable findings first, with severity, location, and evidence.
+1. Define the target and keep the review within that scope (review is read-only
+   unless edits are authorized; do not cite repository history). Read the
+   governing requirements, decisions, tests, and changed material that bear on
+   it. Check correctness, missing error/boundary/integration/recovery behavior,
+   security and active concern practices, coherence and cost (redundant
+   operations, duplicated state, overlapping interfaces), test quality, and
+   unsupported claims about tests, coverage, or metrics. Existing test success
+   alone does not justify the design, and an accepted ADR does not prove
+   implementation.
+2. For completion reviews, trace test-source citations to assertions and
+   observed results under the verification completion contract
+   (`workflows/concerns/verification/practices.md`).
+3. Report actionable findings first, with severity, location, and evidence.
    Verify factual claims about tests, coverage, or metrics before relying on
    them. A claim that behavior is wrong stays only when a run shows the
    command, the output, and how that output breaks the governing statement.
    A design risk or a planning gap may stay as a reasoned finding. Preserve
    security, correctness, and user-authorized stop rules.
-3. Separate defects from optional improvements.
+4. Separate confirmed defects from uncertain observations and optional
+   improvements.
 
 ## Closing Question
 
@@ -35,8 +44,6 @@ question adds no review round and raises no spending limit.
 ## Source-Code Boundaries
 
 For source changes, review `modularity-and-encapsulation` against Architecture, Contracts, and the project checker evidence. Inspect relevant imports, exports, mutable state/invariants, vendor-type leakage, integration translation and construction ownership. Respect the chosen style and authorized exceptions. Report missing adoption or new violations; do not infer semantics from a populated table.
-
-Procedure: `workflows/actions/fresh-eyes-review.md` supplies additional detail.
 
 ## Fan-out
 

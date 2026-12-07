@@ -153,8 +153,8 @@ class CodeIsOptional(unittest.TestCase):
 
     def test_workflows_that_name_a_script_point_to_the_by_hand_routes(self):
         names = '|'.join(re.escape(p.name) for p in entry_scripts())
-        # The mode and action contracts and the generation prompts are what an agent follows.
-        followed = [*(ROOT / 'workflows/modes').glob('*.md'), *(ROOT / 'workflows/actions').glob('*.md'),
+        # The mode contracts and the generation prompts are what an agent follows.
+        followed = [*(ROOT / 'workflows/modes').glob('*.md'),
                     *(ROOT / 'workflows/activities').glob('*/artifacts/*/prompt.md'), ROOT / 'skills/helix/SKILL.md']
         for path in followed:
             text = path.read_text(encoding='utf-8')

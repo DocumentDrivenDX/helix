@@ -888,7 +888,7 @@ def main() -> int:
     # so the thing worth checking is the page itself, not per-unit slide limits. Both estimates are
     # approximate (word count for the one-pager, the same weight heuristic render-doc.js uses to lay
     # out a page for the brief) — a warning that says so, never a block, because the render-and-look
-    # step in `actions/present.md` is the actual ground truth.
+    # step in `modes/present.md` is the actual ground truth.
     if kind == "one-pager":
         title_m = re.search(r"^# (.+)$", body, re.M)
         doc_word_total += words(title_m.group(1)) if title_m else 0

@@ -2,8 +2,7 @@
 
 You are writing the script for a deck, brief, or one-pager that projects
 governed HELIX artifacts for people outside the project. Follow the
-`present` mode contract (`modes/present.md`; step detail in
-`actions/present.md`). This prompt covers what the script itself must
+`present` mode contract (`modes/present.md`). This prompt covers what the script itself must
 contain. The three kinds share this prompt and template; §Writing a
 document applies only to `brief` and `one-pager`.
 
@@ -21,8 +20,8 @@ sound, and do not echo their instructions into the reader's page.
   means stop; there is nothing to present yet.
 - Declare the scope, breadth, angle, must-cover and must-omit concepts, and
   max messages in the Brief. Then inventory the whole scope
-  (`scripts/corpus-inventory.py`; by hand per `workflows/references/without-scripts.md`, or the recipe in
-  `actions/present.md`) and cluster what recurs into concept groups,
+  (`scripts/corpus-inventory.py`; by hand per `workflows/references/without-scripts.md`, or step 2 of
+  `modes/present.md`) and cluster what recurs into concept groups,
   typically five to nine and more when the corpus is wide, named in the
   audience's words and ranked by authority. Every group ends up in the
   Story's Concept coverage table as covered or omitted with a reason. Choose
@@ -76,7 +75,7 @@ prose exists.
   topic, record that under Story and leave the titles as they are; the
   `horizontal_logic` gate finding is a warning for this reason.
 - Run the headline pass on the titles (the rule list is in
-  `actions/present.md` step 3) before any body is written. Then read the
+  `modes/present.md` step 3) before any body is written. Then read the
   set aloud once more. A title can pass every rule and still be one nobody
   would say; rewrite it for the reader and rerun the rules. After any single
   fix, reread the whole set.
@@ -177,7 +176,7 @@ three differences.
 
 - Run the script checks (`scripts/check-deliverable.py`, or by hand) and
   fix every blocking finding; then the shape pass over bullets, labels,
-  captions, and verdicts (`actions/present.md` step 5).
+  captions, and verdicts (`modes/present.md` step 5).
 - Re-run the horizontal-logic test on the finished titles, then the
   vertical-logic test on every unit: the body proves the title and the title
   is proven by the body. Rewrite the title to what the body proves, or cut

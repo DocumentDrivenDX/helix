@@ -41,4 +41,16 @@ stopping decision independently of the execution tool. Record limits and
 measured use in the existing experiment record, not a second budget document. Token
 spending still follows `workflows/references/work-item-first.md`.
 
-Procedure: `workflows/actions/experiment.md` (deeper step detail; this file is the contract).
+## Session Loop
+
+- **Setup**: confirm target, metric (direction + measurement command),
+  correctness check (run before every benchmark), dedicated branch/session
+  files, and baseline measurement.
+- **Per iteration**: hypothesize -> edit -> run correctness check first
+  (discard immediately on failure) -> benchmark -> keep or revert based on
+  metric evidence -> log the run (JSONL/worklog) with confidence score.
+- **Close**: if zero net improvement, discard cleanly and record what was
+  learned; if improved, update any applicable ratchet floor
+  (`workflows/ratchets.md`), merge/clean up per runtime policy, and report
+  baseline vs final metric, kept/discarded runs, resource use, and status
+  (`CONVERGED`, `BUDGET_EXHAUSTED`, `PLATEAU`, `NO_IMPROVEMENT`, or `BLOCKED`).

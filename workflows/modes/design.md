@@ -17,16 +17,28 @@ Use when the requested change needs design authority before implementation.
 3. Preserve acceptance criteria and give each implementation slice a
    verifiable outcome. Resolve dependencies that materially affect the slice;
    missing graph edges alone do not delay writing or implementation handoff.
-4. Resolve material unknowns with evidence or a bounded spike; state unresolved
-   assumptions. Check governing authority before asking. If a decision only the
-   operator can make still blocks the design, ask, at any autonomy level; a guess
-   recorded as an assumption is still a guess. Follow the skill's
-   planning-question discipline. Route to `grill` when the operator asks for an
-   interview or several open decisions interlock.
-5. Stop when the design is implementable and no material ambiguity remains.
+4. **De-risk unknowns before committing**: name the top 1–3 design-defining
+   decisions (API shape, data model, pricing/cost, security/permissions,
+   operational guarantees, decomposition). If any is assumed rather than
+   evidenced (operator statement, governing artifact, existing code, docs/API
+   proof, or completed spike), write a `component-profile` (00-discover) for
+   unchosen third-party candidates and run a bounded `tech-spike` or
+   `proof-of-concept` first — or record a blocked spike / provisional
+   assumption when reversible. Check governing authority before asking; if a
+   decision only the operator can make blocks the design, ask at any autonomy
+   level following `workflows/references/autonomy.md`. Route to `grill` when
+   the operator asks for an interview or several open decisions interlock.
+5. **Numbering & links**: before creating an SD or TD, scan existing
+   `SD-*.md` / `TD-*.md` for `max + 1` (never reuse an ID) and verify every
+   `depends_on` / `ddx.links` target exists on disk. Include concern-mandated
+   sections when active (`security-owasp` threat model, `o11y-otel`
+   observability plan, `a11y-wcag-aa` accessibility). Write standalone plans to
+   `docs/helix/02-design/plan-YYYY-MM-DD[-scope].md`.
+6. Stop when the design is implementable and no material ambiguity remains.
    Treat a requested round count as an upper bound, not a minimum.
-6. Derive ordered work items only when the user requests them or the runtime
-   requires them.
+7. Hand an implementation-ready plan directly to the runtime without mandatory
+   issue decomposition; derive ordered work items only when the user requests
+   them or the runtime requires them.
 
 ## Source-Code Boundaries
 
@@ -34,4 +46,4 @@ For handwritten source, apply `modularity-and-encapsulation`: Architecture recor
 
 When the project keeps an architecture model (`docs/helix/02-design/architecture-model.toml`, format in `workflows/references/architecture-model.md`), update it with the architecture: add or retire the elements and relations the change touches, each citing the code that shows it, and regenerate the views.
 
-Procedure: `workflows/actions/plan.md` supplies additional detail.
+When structured output is requested, emit `PLAN_STATUS: CONVERGED|IN_PROGRESS|GUIDANCE_NEEDED`, `PLAN_DOCUMENT`, `PLAN_ROUNDS`, and `MEASURE_STATUS`.

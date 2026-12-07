@@ -6,7 +6,7 @@
 # Methodology contract lives in:
 # - workflows/README.md
 # - workflows/activities/*/README.md and GATE.yaml
-# - workflows/actions/*.md bounded action prompts
+# - workflows/modes/*.md mode contracts
 
 name: helix
 version: 2.0.0
@@ -26,7 +26,7 @@ activities:
     contract_docs:
       - workflows/activities/00-discover/README.md
       - workflows/activities/00-discover/GATE.yaml
-      - workflows/actions/genesis.md
+      - workflows/modes/genesis.md
 
   - id: frame
     order: 1
@@ -59,9 +59,9 @@ activities:
     contract_docs:
       - workflows/activities/04-build/README.md
       - workflows/activities/04-build/GATE.yaml
-      - workflows/actions/converge.md
-      - workflows/actions/decompose-module.md
-      - workflows/actions/e2e-ladder.md
+      - workflows/modes/converge.md
+      - workflows/modes/decompose-module.md
+      - workflows/modes/e2e-ladder.md
 
   - id: deploy
     order: 5
@@ -78,6 +78,6 @@ activities:
     contract_docs:
       - workflows/activities/06-iterate/README.md
       - workflows/activities/06-iterate/GATE.yaml
-      - workflows/actions/reconcile-alignment.md
-      - workflows/actions/backfill-helix-docs.md
-      - workflows/actions/project-audit.md
+      - workflows/modes/align.md
+      - workflows/modes/backfill.md
+      - workflows/modes/project-audit.md

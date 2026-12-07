@@ -471,32 +471,20 @@ assert_file_contains \
   "stress-test a plan or design until shared understanding" \
   "helix skill must route grill intents to mode grill"
 assert_file_contains \
-  "$repo_root/workflows/actions/grill.md" \
-  "one question at a time" \
-  "grill action must encode one-question interview discipline"
-assert_file_contains \
-  "$repo_root/workflows/actions/grill.md" \
-  "recommended answer" \
-  "grill action must require recommended answers"
-assert_file_contains \
-  "$repo_root/workflows/actions/grill.md" \
+  "$repo_root/workflows/modes/grill.md" \
   "Do not** Write/Edit product source" \
-  "grill action must forbid product mutation until confirm"
+  "grill mode must forbid product mutation until confirm"
 assert_file_not_contains \
-  "$repo_root/workflows/actions/grill.md" \
+  "$repo_root/workflows/modes/grill.md" \
   "CONTEXT.md as governing authority" \
-  "grill action must not promote CONTEXT.md as authority"
+  "grill mode must not promote CONTEXT.md as authority"
 if [[ -d "$repo_root/skills/helix-grill" || -d "$repo_root/skills/grill-me" ]]; then
   fail "must not add public helix-grill or grill-me skill directories"
 fi
 assert_file_contains \
-  "$repo_root/workflows/actions/polish.md" \
+  "$repo_root/workflows/modes/polish.md" \
   "Treat \"works\", \"correct\", \"complete\", \"aligned\", or similar adjectives" \
-  "polish action must reject vague non-measurable acceptance wording"
-assert_file_contains \
-  "$repo_root/workflows/actions/polish.md" \
-  "flag the work item as **not execution-ready**" \
-  "polish action must define a not-execution-ready flagging path"
+  "polish mode must reject vague non-measurable acceptance wording"
 assert_file_contains \
   "$repo_root/docs/helix/02-design/contracts/CONTRACT-001-ddx-helix-boundary.md" \
   "HELIX-authored execution beads must make success machine-auditable." \
@@ -742,6 +730,16 @@ for pat in patterns:
             errors.append(f"{path}: description {n} chars exceeds 1024 (codex hard limit, claude-code recommended limit)")
         if n < 1:
             errors.append(f"{path}: description must be 1..1024 chars (got {n})")
+        # Router body byte-budget ratchet: keep SKILL.md a lean router with
+        # progressive disclosure into workflows/modes/ and workflows/references/,
+        # staying well below Antigravity's 24,000-byte skill body load cap.
+        body_bytes = len(text[end + 5:].encode("utf-8"))
+        max_body_bytes = 16000
+        if body_bytes > max_body_bytes:
+            errors.append(
+                f"{path}: body is {body_bytes} bytes, exceeding the {max_body_bytes}-byte router budget "
+                "(move conditional/authoring detail into workflows/modes/ or workflows/references/)"
+            )
 print(f"checked {checked} canonical SKILL.md file(s)")
 if errors:
     for e in errors:

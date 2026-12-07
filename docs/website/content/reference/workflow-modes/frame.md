@@ -65,7 +65,10 @@ stories.
    least one story. Record a justification for bundling unrelated requirements.
    Apply the acceptance-coverage rules in
    `workflows/concerns/verification/practices.md`.
-6. Validate blocking template checks before treating the artifact as ready.
+6. Validate blocking template checks before treating the artifact as ready. If
+   the project has no `docs/helix/01-frame/principles.md`, bootstrap one from
+   `workflows/principles.md` (or record using the shipped defaults) before
+   downstream design.
 7. Create follow-up design or implementation work only after the framing
    artifact can govern it.
 
@@ -103,8 +106,6 @@ never a re-selection.
 ## Source-Code Boundaries
 
 Apply the all-autonomy source-code baseline in `workflows/references/concern-resolution.md`: select `modularity-and-encapsulation` for handwritten source, including libraries; record source-free non-applicability with a reason. Existing selections require explicit adoption rather than silent replacement.
-
-Procedure: `workflows/actions/frame.md` (deeper step detail; this file is the contract).
 
 ## OpenTelemetry Diagnostics
 

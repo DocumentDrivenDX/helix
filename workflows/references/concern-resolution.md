@@ -221,7 +221,7 @@ already-selected concern reached every area-matched work item; they do not perfo
 re-perform selection.
 
 When `/helix frame` runs and no `docs/helix/01-frame/concerns.md` exists, resolve
-selection by the active autonomy level (FEAT-011; see `workflows/actions/input.md`):
+selection by the active autonomy level (FEAT-011; see `workflows/references/autonomy.md`):
 
 **`low` / `medium` — interactive selection:**
 
@@ -404,7 +404,7 @@ selection by the active autonomy level (FEAT-011; see `workflows/actions/input.m
      technical spike.
    Do not fabricate a concern for something not yet understood; do not silently
    drop a brief capability. (Same rule applies in `evolve`; see
-   `workflows/actions/evolve.md`.)
+   `workflows/modes/evolve.md`.)
 4. Write `docs/helix/01-frame/concerns.md` with the inferred selection (composable
    concerns + the resolved slot fillers), recording each inferred concern as an
    **assumption** (a recorded inference, not a confirmed choice) rather than

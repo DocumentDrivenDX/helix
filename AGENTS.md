@@ -93,9 +93,9 @@ When working on HELIX itself in this repo:
   the mode file; `_authoring.md` and `_report.md` are shared)
 - marker: `.helix.yml` at the repo root declares the `helix` flow with root
   `docs/helix/`; the skill reads it before any edit
-- alignment and backfill are cross-activity actions:
-  - `workflows/actions/reconcile-alignment.md`
-  - `workflows/actions/backfill-helix-docs.md`
+- alignment and backfill are cross-activity mode contracts:
+  - `workflows/modes/align.md`
+  - `workflows/modes/backfill.md`
 - quality ratchets are documented in `workflows/ratchets.md`. Ratchet
   enforcement scripts and floor fixtures belong in adopting projects, not in
   this repo. This repo defines the pattern and the integration points.
@@ -199,9 +199,9 @@ context-digest validator:
 - `scripts/refresh_context_digests.py`
 - `scripts/validate_context_digests.py`
 - `workflows/references/context-digest.md`
-- `workflows/actions/input.md`
-- `workflows/actions/fresh-eyes-review.md`
-- `workflows/actions/reconcile-alignment.md`
+- `workflows/modes/input.md`
+- `workflows/modes/review.md`
+- `workflows/modes/align.md`
 
 If you change demo session records, the renderer, or demo assertions, also
 run the demo validator (`bash tests/validate-demos.sh`; CI runs it in

@@ -1,10 +1,8 @@
 # Grill
 
 Use to stress-test a plan, design, or change via a decision-tree interview
-until shared understanding. Distills the grilling technique (one question at a
-time, recommended answers, facts vs decisions). Full procedure:
-`workflows/actions/grill.md` in source checkouts; this section is normative for
-all installs.
+until shared understanding (one question at a time, recommended answers,
+facts vs decisions).
 
 **Why a mode (not only `input`):** grill is stop-before-act interview discipline;
 `input` converts intent into governed work items. Operators must be able to
@@ -22,17 +20,18 @@ invoke interview-only without drafting PRDs or filing implementation work.
    answers, assumptions for unresolved operator-only decisions, and the
    handoff (`modes/_report.md` fields). Do **not** block waiting for answers.
 5. **Hard floor (all autonomy levels):** until the operator confirms shared
-   understanding (interactive) or the headless one-shot completes, do **not**
-   write or edit product source, file implementation work items, or
-   apply/deploy.
+   understanding (interactive) or the headless one-shot completes,
+   **Do not** Write/Edit product source, file implementation work items,
+   mass-rewrite governing artifacts, or apply/deploy.
    This is a `stop_at`-style checkpoint; it does not rewrite autonomy source
    precedence for other pauses.
 6. Do **not** create a free-floating `CONTEXT.md` as authority. After confirm,
-   durable decisions land via handoff into existing catalog types (PRD, FEAT,
-   ADR, technical-design, concerns, etc.).
+   durable decisions land via handoff into existing catalog types (PRD/FEAT →
+   `frame`/`evolve`, hard-to-reverse trade-off → ADR/`design`, story approach →
+   TD/`design`, terms/concern fillers → `concerns`/`frame`, missing tests/AC →
+   `frame`/`validate`, residual implementation → `polish` or runtime handoff).
 7. On confirm (or headless completion), emit a handoff with the four fields
-   defined in `modes/_report.md`.
+   defined in `modes/_report.md` (destination type, deliverable shape,
+   suggested next mode, evidence references).
 8. Do not silently start frame/design/build in the same turn unless the
    operator asks.
-
-Procedure: `workflows/actions/grill.md` (deeper step detail; this file is the contract).
