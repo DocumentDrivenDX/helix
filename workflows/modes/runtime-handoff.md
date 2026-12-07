@@ -4,8 +4,8 @@ Use when a workflow mode concludes that the next step is execution, source
 control, packaging, or a long-lived operator loop. HELIX does not own those
 surfaces; the runtime does.
 
-1. Name the implementation-ready plan, explicitly selected work item, or
-   artifact gap that is ready for runtime action. Follow
+1. Name the implementation-ready plan, explicitly selected work item,
+   artifact gap, or defect that is ready for runtime action. Follow
    `workflows/references/work-item-first.md`: a plan can govern the whole goal
    without tracker acquisition. Planning readiness does not authorize execution.
    After implementation is authorized, continue through verified completion,
@@ -29,6 +29,13 @@ surfaces; the runtime does.
 5. Do not prescribe runtime commands from the skill body. Point to the
    runtime's install or operator guide for concrete execution, source control,
    packaging, or loop commands.
+
+## Defects
+
+Reproduce the failure and verify the fix yourself on the surface the user
+hit, or under the verification practices when that surface cannot be reached.
+Before editing the fix, observe a failing regression check that demonstrates
+the failure, reusing one that already does. Revert a guess that fails its run.
 
 ## Source-Code Boundaries
 

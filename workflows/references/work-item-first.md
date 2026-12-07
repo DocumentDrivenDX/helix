@@ -8,8 +8,10 @@ The runtime owns execution, source control, and release operations.
 
 Execute the ordered steps through verified completion. A step boundary or
 context-window boundary is not a stopping condition. Continue ordinary debugging
-and implementation decisions within scope. Stop for missing authorization, a
-material authority conflict, a decision requiring the user, or a concrete blocker.
+and implementation decisions within scope. A repair of established intent
+follows `workflows/modes/runtime-handoff.md` §Defects. Stop for missing
+authorization, a material authority conflict, a decision requiring the user,
+or a concrete blocker.
 Do not widen acceptance criteria to make verification pass.
 
 Use a compact continuation record alongside the plan: governing plan path and

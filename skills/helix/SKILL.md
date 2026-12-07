@@ -231,6 +231,7 @@ Prefer the first matching route:
 | Reconcile relevant documents or a named system/component, check traceability, find drift or simplification opportunities, or place content in the right artifact | align |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | validate |
 | Bring every artifact instance up to date with the current templates and prompts | refresh |
+| Repair established intent, including a failure that was never documented | runtime-handoff |
 | Thread a new, changed, removed, or incident-driven requirement through existing artifacts | evolve |
 | Create a technical design before implementation | design |
 | Reconstruct missing or incomplete docs from evidence | backfill |
@@ -251,9 +252,11 @@ Prefer the first matching route:
 
 When several routes fit, take the highest-authority planning route: `frame`
 before `design`; `align` before `evolve` when the task is diagnostic;
-`evolve` before a runtime handoff when the requested implementation lacks
-governing coverage. `grill` beats `input`/`frame`/`design` when the operator
-asks to be interviewed or to stress-test decisions before authoring; a bare
+`evolve` before a runtime handoff when the request changes intended behavior
+and that behavior lacks governing coverage. A repair of established intent
+stays on `runtime-handoff` §Defects even when its documentation is incomplete.
+`grill` beats `input`/`frame`/`design` when the operator asks to be
+interviewed or to stress-test decisions before authoring; a bare
 "plan" is not grill. A roadmap, iteration plan, status report, or review of an
 iteration against its plan routes to `iterate` even when a change triggers it;
 `review` stays fresh-eyes critique of work products, PRs, and plans.

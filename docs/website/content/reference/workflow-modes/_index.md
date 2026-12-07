@@ -16,6 +16,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Reconcile relevant documents or a named system/component, check traceability, find drift or simplification opportunities, or place content in the right artifact | [align](align) |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | [validate](validate) |
 | Bring every artifact instance up to date with the current templates and prompts | [refresh](refresh) |
+| Repair established intent, including a failure that was never documented | [runtime-handoff](runtime-handoff) |
 | Thread a new, changed, removed, or incident-driven requirement through existing artifacts | [evolve](evolve) |
 | Create a technical design before implementation | [design](design) |
 | Reconstruct missing or incomplete docs from evidence | [backfill](backfill) |
