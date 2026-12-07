@@ -9,7 +9,10 @@ or implementation.
    relevant. Existing test success alone does not justify the design.
 2. Report actionable findings first, with severity, location, and evidence.
    Verify factual claims about tests, coverage, or metrics before relying on
-   them. Preserve security, correctness, and user-authorized stop rules.
+   them. A claim that behavior is wrong stays only when a run shows the
+   command, the output, and how that output breaks the governing statement.
+   A design risk or a planning gap may stay as a reasoned finding. Preserve
+   security, correctness, and user-authorized stop rules.
 3. Separate defects from optional improvements.
 
 ## Closing Question
