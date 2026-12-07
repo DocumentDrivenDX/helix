@@ -42,6 +42,11 @@ site, docs, frontend
   state, and human-readable titles.
 - Supporting material may be grouped or disclosed, but core decision-making
   material must be visible without drilldown.
+- Every page has a title, a description, and a social preview card; the card
+  rules live in the stack concern (`hugo-hextra`, Social Preview) and apply to
+  any stack.
+- Pages that explain how something works lead with a diagram (see Graphical
+  Explanation).
 - Custom layout and CSS are allowed only when the site framework cannot express
   the required hierarchy, state, or responsive behavior.
 
@@ -66,6 +71,32 @@ Top-level IA should usually separate:
 
 These names are not mandatory. The distinction is mandatory: do not mix
 persuasion, onboarding, flow, and exact reference into one flat tree.
+
+## Graphical Explanation
+
+Show before telling. Each feature, flow, access rule, state machine, data
+model, or comparison on a page is drawn as a `umf.visual` diagram when one
+fits. Text only is the exception and needs a reason.
+
+- A page that explains how something works leads with its diagram, then the
+  prose that walks it.
+- Pick the kind and form from the reader's question
+  (`workflows/references/visuals.md`): flow for parts and stages, sequence for
+  who does what in order, state for lifecycles, structure for data and
+  containment, comparison for options, metric for numbers.
+- Each diagram has a caption that states the question it answers and its
+  takeaway, alt text that says what the diagram shows, and a link to a text
+  version.
+- Diagrams are rendered from sources kept in the repository, never hand-drawn
+  SVG. The stack concern says how (`hugo-hextra`, Diagrams).
+- The home page shows the product's main flow or structure as a diagram or
+  uses one in the social card.
+
+Opt-out: a page with nothing to show, such as a changelog or a one-command
+how-to, goes without. Record the reason in the page's front matter
+(`diagrams: none, <reason>`) so review can tell a choice from an omission.
+This is a default, not a quota; a diagram that answers no reader question is
+decoration and is removed.
 
 ## Artifact and Reference Navigation
 
@@ -106,6 +137,10 @@ next?" before they answer "what files exist?"
 - Supporting pages are differentiated without becoming undiscoverable.
 - Right-nav styling is subordinate to left-nav styling and has no decorative
   treatment that competes with page content.
+- Every page that explains how something works opens with a captioned diagram
+  with alt text and a text version, or records an opt-out reason.
+- A link to the home page, shared in Slack, shows a card with the product name,
+  description, and image.
 - Navigation screenshots show no clipped text, overlapping elements, cramped
   controls, or inconsistent active state.
 
@@ -146,6 +181,9 @@ Agents working in any of these activities inherit the practices below through ru
 - Put the product's durable value in the first supporting sentence.
 - Keep the hero action path focused: one primary action and one secondary
   proof or explanation path.
+- Show the product's main flow or structure as a captioned `umf.visual`
+  diagram below the hero, or in the social card, rather than describing it
+  in feature-card copy alone.
 - Make the first viewport expose a hint of the next section so the page does
   not feel like a sealed landing card.
 
@@ -209,6 +247,10 @@ Agents working in any of these activities inherit the practices below through ru
   absence of duplicate current-page nav.
 - Link assertions: core pages reachable from landing page and sidebar;
   supporting pages reachable from parent activity.
+- Diagram assertions: each embed has alt text, a caption, and a text-version
+  link; each how-it-works page opens with a diagram or records an opt-out.
+- Preview assertions: the built home page has the social preview tags and the
+  card image URL returns 200 at 1200 x 630 (`hugo-hextra`, Verification).
 - Visual assertions: no clipped nav labels, no overlapping scroll controls,
   no decorative nav treatment that looks like content.
 
@@ -219,4 +261,7 @@ Agents working in any of these activities inherit the practices below through ru
 - Core pages are visible without unrelated drilldown.
 - Supporting pages are secondary but discoverable.
 - Generated reference pages preserve context and active state.
+- Diagrams come from sources in the repository and every omission has a
+  recorded reason.
+- Shared links unfurl with a title, description, and 1200 x 630 raster image.
 - Screenshot review passes on desktop and mobile before release.

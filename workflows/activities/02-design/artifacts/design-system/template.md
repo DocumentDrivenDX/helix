@@ -87,6 +87,11 @@ internal overrides. Keep exact props/wiring in TDs and test assertions in STPs.
 ### Type
 [Font families and the type scale with sizes/line-heights/weights.]
 
+### Diagrams and social card
+[Theme `umf.visual` diagrams are rendered in (name and appearance), the diagram
+caption convention, and the social card: size 1200 x 630, which tokens it uses,
+and where its source lives. Omit for an app with no public site.]
+
 ## Non-Goals
 
 This document is the **interface system only**. It deliberately does NOT cover:
