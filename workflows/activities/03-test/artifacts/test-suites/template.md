@@ -71,7 +71,7 @@ ddx:
 
 ## Evidence
 
-Link these normal reports from existing acceptance mappings under the
+Link these normal reports from the story test plan's Executable Proof under the
 [verification contract](../../../../concerns/verification/practices.md).
 
 | Suite | Evidence Output | Required in CI |

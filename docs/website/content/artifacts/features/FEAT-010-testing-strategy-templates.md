@@ -114,9 +114,8 @@ Testing templates that activate based on project concerns:
 ### FR-6: AC→Test Coverage Floor
 
 Every acceptance criterion must trace to **≥1 test that exercises it** — drives
-the criterion's action and asserts its observable outcome. The story test plan's
-per-AC matrix names the asserting behavior (not just a test name) so coverage is
-mechanically checkable. A criterion with no exercising test is a **blocking
+the criterion's action and asserts its observable outcome. The test cites the
+criterion with `@covers`. A criterion with no exercising test is a **blocking
 coverage gap** (reconcile-alignment Acceptance Criteria Validation), with one
 escape hatch: a recorded reviewed exception ("manual verification accepted" /
 "non-automatable AC") with evidence. A weak or irrelevant test does not count as
@@ -148,8 +147,8 @@ The discipline requires, before "done":
   system end-to-end (the full stack), catching locally-correct / globally-wrong
   work. "Done" = whole stack exercised with recorded evidence, **not**
   unit-green.
-- **Requirement-linked results** — the existing story test plan and test-source
-  citations connect criteria to observed results, command/exit, tested revision,
+- **Requirement-linked results** — test-source `@covers` citations connect
+  criteria to observed results, command/exit, tested revision,
   target URL/env and exercised flows. Existing test/CI reports and review records
   satisfy this when they capture the required proof. Supplemental observations
   cover gaps outside that reporting path; no separate evidence file is mandatory.
@@ -175,7 +174,7 @@ passes but does **not** cite the AC ID as `UNCITED_COVERAGE` (not covered for
 traceability; the fix is to *add the citation*, not write a new test) — distinct
 from `UNTESTED` (no exercising test) and from `ASSERTED_UNBACKED` (cites an AC it
 does not exercise — a phantom claim under **FEAT-016** artifact honesty). The
-story test plan's per-AC matrix records each test's `@covers` citation.
+`@covers` citation in the test is the record.
 
 Names describe observable behavior and relevant conditions in the project's
 framework style. Prefer canonical citations in source comments or annotations;

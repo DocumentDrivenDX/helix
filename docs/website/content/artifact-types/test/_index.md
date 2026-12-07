@@ -11,7 +11,7 @@ Define how we know it works. Plans, suites, and procedures that bind specs to im
 
 {{< cards >}}
   {{< card link="test-plan/" title="Test Plan" subtitle="The project-level test plan defines the testing strategy for the full project: test levels and scope, framework choices, coverage targets, critical paths, test…" >}}
-  {{< card link="story-test-plan/" title="Story Test Plan" subtitle="The story test plan translates one bounded technical design into executable verification intent before implementation starts. It maps story acceptance criteria…" >}}
+  {{< card link="story-test-plan/" title="Story Test Plan" subtitle="The story test plan names the setup, commands, and handoff for one story before implementation starts. The test cites each acceptance criterion with `@covers`.…" >}}
 {{< /cards >}}
 
 ## Supporting Artifacts

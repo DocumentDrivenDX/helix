@@ -1,8 +1,6 @@
 # HELIX Action: Experiment
 
-You are performing one bounded experiment iteration within a metric-optimization
-session. The session is governed by a runtime work item when one applies, or by
-an explicitly named goal otherwise.
+The contract is `workflows/modes/experiment.md`. This file is one iteration of that contract. The session is governed by a runtime work item when one applies, or by an explicitly named goal otherwise.
 
 Your goal is to hypothesize a change, implement it within scoped files, verify
 correctness, benchmark the result, make a keep/discard decision, log everything,

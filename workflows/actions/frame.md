@@ -15,14 +15,7 @@ You may receive:
 
 ## Authority
 
-Frame-activity artifacts sit at authority levels 1-3:
-
-1. Product Vision (level 1)
-2. Product Requirements / PRD (level 2)
-3. Feature Specs / User Stories (level 3)
-
-These govern all downstream work. Do not contradict existing higher-level
-artifacts unless the scope explicitly asks you to revise them.
+Authority, concern selection, and the coverage floor are in `workflows/modes/frame.md`. Apply `workflows/modes/_authoring.md` §One statement of each behavior when a behavior already has a specification.
 
 ## STEP 0 — Bootstrap
 
@@ -30,26 +23,7 @@ artifacts unless the scope explicitly asks you to revise them.
    reference for this runtime. Use them to shape requirements priorities. If no
    project principles file exists, note that you will bootstrap one as part of
    this frame action.
-0a. **Concern selection is a required Frame step.** Load or initialize active
-   concerns following the concern-resolution reference for this runtime. A frame
-   pass is not complete until concerns are selected (or it is explicitly
-   recorded that no concerns apply to source-free work with a reason) — shipping feature specs with no concern
-   decision is a framing gap, not an acceptable default-empty state (FEAT-006
-   FR-14). If `docs/helix/01-frame/concerns.md` does not exist, resolve the
-   selection by autonomy level (see `input.md` autonomy semantics and FEAT-011):
-   - **`low` / `medium`**: drive concern selection interactively — ask the user
-     per category (tech stack, data, infrastructure, quality) and create the
-     concerns document alongside other Frame artifacts.
-   - **`high`**: **infer** the concern selection from the product's nature
-     (e.g. a web app implies a tech-stack + frontend + `a11y-wcag-aa` concern; an
-     API service implies tech-stack + `o11y-otel` + `security-owasp`), write
-     `concerns.md`, and record each inferred concern as an assumption rather than
-     pausing to ask. Never overwrite an existing `concerns.md` by inference;
-     detect conflicts among inferred concerns per `concern-resolution.md`.
-
-   Concern selections inform feasibility, constraints, and deployment sections of
-   the PRD and feature specs. Selection happens here, once; propagation to work items
-   is a later **gate** owned by `check`/`polish`, not a re-selection.
+0a. **Concern selection.** Follow the concern selection in `workflows/modes/frame.md`.
 
 ## STEP 1 — Discovery
 
@@ -143,8 +117,7 @@ Follow the template from the user-stories artifact directory. Read both
 
 For each vertical slice, create `docs/helix/01-frame/user-stories/US-NNN-<slug>.md`.
 One file per story. Key sections: story statement, context, walkthrough,
-acceptance criteria (Given/When/Then), edge cases, test scenarios with
-concrete values, dependencies, out of scope.
+acceptance criteria (Given/When/Then), edge cases, dependencies, out of scope.
 
 User stories are stable design artifacts — tracker issues reference them, not
 the other way around. Write them to last across multiple implementation cycles.
@@ -238,10 +211,9 @@ If you drafted or updated user stories, also check:
 4. **Walkthrough**: Could a QA engineer use it as a manual test script? Does
    it trace one complete path from trigger to outcome?
 5. **Acceptance Criteria**: Is each criterion a single Given/When/Then? Split
-   compound criteria into separate items.
-6. **Test Scenarios**: Do they include concrete values, not placeholders? Could
-   an implementer copy them into a test file?
-7. **Stability**: Is this story written to last? Design, build, and test work
+   compound criteria into separate items. The test cites it with `@covers`.
+   The story does not also carry the test.
+6. **Stability**: Is this story written to last? Design, build, and test work
    will reference it.
 
 ### Validation gate

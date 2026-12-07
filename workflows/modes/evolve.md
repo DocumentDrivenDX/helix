@@ -7,16 +7,15 @@ existing artifacts.
    `ddx.links` only where a relationship can affect this change; use the
    activity hierarchy when links are absent. Do not traverse the whole project
    by default.
-2. Identify affected downstream artifacts from relevant links, direct
-   references, and the requested behavior. Preserve legacy relationship fields
-   as written; do not migrate them incidentally.
+2. Find the owning specification and affected downstream artifacts. Apply
+   `workflows/modes/_authoring.md` §One statement of each behavior. Preserve
+   legacy relationship fields.
 3. Resolve ordinary lower-layer drift from clear higher authority within the
    authorized scope. Surface a material choice only when existing intent cannot
    resolve it. An ADR establishes direction, not implementation completion.
-4. Update the affected artifacts from highest authority to lowest. Preserve the
+4. Revise from highest authority to lowest under that rule. Preserve the
    user's intended requirement strength and edit only within the authorized
-   scope. Revise affected artifacts in place so each states the current intent;
-   source control keeps the history.
+   scope. Source control keeps the history.
 5. Summarize changed, unchanged, and unresolved artifacts with evidence.
 
 Procedure: `workflows/actions/evolve.md` supplies additional detail.

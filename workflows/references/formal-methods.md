@@ -54,7 +54,7 @@ type is deferred until independent lifecycle/traceability needs justify one.
 
 ## Evidence Record
 
-Link analyzer/proof reports from existing design/acceptance mappings under the
+Link analyzer/proof reports from the owning specification's evidence record under the
 [verification contract](../concerns/verification/practices.md). For each analysis:
 
 | Field | Required content |

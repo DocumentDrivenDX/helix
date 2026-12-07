@@ -23,15 +23,15 @@ justification.
 
 Ratchets operationalize three existing HELIX commitments:
 
-- **Continuous Validation**: "Tests checked for coverage and quality" — ratchets
-  make this check quantitative and persistent. (Enforced by the Build activity
-  enforcer exit gate.)
-- **Build Activity Exit Gate**: "Coverage targets met" and "Performance targets
-  met" — ratchets define *how* those targets are tracked and prevented from
-  regressing.
-- **Feedback Integration**: "Metrics inform requirement updates" — ratchet
-  trends are iterate-activity inputs that feed back into the next cycle. (Enforced
-  by the Iterate activity enforcer.)
+- **Continuous validation**: tests are checked for coverage and quality. A
+  coverage ratchet makes that check quantitative and persistent. The floor
+  lives in the adopting project's ratchet fixture.
+- **Coverage and performance**: when a project adopts these ratchets, the floor
+  fixture is the target. `workflows/activities/04-build/GATE.yaml` asks the
+  reviewer to verify project-adopted coverage targets and performance
+  requirements where they apply to the scoped work.
+- **Feedback**: ratchet trends are inputs to the next iteration
+  (`workflows/modes/iterate.md`).
 
 ## Scope Boundary
 
@@ -174,9 +174,9 @@ other ratchets through the concern's `check_ceilings.py` and `just lint`.
 **What it measures**: source-line coverage percentage (or equivalent) produced
 by the project's test suite.
 
-**How it connects to HELIX**: the Build activity enforcer requires "coverage
-targets met" as an exit gate. The ratchet defines what the target is, prevents
-it from regressing, and auto-bumps it when coverage improves.
+**How it connects to HELIX**: the testing and verification concerns require
+observed proof of governing behavior. This ratchet defines the coverage floor,
+prevents it from regressing, and raises it when coverage improves.
 
 **Measurement**: use the project's native coverage tool (e.g., `cargo llvm-cov`,
 `pytest-cov`, `c8`, `jacoco`). Exclude test helper packages and E2E suites
@@ -193,9 +193,9 @@ from becoming a ceiling.
 quantitative ratios or absolute values (e.g., I/O efficiency ratios, p99
 latency, throughput).
 
-**How it connects to HELIX**: the Build activity enforcer requires "performance
-targets met" as an exit gate. The ratchet provides the targets and prevents
-them from regressing.
+**How it connects to HELIX**: a project performance requirement, when one
+exists, is the target. This ratchet records the floor and prevents it from
+regressing. The build enforcer does not set a separate performance exit.
 
 **Baseline awareness**: performance measurements are often hardware-dependent.
 Projects with performance ratchets should cache a hardware baseline (keyed by
@@ -239,12 +239,12 @@ Ordinary document authoring does not require measuring implementation floors.
   the specific criteria or metrics that dropped below the floor. Create a
   regression issue only when the user requests it or the runtime requires it.
 
-### Build Activity Enforcer
+### Build gate
 
-The existing exit requirements "coverage targets met" and "performance targets
-met" are enforced through the ratchet mechanism when the project has adopted
-coverage or performance ratchets. The floor fixture defines the target; the
-enforcement script validates it.
+`workflows/activities/04-build/GATE.yaml` asks the reviewer to verify
+project-adopted coverage targets and performance requirements. When the
+project has adopted a coverage or performance ratchet, the floor fixture
+defines the target.
 
 ### Iterate Activity
 

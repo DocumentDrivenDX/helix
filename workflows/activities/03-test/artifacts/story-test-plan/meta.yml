@@ -18,10 +18,9 @@ id_format:
     the project and should align with the governing story slice.
 
 description: |
-  The story test plan translates one bounded technical design into executable
-  verification intent before implementation starts. It maps story acceptance
-  criteria to concrete new or existing tests, names the required setup and data, and
-  gives Build a precise handoff for one story-sized slice.
+  The story test plan names the setup, commands, and handoff for one story
+  before implementation starts. The test cites each acceptance criterion with
+  `@covers`. This plan does not restate the criterion.
 
 output:
   location: docs/helix/03-test/test-plans/STP-{id}-{name}.md
@@ -39,7 +38,6 @@ validation:
   required_sections:
     - story_reference
     - scope_and_objective
-    - acceptance_criteria_test_mapping
     - executable_proof
     - data_and_setup
     - build_handoff
@@ -48,7 +46,7 @@ validation:
     - check: ux_coverage
       type: ux_coverage
       severity: blocking
-      description: When present, UX Coverage maps all six patterns to populated existing AC test rows or concrete non-applicability reasons
+      description: When present, UX Coverage maps all six patterns to stable AC IDs or concrete non-applicability reasons
 
   pattern_checks:
     - pattern: "\\[\\[US-[0-9]{3}-"
@@ -65,7 +63,7 @@ validation:
 
     - pattern: "US-[0-9]+-AC[0-9]+"
       expected: ">=1"
-      message: The AC↔test matrix must key each row on the story's stable US-<n>-AC<m> ID
+      message: Name the criterion a command proves, by its stable AC ID
 
   quality_checks:
     - check: diagnostic_proof_executable
@@ -73,7 +71,7 @@ validation:
       severity: warning
 
     - check: acceptance_traced
-      description: Every active acceptance criterion maps to at least one concrete new or existing test
+      description: Plan proof for each in-scope criterion and apply the verification contract at completion
       severity: blocking
 
     - check: proof_is_executable
@@ -91,22 +89,6 @@ validation:
     - check: review_references_the_governing_story_and_01
       description: >-
         References the governing story and technical design
-      severity: warning
-    - check: review_active_acceptance_criterion_maps_concrete
-      description: >-
-        Every active acceptance criterion maps to concrete new or existing tests, keyed by its stable `US-<n>-AC<m>` ID
-      severity: warning
-    - check: review_ac_row_names_behavior_assertion
-      description: >-
-        Every AC row names the asserted behavior; test names describe behavior and relevant conditions, while stable source citations identify requirements
-      severity: warning
-    - check: review_ac_row_names_covering_test
-      description: >-
-        Every AC row names the covering test AND records its `@covers US-<n>-AC<m>` citation (canonical AC-ID syntax)
-      severity: warning
-    - check: review_file_paths_commands_test_identifiers
-      description: >-
-        File paths, commands, or test identifiers are specific enough to execute
       severity: warning
     - check: review_setup_fixtures_mocks_seed_data
       description: >-

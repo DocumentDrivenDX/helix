@@ -21,15 +21,15 @@ separate requested change.
 
 1. **Understand the change.** Identify the requirement or decision being added,
    changed, or removed. Preserve its stated strength, limits, and exceptions.
-2. **Find affected artifacts.** Read the relevant authorities and downstream
-   documents. Include code or tests only when the user requests implementation
-   work or an audit.
+2. **Find the owning specification and affected artifacts.** Apply
+   `workflows/modes/_authoring.md` §One statement of each behavior. Include
+   code or tests only when the user requests implementation work or an audit.
 3. **Resolve conflicts.** State any conflict with higher-authority content.
    Do not silently overwrite it or change desired state to match existing
    implementation. Ask for a decision when the user's intent does not resolve
    the conflict.
-4. **Make authorized edits.** Update only the affected artifacts, from higher
-   authority to lower. Preserve unrelated content and frontmatter.
+4. **Revise in place.** Edit under that rule, from higher authority to lower.
+   Preserve unrelated content and frontmatter.
 5. **Report the result.** Name changed artifacts, important related artifacts
    left unchanged, unresolved conflicts, and evidence.
 

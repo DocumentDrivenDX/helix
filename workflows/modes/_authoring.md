@@ -9,6 +9,14 @@ report shape follows `workflows/modes/_report.md`.
 
 Apply `workflows/principles.md` §Living documents and material gaps.
 
+## One statement of each behavior
+
+Find the specification that owns the behavior and revise it in place. Remove
+superseded wording and downstream restatements. Keep distinct user outcomes,
+design decisions, and verification details in the artifacts that own them.
+Create an artifact only when it adds material content with no existing home.
+Use requirement IDs to refer to governing behavior.
+
 ## Consult relevant authority
 
 Read the target and the governing artifacts that can affect the requested
