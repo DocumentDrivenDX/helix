@@ -43,7 +43,7 @@ Use these local resource summaries as grounding:
 - **Implementer-sufficient** — an implementer reading only this story and the
   parent feature spec should be able to build it without asking clarifying
   questions.
-- **Test-first friendly** — acceptance criteria and test scenarios should be
+- **Test-first friendly** — acceptance criteria should be
   concrete enough to write tests before writing code.
 - **Traceable to feature behavior** — each story should name the feature
   requirements it exercises. Do not invent behavior outside the parent feature
@@ -98,23 +98,14 @@ outcome.
 
 Each criterion carries a **stable AC ID** of the form `US-<n>-AC<m>` (e.g.
 `US-001-AC1`), where `<n>` is this story's number. The ID is stable across edits
-so downstream artifacts reference a specific criterion by name. The story test
-plan (STP) owns the matrix that maps each AC ID to the new or existing test(s)
-that prove it — do **not** duplicate that matrix here; the story just defines the
-criteria and their IDs. The project-level test plan (TP) aggregates strategy and
-allocates criteria to test layers; it does not restate the per-AC matrix either
-(FEAT-008 FR-6).
+so a test can cite it with `@covers US-<n>-AC<m>`. The story states the
+criterion. It does not also carry the test (FEAT-008 FR-6).
 
 ### Edge Cases
 What happens when the user does something unexpected, inputs are invalid,
 or the system is in an unusual state? Each edge case names the condition and
 the expected behavior. Don't just list failure modes — specify what the system
 should do.
-
-### Test Scenarios
-Concrete input/output pairs. An implementer should be able to copy these into
-a test file with minimal modification. Include the happy path and at least one
-edge case from the section above. Name specific values, not placeholders.
 
 ### Dependencies
 Name other stories this one depends on (by ID), the parent feature spec,
@@ -150,7 +141,6 @@ committing.
 - [ ] "So that" names a measurable outcome, not a tautology
 - [ ] Walkthrough traces a complete path from trigger to outcome
 - [ ] Every acceptance criterion is independently testable (one Given/When/Then)
-- [ ] Test scenarios include concrete values, not placeholders
 - [ ] Story links to parent feature spec by ID
 - [ ] Story names the parent feature requirement IDs it exercises
 - [ ] Story names the PRD `FR-n` it covers; bundled unrelated `FR-n`s carry recorded justification
@@ -160,7 +150,6 @@ committing.
 
 - [ ] Context would be missed if removed (not generic filler)
 - [ ] At least one edge case is documented
-- [ ] Test scenarios cover both happy path and at least one edge case
 - [ ] Out of scope excludes something plausible
 - [ ] No compound acceptance criteria (split into separate items)
 - [ ] Story does not invent behavior outside the parent feature spec
@@ -170,5 +159,6 @@ committing.
 For interactive UI stories, ux-interaction-patterns informs stable observable
 ACs for the affected navigation, keyboard/overlay, async, form, data-state and
 destructive behaviors. Name outcomes and recovery; do not require absent
-widgets or duplicate exact component APIs. The STP UX Coverage section maps
-these categories to this story's ACs and executable assertions.
+widgets or duplicate exact component APIs. The story states the outcome. The
+story test plan's UX Coverage section names the categories and the AC IDs.
+The test cites those IDs.

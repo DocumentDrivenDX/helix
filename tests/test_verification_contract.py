@@ -31,7 +31,7 @@ class VerificationContractTests(unittest.TestCase):
             'lint_clean', 'file_exists', 'dir_not_empty', 'grep_absent',
         })
         review = '\n'.join(gate['exit_requirements']['manual'])
-        for term in ('acceptance mappings', 'test-source citations',
+        for term in ('test-source citations',
                      'meaningful assertions', 'observed passing results',
                      'verification/practices.md', 'guard/negative branch',
                      'RUNNING system', 'Downstream-consumer', 'pulled the change'):
@@ -40,11 +40,11 @@ class VerificationContractTests(unittest.TestCase):
     def test_existing_reports_suffice_and_only_proof_gaps_need_supplements(self):
         # FEAT-008 FR-6: avoid a second AC matrix or mandatory extra file.
         policy = prose('workflows/concerns/verification/practices.md')
-        for term in ('Acceptance Criteria Test Mapping', 'test-source', '@covers',
+        for term in ('test-source', '@covers',
                      'no supplemental record is needed',
                      'normal reporting cannot capture the required proof',
                      'A real-client integration report',
-                     'existing mapping\'s Notes/Executable Proof',
+                     'Executable Proof',
                      'no `verification-evidence.md`', 'second per-criterion matrix'):
             self.assertIn(term, policy)
         for path in (ROOT / 'workflows').rglob('*'):
@@ -57,7 +57,7 @@ class VerificationContractTests(unittest.TestCase):
     def test_completion_requires_current_accessible_observed_results(self):
         # FEAT-016 FR-2: tags, green totals and stale links cannot prove claims.
         policy = prose('workflows/concerns/verification/practices.md')
-        for term in ('mapped test exists', 'asserts its actual outcome',
+        for term in ('cited test exists', 'asserts its actual outcome',
                      'ran successfully at the required', 'tested revision',
                      'command and exit status', 'environment/data state',
                      'executed tests and outcomes', 'dirty checkout',

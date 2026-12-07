@@ -25,12 +25,8 @@ class UXGovernanceTests(unittest.TestCase):
             self.assertTrue(result.stdout.strip(), result.stderr)
         return result.returncode, json.loads(result.stdout)
 
-    def body(self, covered=True):
-        # Reuse the catalog example's real AC table, without inventing another matrix.
+    def body(self, covered=True, ac='US-001-AC1'):
         original = STP.read_text()
-        ac_rows = [line for line in original.splitlines() if line.startswith('| US-')]
-        self.assertTrue(ac_rows)
-        ac = ac_rows[0].split('|')[1].strip()
         coverage = '\n## UX Coverage\n\n| Pattern | Disposition | AC IDs or Reason |\n|---|---|---|\n'
         for pattern in PATTERNS:
             if covered and pattern in ('navigation', 'keyboard-overlays'):
@@ -49,14 +45,9 @@ class UXGovernanceTests(unittest.TestCase):
 
     def test_covered_and_no_ui_dispositions_pass(self):
         for covered in (True, False):
-            for legacy_header in (True, False):
-                with self.subTest(covered=covered, legacy_header=legacy_header):
-                    body = self.body(covered)
-                    if legacy_header:
-                        body = body.replace('New or Existing Test(s) to Create or Run',
-                                            'Failing Test(s) to Create or Run')
-                    code, report = self.validate(body)
-                    self.assertEqual(code, 0, report)
+            with self.subTest(covered=covered):
+                code, report = self.validate(self.body(covered))
+                self.assertEqual(code, 0, report)
 
     def test_missing_each_pattern_fails(self):
         for pattern in PATTERNS:
@@ -76,32 +67,18 @@ class UXGovernanceTests(unittest.TestCase):
         for value in ('', 'N/A', '-'):
             self.assert_ux_failure(self.body(False).replace('No forms in this slice', value))
 
-    def test_absent_ac_and_invalid_ids_fail(self):
-        for value in ('US-999-AC99', 'some test', ''):
+    def test_invalid_covered_ids_fail(self):
+        for value in ('some test', ''):
             body = self.body()
             row = next(line for line in body.splitlines() if line.startswith('| navigation |'))
             altered = '| navigation | covered | ' + value + ' |'
             self.assert_ux_failure(body.replace(row, altered))
 
-    def test_mapped_test_assertion_and_command_cannot_be_blank(self):
+    def test_well_formed_ac_id_passes_without_a_mapping_table(self):
         body = self.body()
-        row = next(line for line in body.splitlines() if line.startswith('| US-'))
-        cells = row.split('|')
-        for index in (3, 4, 7):
-            with self.subTest(column=index):
-                altered = cells.copy()
-                altered[index] = ' '
-                self.assert_ux_failure(body.replace(row, '|'.join(altered)))
-
-    def test_formatting_only_mapped_cells_fail(self):
-        body = self.body()
-        row = next(line for line in body.splitlines() if line.startswith('| US-'))
-        for index in (3, 4, 7):
-            for value in ('   ', '``', '`  `'):
-                with self.subTest(column=index, value=value):
-                    altered = row.split('|')
-                    altered[index] = value
-                    self.assert_ux_failure(body.replace(row, '|'.join(altered)))
+        row = next(line for line in body.splitlines() if line.startswith('| navigation |'))
+        code, report = self.validate(body.replace(row, '| navigation | covered | US-999-AC99 |'))
+        self.assertEqual(code, 0, report)
 
     def test_design_without_page_navigation_needs_reason(self):
         body = (ROOT / 'workflows/activities/02-design/artifacts/design-system/example-packaged.md').read_text()
@@ -111,17 +88,15 @@ class UXGovernanceTests(unittest.TestCase):
         code, report = self.validate(body + '\nPage navigation: not-applicable; Embedded single-surface view has no routes\n', 'design-system')
         self.assertEqual(code, 0, report)
 
-    def test_duplicate_mapping_ids_fail(self):
+    def test_duplicate_covered_ids_fail(self):
         body = self.body()
-        row = next(line for line in body.splitlines() if line.startswith('| US-'))
-        self.assert_ux_failure(body.replace(row, row + '\n' + row))
-
-    def test_multiple_existing_ac_ids_pass(self):
-        body = self.body()
-        ids = [line.split('|')[1].strip() for line in body.splitlines() if line.startswith('| US-')]
-        self.assertGreater(len(ids), 1)
         row = next(line for line in body.splitlines() if line.startswith('| navigation |'))
-        code, report = self.validate(body.replace(row, '| navigation | covered | ' + ', '.join(ids[:2]) + ' |'))
+        self.assert_ux_failure(body.replace(row, '| navigation | covered | US-001-AC1, US-001-AC1 |'))
+
+    def test_multiple_ac_ids_pass(self):
+        body = self.body()
+        row = next(line for line in body.splitlines() if line.startswith('| navigation |'))
+        code, report = self.validate(body.replace(row, '| navigation | covered | US-001-AC1, US-001-AC2 |'))
         self.assertEqual(code, 0, report)
 
     def test_local_and_packaged_design_examples_pass(self):

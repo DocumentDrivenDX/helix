@@ -120,8 +120,10 @@ do not repeat “not implemented” banners across specifications.
 
 Do not create separate administrative work solely to normalize document status
 or complete linkages. Update relevant references alongside substantive work.
-When intent is retired, remove or replace obsolete guidance; leave a replacement
-pointer only when readers need it. Existing lifecycle metadata is tolerated,
+When intent is retired, remove or replace obsolete guidance. A behavior change
+follows `workflows/modes/_authoring.md` §One statement of each behavior: revise
+the owning statement, and leave a pointer only when the behavior moved to
+another specification. The pointer names where it went and does not restate it. Existing lifecycle metadata is tolerated,
 not an instruction to migrate it. Product deprecation, contractual sign-off,
 release go/no-go decisions, and safety authorization remain real domain facts
 when explicitly applicable; they are not a generic document lifecycle.

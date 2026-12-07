@@ -55,16 +55,6 @@ should name the condition and the expected system behavior.]
 - **[Condition]**: [Expected behavior]
 - **[Condition]**: [Expected behavior]
 
-## Test Scenarios
-
-[Concrete input/output pairs for the acceptance criteria. An implementer
-should be able to copy these into a test file.]
-
-| Scenario | AC ID | Input / State | Action | Expected Result |
-|----------|-------|---------------|--------|-----------------|
-| Happy path | US-XXX-AC1 | [specific state] | [specific action] | [specific result] |
-| [Edge case] | US-XXX-AC2 | [specific state] | [specific action] | [specific result] |
-
 ## Dependencies
 
 - **Stories**: [US-XXX if this story depends on another being done first]

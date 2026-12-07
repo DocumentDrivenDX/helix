@@ -575,9 +575,9 @@ work or legacy artifact structural validity.
 
 ## UX adoption and readiness
 
-For affected new or changed interactive UI work, apply ux-interaction-patterns
-and the selected component owner. A missing STP UX Coverage map is a blocking
-readiness/adoption finding, not retroactive invalidity of legacy instances.
+For affected new or changed interactive UI work, apply
+`workflows/references/ux-evidence.md`. A missing UX Coverage section is a
+blocking readiness finding, not retroactive invalidity of legacy instances.
 Static content and API-only work need no invented interactions. Check/Polish
 identify gaps; Frame/Evolve applies an authorized adoption update. No silent
 re-selection of existing projects.

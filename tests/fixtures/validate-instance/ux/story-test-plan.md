@@ -17,14 +17,9 @@ ddx:
 
 **Goal**: Prove the reviewer confirms or fixes the mapping before validation.
 
-## Acceptance Criteria Test Mapping
-
-| AC ID | Acceptance Criterion (Given/When/Then) | New or Existing Test(s) to Create or Run | Asserted Behavior (what the test verifies) | AC-ID Citation (`@covers`) | Test Level | File or Command | Setup / Data | Notes |
-|-------|----------------------------------------|----------------------------------|--------------------------------------------|----------------------------|------------|-----------------|--------------|-------|
-| US-002-AC1 | Given a saved mapping, when Maya opens mapping review, then it is preselected | `prefills_saved_mapping` | Each picker shows the saved column | `@covers US-002-AC1` | E2E | `pnpm test:e2e -- mapping` | Saved Acme mapping | |
-| US-002-AC2 | Given amount is unmapped, when Maya confirms, then the missing field is named | `names_missing_field` | Inline error names amount; picks kept | `@covers US-002-AC2` | E2E | `pnpm test:e2e -- mapping` | Invoice file without amount | |
-
 ## Executable Proof
+
+`prefills_saved_mapping` cites `@covers US-002-AC1`.
 
 ```bash
 pnpm test:e2e -- mapping

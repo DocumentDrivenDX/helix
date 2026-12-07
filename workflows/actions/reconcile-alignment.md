@@ -65,7 +65,7 @@ inventory is not required unless the user asks for comprehensive coverage.
   exercised by a relevant test, and passing. Report missing implementation,
   missing or failing tests, and unsupported claims separately. Follow the
   [verification completion contract](../concerns/verification/practices.md) for
-  existing mappings, test-source citations, assertions and observed results.
+  test-source citations, assertions and observed results.
 - **Accepted ADRs:** compare the chosen mechanism or boundary with the scoped
   implementation. An unimplemented choice is a gap against desired state, not
   proof that the ADR is invalid.

@@ -34,11 +34,4 @@ Procedure: `workflows/actions/polish.md` supplies additional detail.
 
 ## UX coverage
 
-For affected interactive UI work, apply ux-interaction-patterns and the selected
-component owner. Use workflows/references/ux-evidence.md: a missing STP UX
-Coverage map is an adoption/readiness gap, not retroactive invalidity. Require
-populated AC mappings and review exclusion reasons. For planning/readiness,
-check named planned tests, commands, component gaps and evidence capture; do
-not demand future passing results. For implementation/completion claims,
-check actual test source and observed runtime results; SDK audit evidence
-cannot prove interaction flows.
+For affected interactive UI work, apply `workflows/references/ux-evidence.md`.

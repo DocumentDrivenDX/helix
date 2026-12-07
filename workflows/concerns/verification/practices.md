@@ -15,10 +15,9 @@ and seed data. Planned proof is not a passing run.
 
 ## Completion contract
 
-Use the existing Story Test Plan's Acceptance Criteria Test Mapping, test-source
-`@covers` citations and observed run reports. Other requirement types use their
-existing acceptance records and stable IDs; do not create a second per-criterion
-matrix. Reuse tests that already supply the required proof; one test can cover
+Use test-source `@covers` citations and observed run reports. Other requirement
+types use their existing acceptance records and stable IDs; do not create a
+second per-criterion matrix. Reuse tests that already supply the required proof; one test can cover
 multiple criteria. Adding another layer or matrix requires a distinct unresolved
 risk or claim. Simplifying a mechanism can remove the need for its private-detail
 tests while retaining proof of the governing outcomes. Test names follow
@@ -28,7 +27,7 @@ Before claiming completion, make an adversarial review pass against the
 governing criteria and integration risks, and apply the Closing Question in
 `workflows/modes/review.md`. Check:
 
-- Each mapped test exists, cites its criterion, asserts its actual outcome and
+- Each cited test exists, cites its criterion, asserts its actual outcome and
   ran successfully at the required layer. Names, citations and a green aggregate
   exit do not prove a skipped, deselected or unreported test ran.
 - Changed core flows and integration boundaries ran on the running system via
@@ -59,8 +58,8 @@ substitute proof. A silent abandonment of a selected slot is a defect.
 Reuse normal CI/test/runtime reports and their metadata for the tested revision,
 exact command and exit status, environment/data state (URL/port and seed inputs
 where applicable), executed tests and outcomes. For a dirty checkout, identify
-the tested diff and its base commit. Link the run from the existing mapping's
-Notes/Executable Proof or acceptance/closeout record; keep metadata in its report.
+the tested diff and its base commit. Link the run from the story test plan's
+Executable Proof or the acceptance or closeout record; keep metadata in its report.
 
 An older run verifies a newer revision only when review establishes unchanged
 relevant code, tests and environment. Otherwise rerun. Missing, failing, skipped
@@ -97,7 +96,7 @@ exception.
 HELIX requires no `verification-evidence.md`, replacement directory, index or
 new evidence artifact. Preserve existing evidence and links as history; stop
 mandatory appends. Migrate old sections only deliberately, repairing inbound
-links. File existence and mapping structure prove no outcome: the runtime/
+links. File existence proves no outcome: the runtime or
 adopting project runs checks and reviewers assess their meaning.
 
 ## UX and package proof

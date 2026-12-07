@@ -62,7 +62,7 @@ validation:
       severity: blocking
 
     - check: p0_criteria_allocated
-      description: Every P0 acceptance criterion from an in-scope story maps to exactly one primary layer, without duplicating the per-AC matrix owned by the story test plans
+      description: Every P0 acceptance criterion from an in-scope story is allocated to exactly one primary layer. The allocation names the layer and does not restate the criterion
       severity: blocking
     - check: baseline_pinned
       description: Any cited measurement names the commit it was taken at; no hand-maintained counts

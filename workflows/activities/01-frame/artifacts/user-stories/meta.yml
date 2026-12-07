@@ -28,7 +28,6 @@ validation:
     - walkthrough
     - acceptance_criteria
     - edge_cases
-    - test_scenarios
     - dependencies
 
   quality_checks:
@@ -38,10 +37,6 @@ validation:
 
     - check: criteria_testable
       description: Every acceptance criterion is independently testable
-      severity: blocking
-
-    - check: test_scenarios_concrete
-      description: Test scenarios include concrete values
       severity: blocking
 
     - check: walkthrough_complete

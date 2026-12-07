@@ -526,9 +526,6 @@ def check_ux_coverage(body: str, base: int, severity: str, report: Report) -> No
             if all(re.fullmatch(r":?-+:?", c or "-") for c in cells):
                 continue
             names = [slugify(c) for c in cells]
-            names = ["test_s_to_create_or_run" if n in (
-                "failing_test_s_to_create_or_run", "new_or_existing_test_s_to_create_or_run"
-            ) else n for n in names]
             if all(c in names for c in columns):
                 header = names
                 continue
@@ -537,15 +534,6 @@ def check_ux_coverage(body: str, base: int, severity: str, report: Report) -> No
                              for c in columns})
         return rows
 
-    mapping_heads = [h for h in headings if slugify(h.group(1)) == "acceptance_criteria_test_mapping"]
-    columns = ("ac_id", "test_s_to_create_or_run", "asserted_behavior_what_the_test_verifies", "file_or_command")
-    mapped = {}
-    for heading in mapping_heads:
-        for row in table_rows(section(heading), columns):
-            ac = row["ac_id"].strip("` ")
-            if ac in mapped:
-                fail(f"Duplicate mapped AC ID: {ac}")
-            mapped[ac] = row
     rows = table_rows(section(sections[0]), ("pattern", "disposition", "ac_ids_or_reason"))
     seen = set()
     for row in rows:
@@ -560,13 +548,6 @@ def check_ux_coverage(body: str, base: int, severity: str, report: Report) -> No
             ids = [ac.strip("` ") for ac in value.split(",")]
             if not ids or any(not re.fullmatch(r"US-\d+-AC\d+", ac) for ac in ids) or len(ids) != len(set(ids)):
                 fail(f"{pattern}: covered rows need unique stable US numeric AC IDs")
-                continue
-            for ac in ids:
-                mapping = mapped.get(ac)
-                if not mapping:
-                    fail(f"{pattern}: unresolved AC ID {ac}")
-                elif any(not mapping[c].strip("` \t") or mapping[c].strip("` \t").lower() in {"n/a", "none", "-"} for c in columns[1:]):
-                    fail(f"{pattern}: {ac} needs populated test, assertion and file/command")
         else:
             fail(f"{pattern}: disposition must be covered or not-applicable")
     missing = UX_PATTERNS - seen

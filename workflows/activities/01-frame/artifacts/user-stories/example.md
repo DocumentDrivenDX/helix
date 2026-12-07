@@ -60,14 +60,6 @@ covered by follow-on stories.
 - **Client changed mid-upload**: Associate accepted files only with the client
   selected at upload confirmation time.
 
-## Test Scenarios
-
-| Scenario | AC ID | Input / State | Action | Expected Result |
-|----------|-------|---------------|--------|-----------------|
-| Happy path | US-001-AC1 | Client `Acme Dental`; files `acme-bank-2026-05-08.csv` and `acme-invoices-2026-05-08.csv` | Maya uploads both files | Draft import session is created for Acme Dental and mapping review opens |
-| Wrong file type | US-001-AC2 | Client `Acme Dental`; bank file `statement.pdf`; invoice file `acme-invoices-2026-05-08.csv` | Maya uploads both files | PDF is rejected before parsing; session remains draft |
-| Missing invoice file | US-001-AC2 | Client `Acme Dental`; bank file only | Maya uploads the bank file | Bank file is attached to draft session; mapping review does not open |
-
 ## Dependencies
 
 - **Stories**: None.

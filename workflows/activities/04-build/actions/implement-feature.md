@@ -60,13 +60,13 @@ that the mechanism is necessary or its cost acceptable.
 
 ## Implementation Guidelines
 
-Apply the Build enforcer and `scope-discipline` concern. Do not broaden the requested outcome into unrelated
+Apply `workflows/activities/04-build/enforcer.md` and the `scope-discipline` concern. Do not broaden the requested outcome into unrelated
 cleanup or narrow it to whichever single file is easiest to edit.
 
 ## Completion
 
-Apply `workflows/concerns/verification/practices.md` using existing acceptance
-mappings, test-source citations and observed reports. Keep required runtime,
+Apply `workflows/concerns/verification/practices.md` using test-source citations
+and observed reports. Keep required runtime,
 downstream-consumer and conditional supplemental evidence. Update affected
 documentation, summarize consequential simplifications and unresolved decisions,
 and stop when the authorized outcome is coherent and verified.

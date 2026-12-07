@@ -54,7 +54,7 @@ stories.
    reference the need for an interface; they do not define the normative
    surface inline.
 5. Give each user-story acceptance criterion a stable `US-<n>-AC<m>` ID in
-   Given/When/Then form so the story test plan can map it to tests by name.
+   Given/When/Then form so a test can cite it with `@covers`.
    Decompose to a **coverage floor** (minimum rigor, not equal depth): every PRD
    functional requirement `FR-n` maps to ≥1 user story (don't bundle unrelated
    `FR-n`s without justification), and every acceptance criterion gets ≥1 test
@@ -110,9 +110,4 @@ Procedure: `workflows/actions/frame.md` (deeper step detail; this file is the co
 
 ## OpenTelemetry Diagnostics
 
-Apply selected `o11y-otel` practice sections, including agent run diagnostics
-where commands/tests need persistent evidence. Preserve applicability without
-silently re-selecting concerns. Require safe run/attempt evidence references,
-verification outcome and capture limits at execution closeout; a quiet console
-is not a pass. Shared schemas stay in Contracts, with actual OTel receiver proof
-for claimed integrations. See `workflows/references/agent-diagnostics.md`.
+Apply selected `o11y-otel` practices and `workflows/references/agent-diagnostics.md`.

@@ -24,8 +24,8 @@ Check the target for:
   behavior without preserving obsolete implementation details;
 - unsupported claims about tests, coverage, or metrics.
 
-For completion reviews, trace the existing acceptance mapping and test-source
-citations to assertions and observed results under the
+For completion reviews, trace test-source citations to assertions and observed
+results under the
 [verification completion contract](../concerns/verification/practices.md).
 
 Skip checks that do not apply to the target. Do not infer that an accepted ADR
@@ -71,11 +71,11 @@ concerns or claiming the adopting-project pilot ran.
 
 ## UX and package alignment
 
-For affected UI work, apply ux-interaction-patterns and the selected component
-owner, per workflows/references/ux-evidence.md. For plan reviews, verify STP
-UX Coverage resolves to concrete planned tests/assertions/commands; do not
-require future passing results. For implementation/completion reviews, verify
-IDs resolve to real tests with meaningful assertions and AC citations. Review
+For affected UI work, apply `workflows/references/ux-evidence.md`. For plan
+reviews, verify each covered row names stable AC IDs and the plan names the
+tests and commands. Do not require future passing results. For
+implementation/completion reviews, verify those IDs are cited by real tests
+with meaningful assertions. Review
 pattern applicability, visible current location, keyboard/modality/focus,
 async duplicate guards, validation and recovery, and destructive policy.
 For completion claims require observed runtime outcomes; coverage structure

@@ -1,13 +1,6 @@
 # HELIX Action: Grill
 
-You are running a **grill** session: a relentless, single-question interview
-that walks a **decision tree** until the operator and the agent share the same
-understanding of a plan, design, or change.
-
-This action distills Matt Pocock's grilling technique into the HELIX workflow.
-It is **not** a second public skill. Normative rules also live in
-`skills/helix/SKILL.md` §Grill so marketplace installs without
-`references/actions/` still work.
+The contract is `workflows/modes/grill.md`. This file is the interview procedure. It is not a second public skill. Normative rules also live in `skills/helix/SKILL.md` §Grill so marketplace installs without `references/actions/` still work.
 
 ## Goal
 

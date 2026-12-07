@@ -40,14 +40,6 @@ record source file metadata.
 - Match suggestion generation.
 - Cleanup of abandoned draft sessions.
 
-## Acceptance Criteria Test Mapping
-
-| AC ID | Acceptance Criterion (Given/When/Then) | New or Existing Test(s) to Create or Run | Asserted Behavior (what the test verifies) | AC-ID Citation (`@covers`) | Test Level | File or Command | Setup / Data | Notes |
-|-------|----------------------------------------|----------------------------------|---|---|------------|-----------------|--------------|-------|
-| US-001-AC1 | Given Maya is viewing Acme Dental, when she uploads one valid bank CSV and one valid invoice CSV, then DepositMatch creates one draft import session for Acme Dental and opens mapping review. | `creates_draft_import_session_for_two_csv_files`, `routes_to_mapping_review_after_success` | Keyboard upload creates one draft session, shows pending feedback, blocks double-submit and routes to mapping review with visible aria-current on its nav link | `@covers US-001-AC1` | Contract, Integration, E2E | `apps/api/test/routes/importSessions.test.ts`; `apps/web/src/features/import/ImportSessionUpload.test.tsx`; `pnpm test:e2e -- upload-csv` | `fixtures/acme-bank-2026-05-08.csv`, `fixtures/acme-invoices-2026-05-08.csv`, authenticated Maya user, Acme Dental client | Covers API and visible reviewer flow |
-| US-001-AC2 | Given Maya is viewing Acme Dental, when she uploads a PDF instead of a CSV for either required file, then DepositMatch rejects the file before parsing and keeps the import session in draft. | `rejects_non_csv_bank_file`, `renders_problem_details_for_invalid_file_type` | Rejects non-CSV with labeled actionable error, preserves selected valid input, leaves session draft and allows retry | `@covers US-001-AC2` | Contract, UI | `apps/api/test/routes/importSessions.test.ts`; `apps/web/src/features/import/ImportSessionUpload.test.tsx` | `fixtures/statement.pdf`, valid invoice CSV | Asserts 415 `unsupported-import-file-type` |
-| US-001-AC3 | Given Maya has uploaded both required CSV files, when the files are accepted, then the import session records the client, file names, upload time, and source type for each file. | `persists_import_file_metadata`, `does_not_log_raw_csv_rows` | Persists client/file metadata without logging raw financial rows | `@covers US-001-AC3` | Integration, Security | `apps/api/test/services/importUploadService.test.ts`; `pnpm test -- importUploadService` | S3 fake, PostgreSQL test DB, log capture | Verifies metadata and financial-data logging concern |
-
 ## Executable Proof
 
 ### Primary Commands
@@ -129,9 +121,9 @@ are follow-up proof obligations, not executed tests for this upload example.
 
 ## UX Coverage
 
-This illustrative expanded test plan adds applicable interaction assertions to
-the upload story's existing AC matrix. Test names above denote planned tests;
-this example does not claim that a consumer suite or SDK audit ran.
+This illustrative plan names the interaction checks for the upload story. The
+tests cite `US-001-AC1` and `US-001-AC2` with `@covers`. This example does not
+claim that a consumer suite or SDK audit ran.
 
 | Pattern | Disposition | AC IDs or Reason |
 |---|---|---|

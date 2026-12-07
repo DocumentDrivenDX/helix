@@ -22,7 +22,7 @@ Criteria to proceed to Design activity (defined in `GATE.yaml`):
 - **PRD intent clear**: Problem clear, P0s testable, non-goals specific, personas concrete
 - **P0 requirements specified**: Critical features have detailed, testable specifications
 - **Feature specs complete**: Each feature links to PRD requirements, has testable functional and non-functional requirements
-- **User stories written**: Each story traces a complete vertical slice with concrete test scenarios
+- **User stories written**: Each story traces a complete vertical slice with observable acceptance criteria
 - **Principles established**: Design principles documented
 - **Risks assessed**: Major risks identified with concrete mitigation strategies
 

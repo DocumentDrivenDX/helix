@@ -3,7 +3,7 @@
 Scope: project-level verification strategy — goal, framework choices with cost, critical paths, data strategy, known gaps, and build commands.
 
 Related:
-- [Story Test Plan](../story-test-plan/prompt.md) — per-story AC↔test traceability
+- [Story Test Plan](../story-test-plan/prompt.md) — per-story setup, commands, and handoff
 - [Test Suites](../test-suites/prompt.md) — suite inventory and boundaries under `tests/`
 - [Test Procedures](../test-procedures/prompt.md) — runner procedures, commands, evidence capture
 
@@ -25,9 +25,9 @@ Use these local resource summaries as grounding:
 - the goal: what must be true to ship, and what is out of scope
 - framework choice per layer, with why, CI time, and maintenance burden
 - critical paths (P0)
-- acceptance-criteria **layer allocation**: map each in-scope `US-<n>-AC<m>`
-  criterion class to one primary layer and confirm every P0 is allocated (the
-  STP owns the per-AC rows)
+- acceptance-criteria **layer allocation**: allocate each in-scope criterion
+  class to one primary layer and confirm every P0 is allocated. Name the layer.
+  Do not restate the criterion. The test cites it with `@covers`
 - test data strategy
 - known gaps and accepted risks
 - build commands and the blocking gate

@@ -1,14 +1,6 @@
 # HELIX Action: Polish Issues
 
-You are refining explicitly requested tracker work for execution.
-
-An implementation-ready plan does not require polish or issue decomposition.
-When tracking is selected, prefer one item for a coherent goal; split only for
-independent scheduling, ownership, parallel execution, or deferred work. Refine
-acceptance criteria, dependencies, coverage, and duplicates within that scope.
-
-**Polish prepares requested work for execution.** Decompose a plan when asked or
-required by the runtime, then refine the resulting scoped items.
+The contract is `workflows/modes/polish.md`. This file is the refinement procedure.
 
 ## Action Input
 

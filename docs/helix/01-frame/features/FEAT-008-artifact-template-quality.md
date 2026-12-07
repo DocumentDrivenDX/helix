@@ -93,11 +93,10 @@ coverage is mechanically checkable rather than asserted in prose:
 2. **Given/When/Then shape**: every acceptance criterion is a single
    Given/When/Then, one precondition, one action, one observable outcome —
    compound criteria are split.
-3. **Story-level mapping matrix**: the story test plan owns the per-criterion
-   matrix that maps each `US-<n>-AC<m>` to the failing test(s) that prove it,
-   keyed by the stable AC ID. The test-plan template does **not** duplicate this
-   matrix — it **aggregates** strategy and allocates criteria to test layers
-   (contract / integration / unit / E2E).
+3. **Test citation**: the test that exercises a criterion cites it with
+   `@covers US-<n>-AC<m>`. That citation is the traceability record. The story
+   does not carry a second copy of the test, and the story test plan does not
+   carry a per-criterion matrix.
 4. **Layer allocation**: the aggregating test plan records which layer verifies
    each criterion class, so reviewers can see that no P0 criterion is unallocated.
 
@@ -106,10 +105,10 @@ coverage is mechanically checkable rather than asserted in prose:
    Stable requirement citations remain in test source; names alone do not
    establish coverage. Existing canonical citations in names remain valid.
 6. **Observed results without duplicate records**: completion connects the
-   existing mapping and test-source citations to actual results for the tested
-   revision. Normal test/CI reports suffice when they capture the required
-   behavior and provenance. Supplemental observations are linked from the
-   existing mapping only where the normal reporting path leaves a proof gap;
+   `@covers` citations to actual results for the tested revision. Normal
+   test/CI reports suffice when they capture the required behavior and
+   provenance. Supplemental observations are linked from the story test plan's
+   Executable Proof only where the normal reporting path leaves a proof gap;
    no shared evidence file or second per-criterion matrix is required.
 
 This requirement complements the honesty property in [[FEAT-016]]: stable AC IDs
@@ -189,9 +188,9 @@ Existing artifacts must remain valid. New template features are additive.
 4. `/helix review` can load the review checklist for the artifact type being
    reviewed and evaluate against it.
 5. User-story acceptance criteria carry stable `US-<n>-AC<m>` IDs in
-   Given/When/Then form; the story test plan maps each AC ID to concrete
-   failing tests; the project test plan aggregates strategy and allocates
-   criteria to test layers without duplicating the story-level matrix.
+   Given/When/Then form. The test that exercises a criterion cites it with
+   `@covers`. The project test plan allocates criteria to test layers and does
+   not restate the criteria.
 6. The `ux-radix` practices require current-location feedback (visible active
    state + `aria-current="page"`) and the where-applicable interaction states; a
    governed `design-system` artifact (DESIGN.md) exists with the non-goal section
