@@ -1,11 +1,11 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-02/agent-sonnet/a95ec66ac9868ffe -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-07/agent-gemini/6dae5cf2614375a6 -->
 <!-- helix:source pyproject.toml sha256:74da4105c09e84d1 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source ../../.github/workflows/test.yml sha256:ae3601a7067d768e -->
-<!-- helix:source ../../scripts/release-version.py sha256:ad55a7fa2e9e59a7 -->
+<!-- helix:source ../../scripts/release-version.py sha256:fd5d55acfb899a1c -->
 <!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
-<!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:20e6696c169591b2 -->
-<!-- helix:source ../../.github/workflows/release-tag.yml sha256:9f88f30d4a26d418 -->
+<!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:3abf5ba9f6f0fddf -->
+<!-- helix:source ../../.github/workflows/release-tag.yml sha256:097ca5ccb292c1f6 -->
 <!-- helix:source ../../.github/workflows/release-version-guard.yml sha256:1037eabd32707393 -->
 <!-- helix:source ../../CONTRIBUTING.md sha256:d0027006597fad67 -->
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
@@ -17,7 +17,7 @@
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
 <!-- helix:source tests/validate-publish.sh sha256:9ed8978eb414fb4f -->
-<!-- helix:source ../../scripts/sync_references.py sha256:eb553df2940ca254 -->
+<!-- helix:source ../../scripts/sync_references.py sha256:b13b0b640aab4c71 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
 <!-- helix:source tests/python/test_schemas.py sha256:fed68ae9a073185b -->
@@ -237,9 +237,9 @@ Obtain a separately authorized release scope from the HELIX release owner before
 
 2. In GitHub's Releases UI, create a new `vX.Y.Z` tag on current `main`, write the release notes, and publish. The UI preparation workflow returns the release to draft and opens a version bump PR. GitHub Actions must have permission to create PRs in the repository.
 
-3. Review and merge that `chore(release): vX.Y.Z` PR. The shared version script updates the three plugin manifests and the package versions, runtime versions, and lockfiles for documentor. It refreshes current guide source fingerprints; stale fingerprints still require review.
+3. Review and merge that `chore(release): vX.Y.Z` PR. The shared version script updates the four plugin manifests and the package versions, runtime versions, and lockfiles for documentor. It refreshes current guide source fingerprints; stale fingerprints still require review.
 
-   The tag workflow checks all six version fields. It corrects an existing draft's tag only when the intervening changes contain version metadata and guide source fingerprints alone. If unrelated changes land meanwhile, it stops for the release owner to resolve the scope.
+   The tag workflow checks all seven version fields. It corrects an existing draft's tag only when the intervening changes contain version metadata and guide source fingerprints alone. If unrelated changes land meanwhile, it stops for the release owner to resolve the scope.
 
    It dispatches bundle publication, install smoke tests, and the Pages build. Bundle publication validates versions before any build or upload and publishes the draft with new assets and its original notes.
 

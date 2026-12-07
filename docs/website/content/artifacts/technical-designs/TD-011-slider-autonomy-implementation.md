@@ -169,5 +169,5 @@ workflow-coverage harness ([[FEAT-014]]):
 
 - [[FEAT-011]] — slider autonomy feature
 - [[ADR-003]] — autonomy-spectrum decision
-- [Input action](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/actions/input.md)
+- [Input mode](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/modes/input.md)
 - [Concern resolution reference](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/references/concern-resolution.md)

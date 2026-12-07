@@ -212,4 +212,4 @@ seven-activity loop into one generic prompt."
 - [Autonomy Spectrum ADR](/artifacts/adr/adr-003-autonomy-spectrum/)
 - [TD-011: Slider Autonomy Implementation](/artifacts/technical-designs/td-011-slider-autonomy-implementation/)
 - [CONTRACT-002: HELIX Execution-Document Conventions](/artifacts/contracts/contract-002-helix-execution-doc-conventions/)
-- [Input action](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/actions/input.md) — implements these semantics
+- [Input mode](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/modes/input.md) — implements these semantics
