@@ -33,7 +33,8 @@ has been implemented; compare its direction with code only when implementation
 is in scope. Preserve user-authorized stop rules.
 
 Report actionable findings first. For each, provide location, category,
-severity, explanation, and evidence. Separate confirmed defects from uncertain
+severity, explanation, and evidence. A claim that behavior is wrong follows
+`workflows/modes/review.md`. Separate confirmed defects from uncertain
 observations and optional improvements. If no findings remain, say what scope
 you reviewed and what evidence supports the result. A factual claim about a
 test, metric, or measurement must point to the test or observation behind it.
