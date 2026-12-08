@@ -6,126 +6,39 @@ quality-attribute
 ## Areas
 all
 
+## Boundary
+
+Universal, composable (no slot). Owns multi-layer test strategy, data generation, and AC traceability; compose with stack concerns (`typescript-bun`, `rust-cargo`, etc.), `verification`, `formal-methods`, and `code-shape-ceilings`.
+
 ## Components
 
-- **Philosophy**: Tests exist to find bugs in the code, not to prove it works
-- **Strategy**: Multi-layer coverage with stubs over mocks, fake data over fixtures
-- **Boundary testing**: Property-based, fuzz, chaos, and performance ratchets
-- **Traceability**: Tests tied to acceptance criteria from governing artifacts
+- **Philosophy & traceability**: find bugs vs. governing intent (not prove code works); map every AC to behavior-named tests
+- **Strategy & boundaries**: multi-layer coverage, stubs > mocks, seeded fakers > fixtures; property, fuzz, chaos, perf ratchets (`workflows/ratchets.md`)
 
 ## Constraints
 
-### Tests must always pass
+- **Always pass; no hidden regressions**: never commit failing tests (leave uncommitted, report blocker). Never `.skip`/`@Ignore`/`@Disabled` or delete tests to hide regressions. Fix flaky non-determinism (races, time, shared state); never retry-loop.
+- **Governing intent & behavior**: on failure, code or test may be wrong; never keep obsolete mechanisms for tests. Revise internal-coupled tests, retire redundant ones while coverage holds, and remove tests for authorized retired behavior (updating mapped Story Test Plan rows). Test behavior over internals; judge assertions by bug-finding power (count/failure history alone proves nothing).
+- **AC traceability**: ≥1 test per story/feature AC (untested ACs → alignment gap register). Name tests as behavior specs (`"creates an invoice when all line items are valid"`, not `"test_create_invoice_3"`).
+- **Stubs & real deps > mocks**: prefer stubs over call-order mocks. Use real DBs (testcontainers/Docker Compose), local HTTP servers, temp dirs. Mock only true boundaries (3rd-party APIs, payments, email, external auth); never mock the unit under test.
+- **Seeded fakers & factories > fixtures**: generate data with fakers (`@faker-js/faker`, `fake`, `proptest`, `quickcheck`) instead of static JSON fixtures to catch hardcoded IDs, ordering, length, locale bugs. Seed deterministically per test and print seed on failure; use factories (`createTestInvoice({ status: "draft" })`) over raw constructors.
+- **Layers (no duplication)**: **Unit** (pure/value/schema/rules, no I/O); **Integration** (service + real DB/router/queue); **E2E** (critical journeys only); **Contract** (producer/consumer API schema).
+- **Boundary & ratchets**: **Property-based** (`proptest`, `fast-check`, `hypothesis`, `quickcheck`) for invariants; **Fuzz** parsers/validators/serializers; **Chaos** (partitions, disk full, OOM, slowness, clock skew) in integration/E2E; **Perf ratchets** commit floors (latency, throughput, memory, bundle, duration) to VCS (`workflows/ratchets.md`).
 
-- Investigate failures against governing intent; either the code or the test
-  may be wrong. Do not preserve an obsolete mechanism solely to satisfy a test.
-- Revise or consolidate tests coupled to superseded implementation details.
-  Retire redundant tests when meaningful coverage remains, and remove tests for
-  intentionally retired behavior with the authorized requirement change. When a
-  retired test is mapped to an acceptance criterion, update its Story Test Plan
-  row to the test that still covers it.
-- Never skip, disable, or delete a test to hide a regression. `.skip` and
-  `@Ignore` cannot substitute for resolving a failure.
-- Never commit with failing tests. If you cannot fix the failure, leave the
-  code uncommitted and report the blocker.
-- Flaky tests are bugs. Investigate and fix the non-determinism (race
-  conditions, time-dependence, shared state) — do not retry-loop around them.
+## Drift Signals
 
-### Tests identify issues in the code
-
-- Tests encode expected behavior under governing requirements and can be
-  revised when evidence shows they encode an unnecessary mechanism.
-- Assess whether assertions detect a meaningful failure. A regression test can
-  remain valuable without having failed in normal runs; test count and failure
-  history alone do not establish value.
-- Prioritize testing behavior (what the system does) over implementation
-  (how it does it). Tests that break when you refactor internals without
-  changing behavior are over-coupled.
-
-### Tests trace to acceptance criteria
-
-- Every acceptance criterion in a user story or feature spec should have at
-  least one test that exercises it.
-- Test names should read as behavior specifications: "creates an invoice
-  when all line items are valid" not "test_create_invoice_3".
-- Untested acceptance criteria are unverified requirements — they belong in
-  the alignment review gap register.
-
-### Stubs over mocks
-
-- Prefer stubs (canned return values) over mocks (call-sequence assertions).
-  Stubs test behavior; mocks test implementation.
-- Use real implementations where practical: real databases via testcontainers
-  or Docker Compose, real HTTP via local servers, real file systems via temp
-  directories.
-- Mock only at true system boundaries: third-party APIs, payment processors,
-  email services, external auth providers.
-- Never mock the thing you are testing. If you are testing a service, give it
-  real (or stubbed) dependencies, not a mocked version of itself.
-
-### Fake data over fixtures
-
-- Generate test data with fakers (`@faker-js/faker`, `fake`, `proptest`
-  strategies, `quickcheck` generators) — not static JSON fixtures.
-- Fake data exposes hidden assumptions: hardcoded IDs, implicit ordering,
-  length-dependent logic, locale-specific formatting.
-- Seed fakers deterministically per test for reproducibility. Print the seed
-  on failure so the exact data can be replayed.
-- Factory functions over raw constructors: `createTestInvoice({ status: "draft" })`
-  with defaults for everything not under test.
-
-### Multi-layer coverage
-
-- **Unit tests**: Pure functions, value objects, schema validation, business
-  rules. Fast, no I/O.
-- **Integration tests**: Service + real database, HTTP handler + real router,
-  queue consumer + real queue. Test the contracts between components.
-- **E2E tests**: Full stack from user action to database and back. Cover
-  critical user journeys, not every edge case.
-- **Contract tests**: API schema validation between services. Ensure
-  producer and consumer agree on shape and semantics.
-- Test the right things at the right layer. Do not duplicate unit-level
-  assertions in E2E tests.
-
-### Boundary testing
-
-- **Property-based testing**: Define invariants ("output is always sorted",
-  "round-trip encode/decode is identity") and let the framework generate
-  hundreds of random inputs. Use `proptest`, `fast-check`, `hypothesis`, or
-  `quickcheck`.
-- **Fuzz testing**: Feed malformed, random, and adversarial inputs to
-  parsers, validators, and serializers. Fuzz tests find crashes, panics,
-  and undefined behavior that unit tests miss.
-- **Chaos testing**: Inject failures (network partitions, disk full, OOM,
-  slow responses, clock skew) into integration and E2E tests. Verify
-  graceful degradation and recovery.
-- **Performance ratchets**: Define quantitative floors for latency,
-  throughput, memory, bundle size, or test duration. Commit floors to
-  version control. CI fails if the metric regresses below the floor. See
-  `workflows/ratchets.md` for the ratchet pattern.
-
-## Drift Signals (anti-patterns to reject in review)
-
-- `test.skip`, `.skip()`, `@Ignore`, `@Disabled` without a linked issue → remove or fix
-- Mocking the database in integration tests → use a real database
-- Mock-heavy tests that assert call order → replace with stubs and behavior assertions
-- Static JSON fixture files → replace with factory functions using fakers
-- Test named `test1`, `testHelper`, `it works` → rename to describe behavior
-- `expect(true).toBe(true)` or tautological assertions → delete or replace with real assertion
-- Commented-out tests → delete (git has the history)
-- Retry loop around a flaky test → fix the flake
-- No tests for a new feature → block the PR
+- `test.skip`/`.skip()`/`@Ignore`/`@Disabled` without linked issue → remove or fix
+- DB mocks in integration → real DB; call-order mocks → stubs + behavior assertions
+- Static JSON fixtures → faker factories; `test1`/`it works` names → behavior specs
+- Tautologies (`expect(true).toBe(true)`), commented-out tests, flake retries, or untested features → fix/block
 
 ## When to use
 
-Every project. This concern is universal — it applies regardless of language,
-framework, or domain. Compose with language-specific concerns
-(`typescript-bun`, `rust-cargo`, etc.) for tooling-specific test practices.
+Every project with executable code (compose with stack concerns). Skip only for pure prose/doc repos with no executable code or scripts.
 
 ## Artifact Impact
 
-Apply these responsibilities in relevant existing artifacts or the acceptance
-record. Concern selection alone does not require a new process document:
+Apply in existing artifacts or acceptance record (no new doc required):
 - TEST_PLAN: AC-class to primary-layer allocation, framework choice with cost, data strategy
 
 ## ADR References

@@ -11,36 +11,21 @@ language-runtime
 
 ## Components
 
-- **Language**: Scala 2.x (pinned per project)
-- **Build system**: sbt with `sbt-dynver` for git-tag-based versioning
-- **Formatter**: `scalafmt`
-- **Linter / refactoring**: `scalafix` with `OrganizeImports`
-- **Testing**: ScalaTest (primary)
-- **Effect system**: ZIO (where applicable)
-- **Configuration**: `zio-config` 4.x (typesafe/magnolia modules) feeding ZIO's `ConfigProvider` — one central config case class per application; `pureconfig` for non-ZIO code — NOT scattered `sys.env`/`System.getenv`
-- **Versioning**: `sbt-dynver` with `-SNAPSHOT` suffix for dirty/non-tagged commits
+- **Toolchain**: Scala 2.x (pinned), `sbt` + `sbt-dynver` (git tags; `-SNAPSHOT` on dirty/untagged commits), `scalafmt`, `scalafix` (`OrganizeImports`)
+- **Testing & effects**: ScalaTest (primary); ZIO (where applicable)
+- **Config**: `zio-config` 4.x (typesafe/magnolia) → ZIO `ConfigProvider`, one central config case class (`pureconfig` for non-ZIO) — NOT scattered `sys.env`/`System.getenv`
 
 ## Constraints
 
-- All code must pass `scalafmtCheckAll` (zero diff)
-- All code must pass `scalafixAll OrganizeImports`
-- No uncommitted changes should reach CI with a clean version string
-- Concurrent task limits: derived from CPU count (`(nproc / 2) - 1`, min 2)
-- Remote build cache: `pushRemoteCacheTo` configured for incremental CI builds
-- Library dependency schemes must be explicit to avoid eviction noise
-- All configuration is declared in one central config case class (single module, e.g. `AppConfig.scala`) with a derived `Config` (zio-config `deriveConfig`) and typed fields, defaults, and required markers
-- Config is loaded once as a `ZLayer` at the application edge and provided by dependency injection; no `sys.env`/`System.getenv` or ad hoc `ConfigProvider` reads outside the config module
-- Secrets use `Config.Secret` (zio) or an equivalent redacting type; invalid or missing config fails at startup (layer construction), not at first use
-- Config layering follows `twelve-factor`; here `application-<env>.conf` over `application.conf`/`reference.conf` sits under environment/secret-file providers, and local-development values come from the IDE/sbt run configuration, not a `.env` file
+- Gates: `scalafmtCheckAll` (zero diff), `scalafixAll OrganizeImports`; no uncommitted changes reaching CI with a clean version string
+- Build: cap concurrent tasks at `(nproc / 2) - 1` (min 2); configure `pushRemoteCacheTo` for incremental CI; declare explicit dependency schemes to prevent eviction noise
+- Config: one central case class (e.g. `AppConfig.scala`) with `deriveConfig`, typed fields, defaults, and required markers; load once as `ZLayer` at app edge and inject (no `sys.env`/`System.getenv` or ad hoc `ConfigProvider` reads elsewhere)
+- Secrets & layering: `Config.Secret` (or redacting type); missing/invalid config fails at layer construction. `twelve-factor` layering: env/secret-file > `application-<env>.conf` > `application.conf`/`reference.conf`; local dev uses IDE/sbt run config, not `.env`
 
 ## When to use
 
-Existing Scala projects on the sbt ecosystem. New Scala services should
-evaluate ZIO + sbt as the default stack. Note: projects actively migrating
-from Scala to TypeScript should prefer `typescript-bun` for new code and
-maintain `scala-sbt` only for the remaining Scala surface.
+Existing Scala/sbt projects; new Scala services default to ZIO + sbt. Projects migrating Scala → TypeScript prefer `typescript-bun` for new code and keep `scala-sbt` only for remaining Scala surface.
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: sbt-dynver versioning, format/lint gates, build-cache and concurrency conventions, central config case class and its config-key contract (owner and source per key)
+- TD: `sbt-dynver` versioning, format/lint gates, build-cache/concurrency rules, central config case class + config-key contract (owner/source per key)
