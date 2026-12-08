@@ -32,21 +32,11 @@ flows:
     root: knowledge/
 ```
 
-## Multi-Flow Resolution and Malformed Markers
+## Malformed and Missing Markers
 
-- **Several flows or instances and an ambiguous target**: resolve
-  cwd-under-root → `defaults.flow` → single entry; if none resolves, emit the
-  disambiguation banner and stop until the operator chooses. Never silently
-  pick one. Detail: `workflows/modes/check.md` §Flow disambiguation.
-- **Marker present and malformed** (YAML error, missing required keys, root
-  outside repo, duplicate id, nonexistent root, unknown `profile:`): STOP and
-  report the error with file and line; no heuristic fallback.
-- **Marker absent, heuristic present** (`docs/helix/` tree or
-  `workflows/workflow.yml`): emit the heuristic banner from `SKILL.md`, then
-  proceed with the shipped catalog; the missing marker is not a reason to
-  decline edits.
-- **Marker absent, no heuristic**: report in plain language that no active flow
-  was found.
+A marker is malformed on a YAML error, missing required keys, a root outside the
+repo, a duplicate id, a nonexistent root, or an unknown `profile:`. Under
+heuristic activation, the missing marker is not a reason to decline edits.
 
 ## Scope Enforcement
 
@@ -54,8 +44,8 @@ Every write or edit targets a path inside the active flow's `root:`. For a
 write outside scope: refuse, surface the scoping marker entry and the offending
 path, and ask whether to (a) broaden the marker, (b) redirect under scope, or
 (c) cancel. With several flows, the flow whose root contains cwd wins;
-otherwise follow the resolution chain above. Never invent a selector outside
-the marker.
+otherwise follow `workflows/modes/check.md` §Flow disambiguation. Never invent a
+selector outside the marker.
 
 ## Frontmatter Round-Trip
 

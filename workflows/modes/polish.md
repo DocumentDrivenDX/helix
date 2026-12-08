@@ -33,5 +33,3 @@ Apply `modularity-and-encapsulation` and the source-code baseline in `workflows/
 ## UX coverage
 
 For affected interactive UI work, apply `workflows/references/ux-evidence.md`.
-
-When structured output is requested, emit `POLISH_STATUS: CONVERGED|IN_PROGRESS`, `DECOMPOSITION: YES|NO|PARTIAL`, `POLISH_ROUNDS`, item counts, and `MEASURE_STATUS`.

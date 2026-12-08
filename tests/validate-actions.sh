@@ -5,11 +5,6 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-uvpy "$repo_root/scripts/validate_actions.py" || {
-  printf 'action prompt validation failed\n' >&2
-  exit 1
-}
-
 uvpy "$repo_root/scripts/helix_evolve_impact.py" \
   --docs-root "$repo_root/tests/fixtures/evolve-impact/canonical-links/docs/helix" \
   --entry FEAT-001 \

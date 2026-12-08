@@ -532,6 +532,9 @@ if not_referenced:
 sys.exit(1 if (missing or not_referenced) else 0)
 PYEOF
 
+# Mode contracts are the only procedure layer; do not reintroduce a parallel one.
+[[ ! -e "$repo_root/workflows/actions" ]] || fail "workflows/actions/ must not exist; put mode contracts under workflows/modes/"
+
 # Mode table <-> mode files: every routed mode has a workflows/modes/<mode>.md
 # contract and every non-underscore mode file is routed.
 uvpy - "$repo_root/skills/helix/SKILL.md" "$repo_root/workflows/modes" <<'PYEOF' || fail "routing table and workflows/modes/ disagree"

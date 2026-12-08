@@ -13,13 +13,3 @@ Use to decompose an oversized, poorly encapsulated code module into focused unit
 2. **One extraction per iteration**: pick the largest module over threshold, split along cohesive responsibility seams (not arbitrary line counts), and move code + tests rather than leaving forwarding shims. Update callers in the same change and preserve public behavior; record any interface change as a design decision.
 3. **Verification gate every iteration**: run tests, lint/format, and size guard before committing. Revert or fix any failing iteration; never advance the manifest over a red gate.
 4. **Loop or stop**: continue until every unit is under threshold and the gate is green. If a cohesive unit genuinely cannot split without breaking its contract, record an explicit ratchet override exception in the manifest.
-
-When structured output is requested, emit:
-
-```
-DECOMPOSE_STATUS: DONE|IN_PROGRESS|BLOCKED
-MODULES_OVER_THRESHOLD_START: N
-MODULES_OVER_THRESHOLD_NOW: N
-ITERATIONS: N
-GATE: green|red
-```

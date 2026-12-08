@@ -52,7 +52,7 @@ test-microsite-doctrine:
 test-context-digests:
     bash tests/validate-context-digests.sh
 
-# Validate action prompts are well-formed and registered in a route
+# Validate evolve impact tracing over canonical and legacy links
 test-actions:
     bash tests/validate-actions.sh
 

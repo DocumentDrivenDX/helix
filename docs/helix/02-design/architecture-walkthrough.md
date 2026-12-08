@@ -45,7 +45,7 @@ sequenceDiagram
 |---|---|---|---|
 | Resolve scope | `skills/helix/SKILL.md`, Activation Discipline; `.helix.yml` | Authorized flow and root | `tests/validate-plugin-catalog-resolution.sh` checks catalog availability, not live routing |
 | Bind catalog | Skill, Catalog Resolution; `workflows/graph.yml` | One catalog source supplies graph and type files | `tests/validate-plugin-package.sh` checks packaged source agreement |
-| Choose behavior | `workflows/modes/design.md`, `workflows/modes/_authoring.md` | Design instructions and authority boundary | `tests/validate-actions.sh` checks action registration and shape |
+| Choose behavior | `workflows/modes/design.md`, `workflows/modes/_authoring.md` | Design instructions and authority boundary | `tests/validate-skills.sh` checks mode routing and shared contracts |
 | Gather design context | `workflows/activities/02-design/artifacts/solution-design/prompt.md` and adjacent files | Requirements, alternatives, component decomposition | Human review checks that claims match governing evidence |
 | Write instance | Type `meta.yml` output convention and `template.md` | `docs/helix/02-design/solution-designs/SD-…md` with `ddx.id` | `skills/helix/scripts/validate-instance.py` checks supported metadata rules |
 | Review result | Type quality checks and governing artifacts | Reviewed design or explicit unresolved gaps | `tests/validate-instance.sh` exercises validator behavior; review establishes semantic fit |

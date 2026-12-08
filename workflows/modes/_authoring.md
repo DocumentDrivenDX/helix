@@ -13,21 +13,10 @@ the graph's `external_edges:` first, then with `cross_flow: true`, legacy alias
 `workflows/references/work-item-first.md`; report shape follows
 `workflows/modes/_report.md`.
 
-## Living-document contract and material gaps
+## Work on material gaps
 
-Apply `workflows/principles.md` §Living documents and material gaps. Committed
-documents are living working intent, governed by subject and authority order.
-Assume light drift. Prioritize material gaps affecting user outcomes,
-requirements, scope, design choices, safety, or completion evidence. Resolve
-ordinary lower-layer drift from clear higher authority within authorized work;
-ask only when unresolved intent materially changes the solution.
-
-Lifecycle labels, stale review stamps, and missing graph edges alone do not
-block work. Do not create housekeeping tasks or normalize the graph for them.
-Use relevant content and authority order when links are absent. Keep progress
-in the relevant plan, selected work item, or factual report rather than adding
-implementation-status banners to specifications. Explicit domain approvals and
-source freshness still matter where they affect the actual action or claim.
+Apply `workflows/principles.md` §Living documents and material gaps. Source
+freshness still matters where it affects the actual action or claim.
 
 ## One statement of each behavior
 

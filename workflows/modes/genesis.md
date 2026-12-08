@@ -11,5 +11,3 @@ Use to bootstrap a brand-new project from bare intent: name it, research the pri
 ## Source-Code Boundaries
 
 Record handwritten-source applicability for the `modularity-and-encapsulation` baseline (or an unresolved question) in the Frame handoff. Genesis remains ready for Frame; detailed module boundaries and checker design belong in Design, not initial scaffolding.
-
-When structured output is requested, emit `GENESIS_STATUS: READY|BLOCKED`, `PROJECT`, `VISION`, `RESEARCH: done|skipped-recorded`, and `NEXT: frame`.
