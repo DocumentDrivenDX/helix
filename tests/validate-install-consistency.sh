@@ -239,7 +239,7 @@ echo "ok: copilot-instructions.md points at the skill and mode files"
 
 # Any of the skill's normative section headings or a mode-level ### heading
 # means contract text was copied in.
-for heading in '## Routing Rules' '## Mode Contracts' '## Catalog Resolution' '## Activation Discipline' '## Routing Axes' '## Autonomy' '## Voice Resolution' '## Operating Discipline'; do
+for heading in '## Routing Rules' '## Mode Contracts' '## Catalog Resolution' '## Activation Discipline' '## Routing Axes' '## Autonomy' '## Operating Discipline'; do
   if grep -qF "$heading" "$COPILOT_MD"; then
     echo "FAIL: copilot-instructions.md contains skill section '$heading'; it must point at the skill, not copy it" >&2
     exit 1

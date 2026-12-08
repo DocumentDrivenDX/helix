@@ -36,8 +36,7 @@ This document explains the artifact authority hierarchy, artifact
 relationships, naming, and traceability. It does not define how a runtime
 selects or executes work.
 
-Mode contracts under `modes/` govern behavior; actions under `actions/` are
-the deeper procedure behind a mode. Runtime-specific tracker semantics live
+Mode contracts under `modes/` govern behavior. Runtime-specific tracker semantics live
 in each runtime's install guide (the DDx reference integration is
 [docs/install/ddx.md](../docs/install/ddx.md)).
 

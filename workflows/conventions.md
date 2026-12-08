@@ -24,8 +24,7 @@ conventions. It does not define tracker semantics or how a runtime executes
 work.
 
 When conventions and a mode contract disagree, the mode contract under
-`modes/` wins; actions under `actions/` are the deeper procedure behind a
-mode, not a separate authority. Runtime-specific tracker semantics live in
+`modes/` wins. Runtime-specific tracker semantics live in
 each runtime's install guide (for DDx,
 [docs/install/ddx.md](../docs/install/ddx.md)).
 

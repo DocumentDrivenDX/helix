@@ -136,7 +136,8 @@ confirms the shape.
 3. `workflows/graph.yml` stays as the software-delivery graph. The generator
    grows a `--profile` option; the default output must not change.
 4. New `meta.yml` fields are optional and ignored by older consumers (open
-   schema). Unknown frontmatter is preserved per SKILL.md §7.
+   schema). Unknown frontmatter is preserved per
+   `workflows/references/activation.md` §Frontmatter Round-Trip.
 5. `ddx.links` gets a defined vocabulary; existing uses remain valid.
 
 ## 8. Boundaries

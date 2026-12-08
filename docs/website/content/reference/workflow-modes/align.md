@@ -52,7 +52,8 @@ alignment question:
 - **Accepted ADRs & concerns**: compare chosen mechanisms/boundaries and active
   concern practices with scoped code. Do not infer that an accepted decision
   has been implemented; verify claims about tests, coverage, or metrics before
-  relying on them.
+  relying on them, and classify an unbacked one as `ASSERTED_UNBACKED`
+  (`workflows/references/measure.md` §Claims-vs-Reality Check).
 
 ## Source-Code Boundaries
 

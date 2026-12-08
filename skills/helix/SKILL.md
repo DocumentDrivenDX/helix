@@ -159,14 +159,18 @@ wins; project-local and source-checkout never demote below an installed plugin):
    exposes a plugin root through its environment, `<plugin-root>/workflows/...`
    then `<plugin-root>/skills/helix/references/...`.
 5. **Generated `references/` floor** beside this `SKILL.md`, shipped in plugin
-   packages and skill bundles.
+   packages and skill bundles. It mirrors the `workflows/` catalog: when it
+   binds, read every `workflows/<path>` named here or in a loaded contract as
+   `references/<path>` (`workflows/references/autonomy.md` →
+   `references/references/autonomy.md`).
 6. **Fail closed**: if nothing binds, stop listing every attempted path; never
    invent contracts or templates from training data.
 
 Same-source rule: load everything from the bound source and state which source
 bound when it is not the floor. Artifact types live under
 `<activity>/artifacts/`, enumerated in `graph.yml`; each holds `template.md`,
-`prompt.md`, and `meta.yml` (source checkouts also hold `example.md`).
+`prompt.md`, and `meta.yml`. Only source checkouts hold the example files
+`meta.yml` names; skip that pointer elsewhere.
 
 ## Project Root Resolution
 
@@ -183,12 +187,16 @@ or conflict; `high`: proceed recording assumptions unless a hard stop blocks)
 govern pause threshold, never which activities run. Precedence: per-invocation
 override → `.helix.yml` `autonomy:` → `medium`.
 
-Hard stops (`workflows/stop-triggers.yml`, floor `references/stop-triggers.yml`:
-`marker_edit`, `cross_methodology_edge_creation`, `branch_or_merge`,
-`secret_read`, `large_diff`, `apply`, plus repo `stop_at_extensions:`) apply at
-every level: name the trigger and action and wait for explicit approval. Load
-`workflows/references/autonomy.md` for full planning-pause and stop-trigger
-protocol. Name any silent `defaults.flow` routing in the first text block.
+Hard stops apply at every level. Stop and surface to a human when two
+higher-or-equal-authority artifacts have a material conflict that existing
+intent cannot resolve, when the next action is destructive or irreversible and
+unauthorized, or when only a human can decide. Load the stop triggers
+(`workflows/stop-triggers.yml`, floor `references/stop-triggers.yml`, plus repo
+`stop_at_extensions:`) when the skill engages and consult them before every
+state-changing action. On a match, name the trigger and action and wait for
+explicit approval. Load `workflows/references/autonomy.md` for full
+planning-pause and stop-trigger protocol. Name any silent `defaults.flow`
+routing in the first text block.
 
 ## Scripts Are Optional
 

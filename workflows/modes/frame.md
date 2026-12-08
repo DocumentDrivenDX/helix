@@ -58,6 +58,10 @@ stories.
    least one story. Record a justification for bundling unrelated requirements.
    Apply the acceptance-coverage rules in
    `workflows/concerns/verification/practices.md`.
+   Before creating a feature spec, scan existing `FEAT-*.md` for `max + 1`
+   (`001` when none exist; never reuse an ID) and verify every `depends_on` /
+   `ddx.links` target exists on disk; if one does not, remove the link or ask
+   before writing.
 6. Validate blocking template checks before treating the artifact as ready. If
    the project has no `docs/helix/01-frame/principles.md`, bootstrap one from
    `workflows/principles.md` (or record using the shipped defaults) before

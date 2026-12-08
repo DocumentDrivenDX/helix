@@ -81,8 +81,8 @@ workflows/activities/02-design/artifacts/adr/meta.yml
 | `prompts.update` | string | Inline or referenced update guidance. |
 | `template.file` | string | Template filename relative to the artifact-type directory. Usually `template.md`. |
 | `template.sections` | list or mapping | Named sections the template contains, optionally with section-specific guidance. |
-| `example.file` | string | Single canonical example filename relative to the artifact-type directory. |
-| `examples` | list | Example files for the artifact type. Examples are illustrative, not governing unless explicitly marked. |
+| `example.file` | string | Single canonical example filename relative to the artifact-type directory. Example files ship in source checkouts only; packaged catalogs omit them, so a missing file there is expected. |
+| `examples` | list | Example files for the artifact type, source checkouts only as above. Examples are illustrative, not governing unless explicitly marked. |
 | `workflow.creation_order` | number or string | Relative order inside an activity. Lower values generally come earlier. |
 | `workflow.review_cycles` | number or string | Suggested review depth for material decisions; not a document-readiness gate. |
 | `workflow.approval_required` | boolean | Legacy metadata, tolerated for compatibility; consumers must not infer a document approval gate from it. Explicit domain authorization belongs with the actual decision or operation. |

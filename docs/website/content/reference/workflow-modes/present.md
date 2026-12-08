@@ -74,6 +74,11 @@ the Brief, whatever the mapping suggests: `scope`, `breadth` (`survey` or
 9. **Hand-off.** Save, link, and report the result and any material unresolved
    decisions. Do not seed a document lifecycle label. External distribution
    and explicit domain sign-off remain subject to the user's authorization.
+   Before a deliverable is issued, pin its sources so every source link carries
+   a `rev`: `uv run --script scripts/pin-sources.py pin <deliverable>`, then
+   `check` it and run `scripts/validate-instance.py` with `--tier publish`, or
+   do all three by hand per `workflows/references/without-scripts.md` and say
+   so. A later source change means a new revision of the deliverable.
 
 ## Render toolchain
 

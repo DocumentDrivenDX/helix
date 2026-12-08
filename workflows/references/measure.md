@@ -12,6 +12,13 @@ Measure runs these verification steps in order:
 
 ### 1. Acceptance Criteria
 
+**Verify, don't trust the self-report.** Re-run the gates; never accept a pass's
+self-reported "complete" as evidence.
+
+**Tolerate transient failures.** Retry a check that fails on a transient
+condition (API overload, network, flaky external dependency). If it still cannot
+complete, record `PARTIAL` with the reason, not `FAIL` or `PASS`.
+
 For each criterion in the work item's acceptance text:
 
 - Determine the verification method (test command, file existence, manual check).
@@ -21,7 +28,20 @@ For each criterion in the work item's acceptance text:
 If the work item has a `spec-id`, check for an acceptance manifest (e.g.,
 `TP-SD-010.acceptance.toml`) and verify against it.
 
-### 2. Concern-Declared Quality Gates
+### 2. Claims-vs-Reality Check
+
+For each target and the artifacts it touched:
+
+- For every claim of a test, coverage figure, or emitted metric/signal, verify
+  the referent exists: the named test is in the suite and runs, a real
+  measurement produced the figure, the metric is emitted.
+- Classify an unbacked claim as `ASSERTED_UNBACKED`. This is distinct from
+  `UNTESTED`, which is an honest gap.
+- The floor is **zero**: any `ASSERTED_UNBACKED` claim is blocking and makes the
+  status `FAIL`, whatever the acceptance count. Make the claim true or delete
+  it; never relax the check (see `workflows/ratchets.md`).
+
+### 3. Concern-Declared Quality Gates
 
 Load active concerns per `workflows/references/concern-resolution.md`, filtered
 by the work item's area labels. For each matched concern, run the quality gates
@@ -39,7 +59,7 @@ Scope gate runs to changed packages, not the full workspace. Use project
 overrides from `docs/helix/01-frame/concerns.md` when they specify alternative
 commands.
 
-### 3. Ratchet Enforcement
+### 4. Ratchet Enforcement
 
 If the project has adopted quality ratchets (see `workflows/ratchets.md`):
 
@@ -48,7 +68,7 @@ If the project has adopted quality ratchets (see `workflows/ratchets.md`):
 - Record measured value vs. floor.
 - If auto-bump is triggered, include the updated floor fixture in the results.
 
-### 4. Concern Propagation Check
+### 5. Concern Propagation Check
 
 Verify that the work item's context digest includes all active concerns for its
 area scope. If the digest is stale (concerns changed since assembly), flag it.
@@ -107,9 +127,10 @@ action's main execution activities and before the report activity.
 
 Measure produces one of three statuses:
 
-- `PASS`: All acceptance criteria satisfied, all gates passed, all ratchets
-  within tolerance.
-- `FAIL`: One or more acceptance criteria failed or a gate/ratchet failed.
+- `PASS`: All acceptance criteria satisfied, no unbacked claims, all gates
+  passed, all ratchets within tolerance.
+- `FAIL`: One or more acceptance criteria failed, a claim is unbacked, or a
+  gate/ratchet failed.
 - `PARTIAL`: Some criteria passed, some could not be verified (e.g., manual
   check required, external dependency unavailable).
 

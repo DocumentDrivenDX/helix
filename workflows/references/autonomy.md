@@ -36,9 +36,8 @@ Preserve `low` autonomy's per-step pauses and every required hard stop.
 ## Stop Triggers (`stop_at`)
 
 Stop triggers are a hard floor at every level. The authoritative list is
-`workflows/stop-triggers.yml` (floor `references/stop-triggers.yml`), six base
-triggers: `marker_edit`, `cross_methodology_edge_creation`, `branch_or_merge`,
-`secret_read`, `large_diff`, `apply`.
+`workflows/stop-triggers.yml` (floor `references/stop-triggers.yml`); read the
+base triggers there.
 
 - Load `stop-triggers.yml` when the skill engages and consult it before every
   state-changing action.

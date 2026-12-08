@@ -50,6 +50,7 @@ Categories of follow-on work:
 | `acceptance-failure` | An acceptance criterion could not be satisfied |
 | `concern-gap` | A concern-declared quality gate failed or concern coverage is missing |
 | `ratchet-regression` | A ratchet measurement dropped below the floor |
+| `phantom-claim` | The claims-vs-reality check classified an artifact assertion as `ASSERTED_UNBACKED` (zero floor; see `workflows/ratchets.md`) |
 | `follow-on` | Execution revealed additional work outside the work item's scope |
 
 ### 3. Close the Governing Work Item
