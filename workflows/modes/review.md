@@ -3,14 +3,12 @@
 Use for an explicitly requested fresh-eyes review of a plan, artifact, change,
 or implementation.
 
-1. Define the target and keep the review within that scope (review is read-only
-   unless edits are authorized; do not cite repository history). Read the
-   governing requirements, decisions, tests, and changed material that bear on
-   it. Check correctness, missing error/boundary/integration/recovery behavior,
-   security and active concern practices, coherence and cost (redundant
-   operations, duplicated state, overlapping interfaces), test quality, and
-   unsupported claims about tests, coverage, or metrics. Existing test success
-   alone does not justify the design, and an accepted ADR does not prove
+1. Define the target and keep the review within that scope. The review is
+   read-only unless edits are authorized. Read the governing requirements,
+   decisions, tests, and the changed material. Apply the active concern
+   practices, and note redundant operations, duplicated state, and overlapping
+   interfaces. A commit message or blame line is not evidence. Existing test
+   success does not justify the design, and an accepted ADR does not prove
    implementation.
 2. For completion reviews, trace test-source citations to assertions and
    observed results under the verification completion contract

@@ -43,36 +43,9 @@ spending still follows `workflows/references/work-item-first.md`.
 
 ## Session Loop
 
-- **Setup**: confirm target, metric (direction + measurement command),
-  correctness check (run before every benchmark), files in scope, dedicated
-  branch, and baseline measurement. Keep uncommitted session files from
-  `workflows/templates/autoresearch-session.md` and
-  `workflows/templates/autoresearch-worklog.md`; on resume, read them first.
-- **Per iteration**: hypothesize -> edit only files in scope -> run correctness
-  check first (discard immediately on failure) -> benchmark -> keep or discard
-  based on metric evidence -> log the run (JSONL/worklog) with confidence score.
-- **Keep or discard**: commit only the in-scope files. Discard by reverting
-  those tracked files by name; never `git checkout -- .`, and leave untracked
-  files in place.
-- **Confidence**: with three or more results besides the baseline,
-  `|best improvement over baseline| / MAD`, where MAD is the median absolute
-  deviation of all measured values from their median. `>= 2.0` is likely
-  genuine, `1.0`-`2.0` marginal, `< 1.0` within noise. With fewer results,
-  report `insufficient_data`.
-- **Close**: if zero net improvement, discard cleanly and record what was
-  learned; if improved, update any applicable ratchet floor
-  (`workflows/ratchets.md`), merge/clean up per runtime policy, and report
-  baseline vs final metric, kept/discarded runs, resource use, and status.
-
-Statuses:
-
-- `ITERATION_COMPLETE`: one iteration finished; the operator or outer loop
-  decides whether to continue.
-- `CONVERGED`: confidence `>= 2.0` for three consecutive keeps with under 1%
-  change between them.
-- `NO_IMPROVEMENT`: no improvement in the last five consecutive iterations.
-- `RESOURCE_LIMIT`: a cumulative limit was reached or the next run cannot fit
-  the remaining allowance. This is not convergence.
-- `BLOCKED`: no eligible target, a failing baseline correctness check, or a
-  conflict with higher authority.
-- `CLOSED`: the session close above is complete.
+Run the correctness check before every benchmark and discard the edit if it
+fails. Edit and commit only the files in scope. Discard by reverting those
+tracked files by name; never `git checkout -- .`. Next to the metric, record
+the run count, the spread, and the limiter taken from a profile or counters
+during the run. Say what else the number might be measuring and rule each one
+out. A guess from reading the code is not a limiter.
