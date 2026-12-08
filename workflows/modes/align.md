@@ -22,19 +22,40 @@ audit. Follow relationships only where they can affect the result.
 3. For misplaced content, state its source, destination, and the proposed
    change. Omit a migration ledger unless the user requests one.
 4. Report simplification opportunities within the selected scope separately
-   from classified gaps, as advisory, per `actions/reconcile-alignment.md`
-   step 6.
+   from classified gaps, as advisory: overlapping types or operations,
+   duplicated verification, or obsolete detail. Report one only when removing
+   it would materially reduce what must be understood or maintained (length
+   alone is not a defect); name the redundancy, proposed removal, and evidence
+   that keeps the required outcome. These take no gap classification, do not
+   block readiness, and create no work items by default.
 
-For system/component alignment, inspect relevant code and tests without requiring
-another audit invocation. Keep document-only alignment bounded to its artifacts.
-A comprehensive implementation inventory still requires explicit selection.
-Do not infer that every accepted decision has already been implemented.
+For system/component alignment or an explicitly requested implementation audit,
+inspect relevant code and tests without requiring another audit invocation. Keep
+document-only alignment bounded to its artifacts; a comprehensive inventory
+requires explicit selection. Select the checks below where they answer the
+alignment question:
+
+- **Bidirectional traceability** (for comprehensive audits): map material scoped
+  code surfaces to governing artifacts and scoped requirements/ACs to
+  implementation and tests.
+- **Acceptance evidence**: state whether each in-scope criterion is implemented,
+  exercised by a relevant test, and passing; follow the verification completion
+  contract (`workflows/concerns/verification/practices.md`) for test-source
+  citations, assertions, and observed results.
+- **Accepted ADRs & concerns**: compare chosen mechanisms/boundaries and active
+  concern practices with scoped code. Do not infer that an accepted decision
+  has been implemented; verify claims about tests, coverage, or metrics before
+  relying on them, and classify an unbacked one as `ASSERTED_UNBACKED`
+  (`workflows/references/measure.md` §Claims-vs-Reality Check).
 
 ## Source-Code Boundaries
 
 Check `modularity-and-encapsulation` selection and realization across relevant Architecture, Contracts, TD, test/build plans and scoped work. Separate legacy structural validity from current source-work readiness. When implementation is in scope, compare relevant imports/public surfaces to the map and check for new violations, redundant surfaces or unsupported claims.
 
-Procedure: `workflows/actions/reconcile-alignment.md` supplies additional detail.
+## OpenTelemetry and Formal Methods Alignment
+
+- When selected `o11y-otel` practices apply, check their Artifact Impact against owning artifacts (conditional trace context, pre-sink privacy, transport ownership, bounded retrieval, capture-loss disclosures) and inspect actual receiver/correlation, duplicate-ingestion, and failure evidence (`workflows/references/agent-diagnostics.md`).
+- For selected `formal-methods`, compare owning requirements, Contracts, and designs with chosen scope/rigor, current analysis results, bounds/assumptions, reachable witnesses, negative controls, and model/code/test correspondence (`workflows/references/formal-methods.md`). Safety analysis does not prove liveness or production correctness.
 
 ## Fan-out
 

@@ -25,8 +25,9 @@ Use these local resources as grounding:
 
 ## OpenTelemetry Diagnostics
 
-For applicable `o11y-otel` practices, complete Logging from the governing
-Contract; do not define a competing schema. Make trace context conditional and
+For applicable `o11y-otel` practices, configure structured logging from the
+governing Contract's OpenTelemetry mapping; do not define a competing schema.
+Include trace/span context only when valid context exists, and keep
 run/attempt correlation independent. Record actual collection route, duplication
 control, runner evidence/console policy, pre-sink privacy, retention/access and
 sampling/loss/outage/flush behavior. Link bounded retrieval and receiver-proof

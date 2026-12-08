@@ -220,8 +220,8 @@ canonical report. Reintroducing `story-iteration-report` would duplicate
 evidence already owned by execution issues, iterate summary artifacts, and the
 tracker-backed follow-on system.
 
-#### Cross-Activity Action: Alignment Review
-**Action Location**: `../../actions/reconcile-alignment.md`
+#### Cross-Activity Mode: Alignment Review
+**Contract Location**: `../../modes/align.md`
 **Output Location**: `docs/helix/06-iterate/alignment-reviews/AR-YYYY-MM-DD[-scope].md`
 
 Cross-activity reconciliation review:
@@ -240,8 +240,8 @@ Read-only state review:
 - names the next mode and the evidence behind the recommendation
 - should be used when the runtime's work queue drains instead of looping blindly
 
-#### Cross-Activity Action: Documentation Backfill
-**Action Location**: `../../actions/backfill-helix-docs.md`
+#### Cross-Activity Mode: Documentation Backfill
+**Contract Location**: `../../modes/backfill.md`
 **Output Location**: `docs/helix/06-iterate/backfill-reports/BF-YYYY-MM-DD[-scope].md`
 
 Research-first documentation reconstruction:
@@ -397,10 +397,10 @@ The Iterate activity outputs directly influence the next Frame activity:
 
 ## Using AI Assistance
 
-Iterate work is decided through the **check** flow action and the
-canonical cross-activity action prompts:
-- `actions/reconcile-alignment.md`
-- `actions/backfill-helix-docs.md`
+Iterate work is decided through the **check** flow mode and the
+canonical cross-activity mode contracts:
+- `modes/align.md`
+- `modes/backfill.md`
 
 For metric tracking, use `artifacts/metric-definition/`.
 

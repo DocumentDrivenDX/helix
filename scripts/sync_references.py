@@ -13,13 +13,12 @@ package-local `references/` directory:
     workflows/voice.yml    -> references/voice.yml
     workflows/stop-triggers.yml -> references/stop-triggers.yml (stop_at floor)
     workflows/principles.md -> references/principles.md (default principles)
-    workflows/activities/  -> references/activities/   (templates/prompts/examples)
+    workflows/activities/  -> references/activities/   (templates/prompts/meta; worked example*.md stay in repo/microsite)
     workflows/concerns/    -> references/concerns/
     workflows/modes/       -> references/modes/       (mode contracts)
-    workflows/actions/     -> references/actions/     (action procedures)
     workflows/templates/   -> references/templates/   (report templates)
     workflows/deliverables/-> references/deliverables/ (theme, slide patterns, mappings)
-    workflows/references/  -> references/references/   (shared references the actions cite)
+    workflows/references/  -> references/references/   (shared references the modes cite)
     workflows/profiles/    -> references/profiles/     (graph profiles)
     workflows/publish/     -> references/publish/      (the guide's audiences)
 
@@ -61,13 +60,25 @@ TREES = [
     ("workflows/activities", "activities"),
     ("workflows/concerns", "concerns"),
     ("workflows/modes", "modes"),
-    ("workflows/actions", "actions"),
     ("workflows/templates", "templates"),
     ("workflows/deliverables", "deliverables"),
     ("workflows/references", "references"),
     ("workflows/profiles", "profiles"),
     ("workflows/publish", "publish"),
 ]
+
+# Worked examples and repo-only activity docs/gate/enforcer metadata stay under
+# workflows/activities/ for contributors, tests, and the microsite; omitting
+# them from the packaged skill floor keeps installed plugin/Genie bundles lean.
+ACTIVITIES_IGNORE = shutil.ignore_patterns(
+    "example*.md",
+    "README.md",
+    "input-gates.yml",
+    "exit-gates.yml",
+    "enforcer.md",
+    ".gitkeep",
+    "__pycache__",
+)
 
 
 def sync(out_dir: Path) -> int:
@@ -88,7 +99,8 @@ def sync(out_dir: Path) -> int:
         dst = out_dir / dst_name
         if dst.exists():
             shutil.rmtree(dst)
-        shutil.copytree(src, dst)
+        ignore = ACTIVITIES_IGNORE if dst_name == "activities" else shutil.ignore_patterns("__pycache__")
+        shutil.copytree(src, dst, ignore=ignore)
 
     rel = out_dir.relative_to(REPO_ROOT) if out_dir.is_relative_to(REPO_ROOT) else out_dir
     print(f"synced catalog floor -> {rel}: "

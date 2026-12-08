@@ -13,7 +13,7 @@ class PlanExecutionTests(unittest.TestCase):
         policy = read('workflows/references/work-item-first.md')
         self.assertIn('Installed binaries, metadata,', policy)
         self.assertIn('Do not search for or invoke a tracker binary', policy)
-        self.assertIn('intake alone does not authorize implementation', read('workflows/actions/input.md'))
+        self.assertIn('intake alone does not authorize implementation', read('workflows/modes/input.md'))
 
     def test_implementation_continues_and_recovers_with_evidence(self):
         policy = read('workflows/references/work-item-first.md')
@@ -40,7 +40,7 @@ class PlanExecutionTests(unittest.TestCase):
             self.assertIn('## Continuation Evidence', read(base + name))
 
     def test_portable_prompts_do_not_point_to_tracker_adapter(self):
-        for directory in ['actions', 'modes', 'references']:
+        for directory in ['modes', 'references']:
             for path in (ROOT / 'workflows' / directory).glob('*.md'):
                 self.assertNotIn('docs/install/ddx.md', path.read_text(), str(path))
 

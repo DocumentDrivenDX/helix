@@ -15,8 +15,7 @@ transitions, and checklist live in `deliverables/flows/<id>.yml`; read the
 index to choose, then read only the chosen flow), `deck-craft.md` (the
 reasoning), `visual-specs.md` (the `**Visual**` spec grammar),
 `deliverable-mappings.yml` (source sections to units), `theme.yml` (palette,
-typography, looks). Voice: `human-facing` in `voice.yml`. Procedure:
-`workflows/actions/present.md` (step detail; this file is the contract).
+typography, looks). Voice: `human-facing` in `voice.yml`.
 
 ## Intake
 
@@ -41,12 +40,24 @@ the Brief, whatever the mapping suggests: `scope`, `breadth` (`survey` or
    typically five to nine and more when the corpus is wide; rank by
    authority; every group is covered or omitted with a reason under `## Story`.
 3. **Storyboard.** Flow by occasion; takeaway, messages, evidence table; a
-   claim title per beat; the horizontal-logic test; the headline pass on the
-   titles. No body text before this passes.
+   claim title per beat (or plain section label when the flow sets
+   `heading_style: label`); the horizontal-logic test (each claim title answers
+   the previous and sets up the next, ending in the ask); the **headline pass**
+   via `scripts/check-deliverable.py` (`title.slop`, `horizontal_logic`) or by
+   hand (one sentence with subject, verb, concrete noun inside
+   `title_words_target`/`title_words_max`; no contrastive reversal, colon list,
+   imperative chain, listicle, stacked negation, forced triplet, flattery,
+   aphorism, universal claim, mannered phrase, inventory count, or hedge). No
+   body text before this passes.
 4. **Pattern selection.** One pattern per unit from the beat's allowed set,
    inside the limits and density in `slide-patterns.yml`.
 5. **Write the script** in the `deliverable` template and the `human-facing`
-   voice; then the shape pass over bullets, labels, captions, and verdicts.
+   voice (no HELIX vocabulary in bodies; every figure traced in `## Sources`);
+   then the **shape pass** via `scripts/check-deliverable.py` (`shape.slop`,
+   `restatement`) or by hand over bullets, labels, captions, and verdicts (no
+   category/all-caps labels, self-justifying sections, invented statuses,
+   marketing adjectives, closers, second explanatory sentences, or shapes that
+   restate the visual). Sync the titles-only list under `## Story`.
 6. **Theme.** The project's `design-system` artifact when it declares palette
    or typography, else `theme.yml`, with the Brief's look. With
    `publish.theme` in `.helix.yml` (a ux-builder theme), `documentor deck
@@ -56,6 +67,11 @@ the Brief, whatever the mapping suggests: `scope`, `breadth` (`survey` or
 9. **Hand-off.** Save, link, and report the result and any material unresolved
    decisions. Do not seed a document lifecycle label. External distribution
    and explicit domain sign-off remain subject to the user's authorization.
+   Before a deliverable is issued, pin its sources so every source link carries
+   a `rev`: `uv run --script scripts/pin-sources.py pin <deliverable>`, then
+   `check` it and run `scripts/validate-instance.py` with `--tier publish`, or
+   do all three by hand per `workflows/references/without-scripts.md` and say
+   so. A later source change means a new revision of the deliverable.
 
 ## Render toolchain
 

@@ -128,8 +128,8 @@ result, not a hard stop, and must not be re-classified as one.
 
 | Surface | What it carries |
 |---------|-----------------|
-| `workflows/actions/input.md` | Canonical per-level rules (already present) + precedence note. |
-| `workflows/actions/frame.md`, `evolve.md` | Concern inference at high autonomy. |
+| `workflows/references/routing.md` §Autonomy and Stop Triggers | Canonical per-level rules. |
+| `workflows/modes/frame.md`, `evolve.md` | Concern inference at high autonomy. |
 | `skills/helix/SKILL.md` §Autonomy | Level semantics, precedence, hard-stop, never-collapse-loop — runtime-neutral, no runtime-specific assertions. |
 | Governing artifact frontmatter / project policy | The `autonomy:` value the precedence chain reads. |
 
@@ -169,5 +169,5 @@ workflow-coverage harness ([[FEAT-014]]):
 
 - [[FEAT-011]] — slider autonomy feature
 - [[ADR-003]] — autonomy-spectrum decision
-- [Input action](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/actions/input.md)
+- [Input mode](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/modes/input.md)
 - [Concern resolution reference](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/references/concern-resolution.md)

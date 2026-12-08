@@ -70,7 +70,7 @@ that message rather than treating it as rendered evidence.
 | Change target | Canonical source | Derived outputs or checks |
 |---|---|---|
 | Public routing | `skills/helix/SKILL.md` | `tests/validate-skills.sh` |
-| Mode behavior | `workflows/modes/`, `workflows/actions/` | `tests/validate-actions.sh` |
+| Mode behavior | `workflows/modes/` | `tests/validate-skills.sh` |
 | Artifact type | `workflows/activities/*/artifacts/<type>/` | Graph, reference pages, packaged references |
 | HELIX's own documents | `docs/helix/` | Published artifact pages |
 | Concerns | `workflows/concerns/` | Reference pages and concern-specific tests |

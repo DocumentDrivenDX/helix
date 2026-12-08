@@ -10,7 +10,7 @@ Each meta.yml has:
 We walk workflows/activities/<NN-name>/artifacts/<type>/meta.yml, emit one node
 per type and one edge per informs entry. The result is the canonical mainline
 graph the helix routing skill consults at authoring time
-(see skills/helix/SKILL.md §"Consult The Graph Before Authoring").
+(see skills/helix/SKILL.md §Catalog Resolution and workflows/modes/_authoring.md).
 
 Single source of truth: edit meta.yml, regenerate graph.yml. Drift between the
 two is a validate-skills.sh failure.
@@ -145,8 +145,8 @@ def main() -> int:
         "#   uv run --locked python scripts/generate_graph.py\n"
         "#\n"
         "# Consumed by:\n"
-        "#   - skills/helix/SKILL.md §\"Consult The Graph Before Authoring\" — the runtime\n"
-        "#     reads this graph at authoring time to surface prerequisites.\n"
+        "#   - skills/helix/SKILL.md §Catalog Resolution & workflows/modes/_authoring.md\n"
+        "#     — the runtime binds this graph at authoring time to surface prerequisites.\n"
         "#   - tests/validate-skills.sh — asserts file is present + edges round-trip\n"
         "#     against meta.yml.\n"
     )

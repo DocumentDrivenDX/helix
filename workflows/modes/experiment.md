@@ -3,7 +3,9 @@
 Use for metric-driven optimization loops.
 
 1. Define the goal, metric, baseline, intervention, and decision that the
-   measurement will change. State the stopping condition before running.
+   measurement will change. State the stopping condition before running. Reuse
+   the metric definition in `docs/helix/06-iterate/metrics/<name>.yaml`, or
+   create it there from `workflows/templates/metric-definition.yaml`.
 2. Bound the whole experiment, including retries and parallel runs: maximum
    runs, elapsed time, retained temporary storage and paid-service usage where
    applicable. Honor existing user and tool limits. With no baseline, choose a
@@ -15,7 +17,9 @@ Use for metric-driven optimization loops.
    limit is reached; preserve results and stop outstanding work using available
    controls or operator intervention. Report work still running rather than
    imply successful cancellation. Resuming does not reset the allowance.
-4. Keep changes or revert/adjust based on metric evidence.
+4. Keep a change only when the correctness check passes and the primary metric
+   improves. Discard it when the metric is equal or worse, except that a
+   simplification with equal performance is a keep.
 5. To validate a **methodology or skill change** (a workflow prompt, template,
    or this routing skill), use a **regression evaluation**: record a committed
    baseline, run a fixed brief from the bare prompt with the improved skill
@@ -34,4 +38,27 @@ stopping decision independently of the execution tool. Record limits and
 measured use in the existing experiment record, not a second budget document. Token
 spending still follows `workflows/references/work-item-first.md`.
 
-Procedure: `workflows/actions/experiment.md` (deeper step detail; this file is the contract).
+## Session Loop
+
+Run the correctness check before every benchmark and discard the edit if it
+fails. Edit and commit only the files in scope. Do not change test expectations
+or add features. Discard by reverting those tracked files by name; never `git checkout -- .`. Next to the metric, record
+the run count, the spread, and the limiter taken from a profile or counters
+during the run. Say what else the number might be measuring and rule each one
+out. A guess from reading the code is not a limiter.
+
+Vet every reported number against three sanity checks:
+- **Physical / Amdahl limits**: removing a 10% slice cannot speed up the whole
+  run by more than ~11%—a result past the limit measured a cache, no-op, or bug.
+- **Production parity**: run every compared side with production-like tuning,
+  builds, and data; comparing defaults against a tuned side measures config, not
+  implementation.
+- **Work actually happened**: confirm outputs, rows, or bytes were produced
+  inside the timed region (not skipped by lazy evaluation, JIT elimination, or
+  fast error rejections).
+
+**Confidence floor**: with three or more results besides the baseline, divide
+the best improvement over baseline by the median absolute deviation of all
+measured values. Below 1.0 the change is within noise: do not claim an
+improvement. From 1.0 to 2.0 it is marginal; at 2.0 or above it is likely real.
+With fewer than three results, report `insufficient_data`.

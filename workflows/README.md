@@ -44,9 +44,9 @@ contract:
   hierarchy, and runtime boundary
 - `activities/*/artifacts/` for the canonical artifact-type catalog, prompts,
   templates, metadata, and examples
-- [reconcile-alignment.md](actions/reconcile-alignment.md) for top-down
+- [align.md](modes/align.md) for top-down
   reconciliation across the artifact stack
-- [backfill-helix-docs.md](actions/backfill-helix-docs.md) for conservative
+- [backfill.md](modes/backfill.md) for conservative
   reconstruction of missing documentation
 - [alignment-review.md](templates/alignment-review.md) and
   [backfill-report.md](templates/backfill-report.md) for durable review outputs
@@ -193,8 +193,8 @@ without the shared workflow resources they depend on.
 Portable HELIX skills do not need to mirror any CLI command surface. The
 unified `/helix <mode>` skill is the operator-facing entry point; runtimes
 own execution. The skill body is a router; each mode's contract lives in
-`workflows/modes/<mode>.md` (packaged as `references/modes/`), with deeper
-procedures under `workflows/actions/` and report shapes in
+`workflows/modes/<mode>.md` (packaged as `references/modes/`), with shared
+authoring rules in `workflows/modes/_authoring.md` and report shapes in
 `workflows/modes/_report.md`.
 
 ## Cross-Cutting Context

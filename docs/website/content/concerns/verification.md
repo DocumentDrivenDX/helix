@@ -67,7 +67,7 @@ duplicate the other two:
 
 - Never assert a result you did not observe. A "complete", a "200 OK", a
   "tests pass", or a coverage figure must come from an actual run you watched
-  finish, not from expectation. This extends the measure action's
+  finish, not from expectation. This extends the measure reference's
   verify-don't-trust rule (it re-runs gates itself rather than accepting a
   self-reported "complete") from the metric layer to the completion claim.
 - An autonomous pass can report success and still have died mid-run. Treat a

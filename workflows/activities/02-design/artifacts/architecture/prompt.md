@@ -11,7 +11,7 @@ containers, externally visible integrations, deployment topology, critical data
 flows, quality attributes, and structural tradeoffs.
 
 For what belongs at this level versus Solution Design and Technical Design, see
-the zoom-stack matrix in `workflows/activities/02-design/README.md`.
+the zoom-stack matrix in `workflows/modes/design.md`.
 
 ## Reference Anchors
 
@@ -33,7 +33,7 @@ Use these local resource summaries as grounding:
 
 ## Boundary Test
 
-See the zoom-stack matrix in `workflows/activities/02-design/README.md` for
+See the zoom-stack matrix in `workflows/modes/design.md` for
 which decisions belong at the system, feature, and story levels.
 
 ## Completion Criteria

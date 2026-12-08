@@ -110,10 +110,10 @@ HELIX recognizes three ratchet types. A project may adopt any combination.
 ### Acceptance Criteria Ratchet
 
 **What it measures**: the ratio of acceptance criteria classified as SATISFIED
-to total active criteria, as determined by the reconcile-alignment action's
-Step 3 (Acceptance Criteria Validation).
+to total active criteria, as determined by the `align` mode's acceptance
+evidence check.
 
-**How it connects to HELIX**: reconcile-alignment already classifies each
+**How it connects to HELIX**: `align` classifies each
 criterion as SATISFIED, TESTED_NOT_PASSING, UNTESTED, or UNIMPLEMENTED. The
 ratchet makes that classification persistent — a committed floor prevents the
 satisfaction count from silently decreasing between alignment reviews.
@@ -134,14 +134,14 @@ protocol.
 plans state the intended verification strategy; do not duplicate the fixture
 status in those plans. Update a plan only when its intended requirements change.
 
-**Phantom-claim sub-ratchet (claims-vs-reality, floor = 0)**: reconcile-alignment Step 3 classifies a
+**Phantom-claim sub-ratchet (claims-vs-reality, floor = 0)**: the `align` mode and the measure reference classify a
 criterion as `ASSERTED_UNBACKED` when an artifact claims a test, coverage figure, or emitted metric
 that does not actually exist. This is a traceability-*honesty* defect that template-conformance checks
 do not catch — an artifact can be perfectly well-formed and still assert tests that were never written.
 The phantom-claim count is a ratchet with a permanent floor of **zero**: any `ASSERTED_UNBACKED`
 criterion is a blocking regression, resolved only by making the claim true or deleting it (never by
 relaxing the check). Adopting projects enforce it in the same gate as the acceptance-criteria ratchet
-(Build Step 7, Check Step 2, reconcile-alignment Step 3/7). Rationale: external adversarial review
+(Build Step 7, Check Step 2, `align`). Rationale: external adversarial review
 repeatedly surfaced "the docs claim tests that don't exist"; folding that class back in as a zero-floor
 ratchet makes HELIX catch it internally instead of relying on an outside reviewer.
 
@@ -157,7 +157,7 @@ of incompleteness markers on AC-exercised production paths is a ratchet with a p
 recording an explicit phased-placeholder exception that no satisfied criterion depends on (per the
 `scope-discipline` concern) — never by relaxing the check. Adopting projects enforce it in the same
 gate as the acceptance-criteria and phantom-claim ratchets (Build Step 7 / the 04-build `GATE.yaml`
-stub check, Check Step 2, reconcile-alignment Step 3/7). Rationale: harvested operator sessions showed
+stub check, Check Step 2, `align`). Rationale: harvested operator sessions showed
 agents repeatedly shipping stubbed or "facade" paths under a done claim, which the operator then had to
 catch by hand; a zero-floor ratchet makes HELIX catch it internally.
 
@@ -228,14 +228,14 @@ Ordinary document authoring does not require measuring implementation floors.
   ratchet that is trending downward toward the floor is a signal worth
   surfacing even if it has not yet failed.
 
-### Reconcile-Alignment Action
+### Align Mode
 
-- **Step 3 (Acceptance Criteria Validation)**: the acceptance criteria
+- **Acceptance evidence**: the acceptance criteria
   classification that this activity already performs is the measurement input for
   the acceptance criteria ratchet. When a ratchet floor fixture exists,
   compare the current satisfaction count against the floor and flag any
   regression.
-- **Step 7 (Execution Issues)**: if a ratchet regression is detected, report
+- **Reporting**: if a ratchet regression is detected, report
   the specific criteria or metrics that dropped below the floor. Create a
   regression issue only when the user requests it or the runtime requires it.
 

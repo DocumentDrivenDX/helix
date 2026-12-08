@@ -15,7 +15,7 @@ next and why.
 
 For how this artifact relates to metric definitions, the metrics dashboard,
 and security-metrics, see the "Metric Four-Way Slice" section of
-`workflows/activities/06-iterate/README.md`.
+`workflows/modes/iterate.md`.
 
 ## Reference Anchors
 

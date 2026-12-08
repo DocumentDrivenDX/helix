@@ -136,10 +136,9 @@ Each artifact directory can include a `meta.yml` file that defines:
 
 This metadata enables automated validation and ensures tests align with specifications.
 
-### Actions (Prompt-Only Operations)
+### Activity Work
 
 #### 1. Write Unit Tests
-**Action Location**: `actions/write-unit-tests/`
 
 Create granular tests for individual components:
 - Pure function tests
@@ -149,7 +148,6 @@ Create granular tests for individual components:
 - Error condition handling
 
 #### 2. Write Integration Tests
-**Action Location**: `actions/write-integration-tests/`
 
 Test component interactions:
 - Service integration tests
@@ -159,7 +157,6 @@ Test component interactions:
 - Real service dependencies (per SDD Article IX)
 
 #### 3. Write End-to-End Tests
-**Action Location**: `actions/write-e2e-tests/`
 
 Complete user flow validation:
 - Critical path scenarios
@@ -169,7 +166,6 @@ Complete user flow validation:
 - Data persistence verification
 
 #### 4. Write Performance Tests
-**Action Location**: `actions/write-performance-tests/`
 
 Validate non-functional requirements:
 - Load testing (concurrent users)
@@ -179,7 +175,6 @@ Validate non-functional requirements:
 - Scalability verification
 
 #### 5. Write Security Tests
-**Action Location**: `actions/write-security-tests/`
 
 Security validation testing:
 - Authentication flow tests
@@ -337,8 +332,7 @@ needs a duplicate suite merely to match a generic pyramid.
 
 ## Using AI Assistance
 
-Test prompts live under `workflows/activities/03-test/artifacts/`, with
-activity-local helper prompts under `workflows/activities/03-test/actions/`.
+Test prompts live under `workflows/activities/03-test/artifacts/`.
 Open the relevant prompt, use the adjacent template, and keep outputs in
 `docs/helix/03-test/` plus executable files under `tests/`.
 
