@@ -26,6 +26,9 @@ output:
     - path: docs/helix/02-design/architecture-model.toml
       format: workflows/references/architecture-model.md
       description: The model the architecture views are generated from; each element and relation cites the code that shows it
+    - path: docs/helix/02-design/diagrams/*.visual.json
+      format: workflows/references/visuals.md
+      description: Validated umf.visual 1.5.0 flow/architecture documents emitted from architecture-model.toml and rendered to deterministic SVG (renderArchitectureSvg) and interactive HTML (renderArchitectureHtml)
 
 validation:
   required_sections:
@@ -179,6 +182,7 @@ last_updated: 2026-05-01
 
 # The visuals this type usually draws, each only when it earns its place (references/visuals.md).
 visuals:
+  - {kind: flow, form: architecture, question: "How do the system's tiers, boundaries, invariants, and flows fit together?", source: "architecture-model.toml (flow/architecture view)"}
   - {kind: flow, form: network, question: "What does the system touch, and what touches it?", source: "architecture-model.toml (context view)"}
   - {kind: flow, form: network, question: "What runs inside the system?", source: "architecture-model.toml (containers view)"}
   - {kind: flow, form: zoned, question: "Where does each part run, and what travels between them?", source: "architecture-model.toml (deployment view)"}

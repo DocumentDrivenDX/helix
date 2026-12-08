@@ -103,11 +103,14 @@ at every page before calling the render clean, the same discipline as
 A deliverable leans on pictures: each flow, state change, comparison, and set of numbers it explains is a `umf.visual` diagram when one fits (`workflows/references/visuals.md`), and prose alone needs a reason. Each diagram carries a caption with its question and takeaway and alt text. A deck or brief that is also published on a site follows the microsite rules in `workflows/concerns/product-microsite-ia/concern.md` (Graphical Explanation).
 
 Architecture visuals in a deliverable are generated, not drawn, when the project has an
-architecture model: a Visual spec that shows the system names the model's view, and documentor
-renders it (`documentor views` for a static figure; `documentor tour` for a stepped
-walkthrough in a live talk). The deck carries the rendered image and cites the model as its
-source. Without a model or without documentor, follow `workflows/references/diagram-design.md`
-and say in `## Render` which was missing (`diagram-design.md`, "Generated first").
+architecture model: a Visual spec that shows the system names the model's view, and it is
+rendered from `architecture-model.toml` (`renderArchitectureSvg` / `renderArchitectureHtml`
+from `@documentdrivendx/umf-visual/presentation` for `umf.visual` 1.5.0 `flow/architecture`
+static SVGs or interactive HTML explorers/widgets; `documentor views` for Markdown/SVG figures;
+`documentor tour` for a stepped walkthrough in a live talk). The deck carries the rendered image
+and cites the model as its source. Without a model or without a renderer, follow
+`workflows/references/diagram-design.md` and say in `## Render` which was missing
+(`diagram-design.md`, "Generated first").
 
 ## Gate
 

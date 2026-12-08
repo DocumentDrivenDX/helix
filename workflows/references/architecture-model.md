@@ -1,6 +1,6 @@
 # The architecture model
 
-A project's architecture views are generated from one model file, `docs/helix/02-design/architecture-model.toml`, in which every element and relation cites the code that shows it. The views in `architecture.md` and the guide's generated pages are renderings of the model; nothing is drawn by hand. `documentor views` renders them, and `documentor check` fails when a view is stale, when a cited file no longer contains its string, or when the configuration declares an external system the model does not claim. The `design` mode keeps the model beside the architecture document. The diagram standard the views follow is `workflows/references/diagram-design.md`.
+A project's architecture views are generated from one model file, `docs/helix/02-design/architecture-model.toml`, in which every element and relation cites the code that shows it. The views in `architecture.md`, standalone diagrams, and the guide's generated pages are renderings of the model; nothing is drawn by hand. `documentor views` renders Markdown/SVG views, `@documentdrivendx/umf-visual/presentation` renders `umf.visual` 1.5.0 `flow/architecture` JSON emitted from the model into deterministic zero-browser SVG (`renderArchitectureSvg`) and self-contained interactive HTML (`renderArchitectureHtml`), and `documentor check` fails when a view is stale, when a cited file no longer contains its string, or when the configuration declares an external system the model does not claim. The `design` mode keeps the model beside the architecture document. The diagram standard the views follow is `workflows/references/diagram-design.md`.
 
 ## The file
 
@@ -61,7 +61,7 @@ Rules:
 - **Evidence is a file and a string the file must contain.** Cite the narrowest string that names the thing (a class, a setting name, a dependency line), so a rename fails the check and a reflow does not. An element or relation with no evidence fails.
 - **Owner decides the color.** An element is the project's own (`owner` = the `[system]` id: the accent outline), a `person`, or `platform` (everything the project uses but does not build). Systems and containers default to the project's own; stores and externals default to `platform`. A data project whose tables are its product sets `owner` on its own stores.
 - **Status is drawn.** `built` is solid; a `placeholder` (a stand-in such as static entitlements) and a `decided` element take the project's lifecycle colors; `unknown` is dashed.
-- **A view holds at most 15 elements.** Split a denser view, as one pilot split its container view into the process and the services it calls. A relation is drawn in every view that holds both ends.
+- **A view holds at most 15 elements** for ordinary flowcharts and plates (up to **40 nodes** in `umf.visual` 1.5.0 `flow/architecture`, using `node.parts[]` for internal sub-components and `presentation = "implicit"` for cross-cutting foundation bindings). Split a denser view, as one pilot split its container view into the process and the services it calls. A relation is drawn in every view that holds both ends.
 - **Only the text between markers is generated.** A view sits between `<!-- architecture-view: <id> -->` and `<!-- /architecture-view -->` in its document. The project's generator writes it; the project's check fails when it is stale.
 - **Declared systems are claimed.** When `[system] facts` names a script, its `declared_facts(root)` returns short keys for what the configuration declares (an MCP server, an app resource, a private package: whatever the project's configuration can name). Each key must appear in an element's `facts`, and each claim must still be declared, so a system added to the configuration without a place in the views fails the check. The script is the project's own; HELIX defines only the contract.
 - **No host, credential, or identifier belongs in the model.** Names of workspace objects are fine; connection strings and tokens are not.
@@ -75,10 +75,10 @@ A flowchart answers "where does this piece sit?" only as well as its layout allo
 | `flowchart` (default) | what connects to what, at one level | elements, relations, `step` | Mermaid flowchart |
 | `stack` | where each piece sits, read top to bottom; no arrows | each element's `layer` | Markdown table |
 | `cast` | what each piece does, one line each | each element's `job` | Markdown table |
-| `deployment` | where everything runs and what travels between | each element's `tier` (1 at the top) and `zone`; each relation's `label` and `why` | SVG beside the document, `architecture-views/<id>.svg` |
-| `journey` | how the pieces work together, one request at a time | a `[[journey]]` and its steps | Mermaid sequence |
+| `deployment` | where everything runs and what travels between | each element's `tier` (1 at the top) and `zone`; each relation's `label` and `why` | SVG beside the document, `architecture-views/<id>.svg`, or `umf.visual` 1.5.0 `flow/architecture` via `renderArchitectureSvg` |
+| `journey` | how the pieces work together, one request at a time | a `[[journey]]` and its steps | Mermaid sequence, or named `flows[]` in `renderArchitectureHtml` |
 | `dag` | how data moves from source to consumer, stage by stage | relations marked `data = true` | Mermaid flowchart, left to right, unlabeled |
-| `field-guide` | a developer's first map: one request across responsibility lanes, with the notes beside it | the view's groups (one per lane, left to right), each element's `owner` (the lane the system owns is shaded), each relation's `step`, `throughout`, `why`, and `note` | a whole page, self-contained HTML at the view's `document` |
+| `field-guide` | a developer's first map: interactive explorer or responsibility-lane plate with walkthrough and evidence | zones, elements (`provider`, `parts`, disclosure fields), relations (`kind`, `bidirectional`, `presentation`, `status`, `emphasis`), `[[pillar]]` invariants, and `[[journey]]` flows | self-contained HTML at the view's `document` (`renderArchitectureHtml` `standalone`/`inline` for `flow/architecture`, or `documentor views` lane plate) |
 
 ```toml
 [[element]]
@@ -123,6 +123,40 @@ elements = []
 A journey's step must walk a relation the model holds, in either direction, or stay on one element (an internal step). So a journey inherits its relations' evidence: remove a relation and every journey that walks it fails the check, and a journey cannot claim a call the code does not make. A step against a relation's direction is drawn as a reply.
 
 The deployment layout is arithmetic, not a layout engine: a tier's zones share the width by how many boxes they hold, and the lines are routed rather than placed. A line between adjacent tiers takes its own lane in the gap between them, lanes ordered so their runs cross as few lines as swaps allow, and each box's exits ordered by where each line goes. A line that skips a tier takes a lane in the gap it leaves by and one in the gap it enters by, joined down the left corridor. Two neighbors on one tier too close for a label loop through the gap below them (above, on the bottom tier). Labels sit where the fewest lines pass behind them, and zone headers slide clear of the lines entering their zone.
+
+## `umf.visual` 1.5.0 `flow/architecture` bridge
+
+`architecture-model.toml` stays the evidence-checked source of truth while emitting validated `umf.visual` 1.5.0 `flow/architecture` JSON documents (`workflows/references/visuals.md`, CONTRACT-083/089). Each emitted visual binds back to the model via:
+
+```json
+"source": { "path": "docs/helix/02-design/architecture-model.toml", "view": "deployment" }
+```
+
+Project model records onto `flow/architecture` fields as follows:
+
+| Model field (`architecture-model.toml`) | `umf.visual` 1.5.0 (`flow/architecture`) | Purpose |
+|---|---|---|
+| `[[pillar]]` (`id`, `label`, `value`, `detail`, `scope`) | root `invariants[]` | System invariants rendered as header pills in interactive HTML (kept off static SVG) |
+| `[[zone]]` (`id`, `name`, `tier`, `role`, `caption`, optional `order`) | `groups[]` (`tier: 1..N`, `role: "zone" \| "boundary" \| "foundation"`, `detail`, `layout: {kind: "flow", order}`) | Horizontal tier bands; `foundation` spans full width as a cross-cutting bar |
+| `[[element]]` (`provider`, `parts` / `subcomponents` / `columns`) | `nodes[]` (`provider`, `role`, `status`, `parts[]` with `id`, `label`, `detail`, `items`, `status`, `emphasis`) | Open symbolic provider palette (`postgres`, `s3`, `kafka`, `rust`, `aws`, `gcp`, `azure`, `databricks`, `umf`, `custom`, `external`, `user`, falling back to `node.role`); sub-components stay inside edge-bearing boxes without multiplying wires |
+| `[[element]]` disclosure (`description`, `badge`, `authority`, `failure`, `crates`/`specs`, `evidence`, `drilldown`) | `summary`, `statusLabel`, `attributes[]`, `artifacts[]`, `evidence[]`, `drilldown` | Progressive disclosure surfaced in the HTML inspector and drilldown tabs, never cluttering the static SVG |
+| `[[relation]]` (`kind`, `bidirectional`, `presentation`, `status`, `emphasis`, `why`) | `edges[]` (`kind: "action" \| "data" \| "control" \| "return" \| "forbidden"`, `bidirectional`, `presentation: "wire" \| "implicit"`, `status`, `emphasis`) | Typed connectors; `forbidden` draws red dashed non-links; non-`built` statuses draw dashed; `implicit` binds cross-cutting foundations without resting hairball wires |
+| `[[journey]]` (`id`, `title`, `short_summary`, `goal`, `takeaway`, `steps`) | root `flows[]` (`id`, `title`, `summary`, `goal`, `invariant`, `steps[]` with `focus[]`) | Named interactive multi-step walkthroughs inheriting relation evidence |
+
+Render the emitted JSON deterministically with zero browser dependency via `@documentdrivendx/umf-visual/presentation` (or `scripts/render-architecture.ts` in `DocumentDrivenDX/umf-visual`):
+
+```bash
+# Static standalone SVG (default 1500px; straight verticals, orthogonal lanes, line hops, zero-overlap pills)
+bun scripts/render-architecture.ts docs/helix/02-design/diagrams/architecture.visual.json docs/helix/02-design/diagrams/architecture.svg
+
+# Self-contained zero-dependency interactive HTML: standalone explorer (invariant pills, side inspector, flow stepper)
+bun scripts/render-architecture.ts --html --mode standalone docs/helix/02-design/diagrams/architecture-interactive.html docs/helix/02-design/diagrams/architecture.visual.json
+
+# Compact multi-view embeddable HTML widget (view tabs, planned-links toggle, bottom detail strip, cross-view drilldown)
+bun scripts/render-architecture.ts --html --mode inline --compact docs/helix/02-design/diagrams/architecture-widget.html docs/helix/02-design/diagrams/overview.visual.json docs/helix/02-design/diagrams/detail.visual.json
+```
+
+`renderArchitectureSvg` accepts `{width?, compact?, showTitle?, staticColors?, transparentBackground?, edgeLabels?, showLegend?}` (`staticColors: false` emits CSS custom properties for light/dark theming; `edgeLabels: "on-focus"` hides resting pills until focus). `renderArchitectureHtml` accepts `{mode?: "standalone" | "inline", width?, compact?, edgeLabels?, showTitle?, title?}` and needs no Chromium, external fonts, or runtime CDN. Regenerate JSON, SVG, and HTML together from `architecture-model.toml` and verify zero drift in CI.
 
 ## Presentations
 

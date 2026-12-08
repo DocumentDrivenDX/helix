@@ -2,20 +2,19 @@
 name: helix
 description: |
   HELIX skill, the single public entrypoint for HELIX document and workflow
-  work. Engage on prompts to frame, align, validate, evolve, refresh, design,
+  work. Engage to frame, align, validate, evolve, refresh, design,
   backfill, review, polish, converge, audit, grill, or bootstrap (genesis)
   governed artifacts and work. Engage on any named HELIX artifact: PRD, ADR,
-  FEAT, feature spec, technical design, implementation plan, test plan,
-  runbook, release notes, user stories, roadmap, iteration plan, status
-  report, requirements. Engage on "what's next", "plan the change",
+  FEAT, feature spec, architecture, technical design, implementation plan,
+  test plan, runbook, release notes, user stories, roadmap, iteration plan,
+  status report, requirements. Engage on "what's next", "plan the change",
   cross-flow queries, and human-iteration planning (roadmap, workstreams,
   sprint plan, status report). Engage on desired state vs implementation,
   specs behind code, and pruning work items against specs. Engage on "grill
   me" or stress-testing a plan one question at a time. Engage on decks,
-  briefs, and client-ready documents built from governed artifacts
-  (present), and on a repository's docs, guide, or site (guide).
-  Product, web, infra, and data are
-  domain lanes that shape context and stop rules, not sibling skills.
+  briefs, and client-ready documents from governed artifacts (present), and on
+  a repository's docs, guide, or site (guide). Product, web, infra, and data
+  are domain lanes that shape context and stop rules, not sibling skills.
 argument-hint: "[mode] [intent or scope]"
 ---
 
@@ -112,7 +111,7 @@ Prefer the first matching route:
 | Bring every artifact instance up to date with the current templates and prompts | refresh |
 | Repair established intent, including a failure that was never documented | runtime-handoff |
 | Thread a new, changed, removed, or incident-driven requirement through existing artifacts | evolve |
-| Create a technical design before implementation | design |
+| Create or update architecture, architecture models/diagrams, or technical designs before implementation | design |
 | Reconstruct missing or incomplete docs from evidence | backfill |
 | Fresh-eyes review of recent work, PRs, plans, or implementation | review |
 | Refine work items for execution readiness | polish |

@@ -30,7 +30,7 @@ Checks run, in order:
                      YYYY-MM-DD accessed date (figure_attributes.py)
   visuals            each fenced `visual` block (and each Mermaid block naming `%% id:`): an id that
                      is present, well formed, and unique; a body naming a `source`, or a `kind`,
-                     `form`, and `question`; a form of its kind (umf.visual 1.0). A kind and form
+                     `form`, and `question`; a form of its kind (umf.visual 1.5.0). A kind and form
                      the type's meta.yml `visuals:` does not list is a warning
                      (workflows/references/visuals.md)
   prose              for a type people read (meta.yml prose.audience: human), the voice
@@ -118,10 +118,10 @@ PLACEHOLDER_RE = re.compile(r"\[TODO\]|\bTBD\b|<placeholder>|\[Fill in\]|\[NEEDS
 BRACKET_TOKEN_RE = re.compile(r"(?<!\[)\[(?:[A-Z][a-z]+)(?:[ /][A-Za-z]+)*\](?!\()")
 H2_RE = re.compile(r"^##\s+(?!#)(.+?)\s*$")
 
-# The visual vocabulary: umf.visual 1.0 (DocumentDrivenDX/umf-visual CONTRACT-083, `visualForms`).
+# The visual vocabulary: umf.visual 1.5.0 (DocumentDrivenDX/umf-visual CONTRACT-083, `visualForms`).
 # workflows/references/visuals.md says which kind answers which question.
 VISUAL_FORMS = {
-    "flow": ("network", "pipeline", "zoned", "lanes"),
+    "flow": ("network", "pipeline", "zoned", "lanes", "architecture"),
     "sequence": ("lifelines", "ladder"),
     "structure": ("stack", "tree", "nested", "entities"),
     "state": ("machine", "lifecycle"),

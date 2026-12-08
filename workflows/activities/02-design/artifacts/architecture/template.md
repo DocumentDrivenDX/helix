@@ -70,9 +70,19 @@ may omit the table and fields below after recording the reason above.
 |-----------|----------------|-----------|---------|-------------------|
 | [Name] | [Cloud/service/runtime] | [Count] | [Trigger or limit] | [Backup/failover path] |
 
+<!-- Prefer a visual block sourced from docs/helix/02-design/architecture-model.toml (umf.visual 1.5.0 flow/architecture, rendered via renderArchitectureSvg / renderArchitectureHtml) or a Mermaid block with `%% id:` when no model exists. -->
+
+```visual id=system-architecture
+source: architecture-model.toml#deployment
+kind: flow
+form: architecture
+question: How do the system's tiers, boundaries, invariants, and flows fit together?
+```
+
 ```mermaid
+%% id: deployment-topology
 graph TB
-    %% Add actual deployment topology
+    %% Fallback when no architecture-model.toml / umf.visual renderer is configured
 ```
 
 ## Data Flow
@@ -109,7 +119,12 @@ in Architecture and feature behavior in Solution Design.]
 
 ### Presentation view (optional)
 
-[When requested, apply `workflows/references/diagram-design.md`. Link editable
-vector source and rendered export; record audience, takeaway, semantic source,
-deliberate omissions, rebuild instructions, and full-size/preview review evidence.
-Keep implementation paths in adjacent prose and preserve architectural meaning.]
+[When requested, generate static SVG (`renderArchitectureSvg`) and interactive
+HTML (`renderArchitectureHtml`, `standalone` explorer or `inline` multi-view
+widget) from `umf.visual` 1.5.0 `flow/architecture` JSON emitted by
+`docs/helix/02-design/architecture-model.toml` (`workflows/references/architecture-model.md`,
+`workflows/references/visuals.md`), and apply `workflows/references/diagram-design.md`.
+Link the model, `.visual.json` source, SVG, and interactive HTML; record audience,
+takeaway, deliberate omissions, rebuild command, and full-size/preview review
+evidence. Keep implementation paths in adjacent prose and preserve architectural
+meaning.]

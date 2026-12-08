@@ -44,7 +44,9 @@ Use when the requested change needs design authority before implementation.
 
 For handwritten source, apply `modularity-and-encapsulation`: Architecture records Module Boundaries per its practices; Contracts own exact shared interfaces, and TD applies the map. Name actual modules, owned types, public APIs, allowed/forbidden imports, integration owners, construction policy, and a concrete project boundary command. Review semantic correctness; instance structure alone cannot establish readiness.
 
-When the project keeps an architecture model (`docs/helix/02-design/architecture-model.toml`, format in `workflows/references/architecture-model.md`), update it with the architecture: add or retire the elements and relations the change touches, each citing the code that shows it, and regenerate the views.
+## Architecture Models and Visuals
+
+When creating or updating system architecture or architecture diagrams, keep `docs/helix/02-design/architecture-model.toml` (`workflows/references/architecture-model.md`) as the evidence-checked source of truth: add or retire the elements and relations the change touches, each citing the code that shows it, and regenerate the views rather than hand-drawing diagrams. For tiered architecture visuals, emit validated `umf.visual` 1.5.0 `flow/architecture` JSON (`workflows/references/visuals.md`) bound via `source: { path: "docs/helix/02-design/architecture-model.toml", view: "<id>" }`, and render deterministic zero-browser static SVGs (`renderArchitectureSvg`) and self-contained interactive HTML (`renderArchitectureHtml`, `standalone` explorer or `inline` multi-view widget) via `@documentdrivendx/umf-visual/presentation`. Apply `workflows/references/diagram-design.md` when presentation-grade review is requested.
 
 ## Zoom-Stack: What Belongs at Each Level
 

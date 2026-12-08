@@ -70,20 +70,53 @@ For content systems, show content reads/writes and runtime actors without
 inventing services. Distinguish an illustrative contract trace from an observed
 runtime session. Name update triggers; avoid duplicating structural authority.
 
+## Architecture Model and Visuals (`umf.visual` 1.5.0)
+
+Maintain `docs/helix/02-design/architecture-model.toml` (`workflows/references/architecture-model.md`)
+as the evidence-checked single source of truth so architecture diagrams never drift from code.
+For tiered system architecture diagrams, emit validated `umf.visual` 1.5.0 `flow/architecture`
+JSON (`workflows/references/visuals.md`, up to 40 nodes before splitting) with
+`source: { path: "docs/helix/02-design/architecture-model.toml", view: "<id>" }`:
+
+- Model horizontal tiers with `groups[]` (`tier: 1..N`, `role: "zone" | "boundary" | "foundation"`
+  for full-width cross-cutting foundation bars, optional `layout: { kind: "flow", order: [...] }`).
+- Name real suppliers via open symbolic `node.provider` (`postgres`, `s3`, `kafka`, `rust`, `aws`,
+  `gcp`, `azure`, `databricks`, `umf`, `custom`, `external`, `user`; falls back to `node.role`
+  when omitted) and pack internal sub-modules inside edge-bearing boxes with `node.parts[]`
+  instead of multiplying nodes and wires.
+- Classify edges with `kind` (`action`, `data`, `control`, `return`, `forbidden`),
+  `bidirectional: true`, `presentation: "implicit"` for cross-cutting foundation bindings without
+  hairball wires, `emphasis: "focus" | "muted"`, and `status` (`built`, `placeholder`, `decided`,
+  `unknown` — non-`built` renders dashed on both nodes and edges).
+- Keep progressive-disclosure detail off the static SVG canvas (`summary`, `statusLabel`,
+  `attributes[]`, `artifacts[]`, `evidence[]`, `node.drilldown`, root `invariants[]`, and named
+  `flows[]`) so interactive viewers surface authority, failure behavior, and walkthroughs on demand.
+- Render deterministically with zero browser dependency via `@documentdrivendx/umf-visual/presentation`
+  (`renderArchitectureSvg` for static standalone SVG; `renderArchitectureHtml` in `standalone` mode
+  for a full explorer with invariant pills, side inspector, and flow stepper, or `inline` mode for
+  a compact multi-view widget with tabs, planned-links toggle, bottom detail strip, and cross-view
+  `drilldown`).
+
 ## Presentation visual quality
 
 For conference or flagship visuals, apply `workflows/references/diagram-design.md`.
 Start with the audience, one question, one takeaway, and semantic entities/edges.
-Keep a maintainable semantic view and create an editable vector presentation
-view when precise composition is needed. Use a named boundary, deliberate
-hierarchy, readable labels, and consistent color/connector roles. Retain source
-paths in adjacent prose. Render and inspect at full and preview sizes; correct
-collisions before delivery. Record export provenance, semantic parity, deliberate
-omissions, review evidence, and limits. Do not equate a successful export with
-readability or an unperformed audience trial. This is an optional delivery
-profile, not a new requirement for every reference diagram.
+Generate from `architecture-model.toml` via `umf.visual` 1.5.0 `flow/architecture`
+(`renderArchitectureSvg` / `renderArchitectureHtml`) first; keep a maintainable
+semantic view and create a hand-edited vector view only when custom composition
+is needed. Use a named boundary, deliberate hierarchy, readable labels, and
+consistent color/connector roles. Retain source paths in adjacent prose. Render
+and inspect at full and preview sizes; correct collisions before delivery. Record
+export provenance, semantic parity, deliberate omissions, review evidence, and
+limits. Do not equate a successful export with readability or an unperformed
+audience trial. This is an optional delivery profile, not a new requirement for
+every reference diagram.
 
-For a developer-facing HTML architecture field guide, use the HTML profile and
-worked scaffold linked in `diagram-design.md`. Pair the map with a numbered
-walkthrough, sources, and limits. Separate dense internals from the overview;
-review connector routing, mobile overflow, offline use, and print output.
+For a developer-facing HTML architecture field guide, prefer
+`renderArchitectureHtml` (`mode: "standalone"` for a full explorer or
+`mode: "inline"` for a compact multi-view widget) from `flow/architecture` JSON
+emitted by `architecture-model.toml`; use the hand-authored `architecture-plate.html`
+scaffold in `diagram-design.md` only when no model or renderer is available. Pair
+the map with named walkthroughs, sources, and limits; separate dense internals
+from the overview; review connector routing, mobile overflow, offline use, and
+print output.

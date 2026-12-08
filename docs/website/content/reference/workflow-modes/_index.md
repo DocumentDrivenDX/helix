@@ -18,7 +18,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Bring every artifact instance up to date with the current templates and prompts | [refresh](refresh) |
 | Repair established intent, including a failure that was never documented | [runtime-handoff](runtime-handoff) |
 | Thread a new, changed, removed, or incident-driven requirement through existing artifacts | [evolve](evolve) |
-| Create a technical design before implementation | [design](design) |
+| Create or update architecture, architecture models/diagrams, or technical designs before implementation | [design](design) |
 | Reconstruct missing or incomplete docs from evidence | [backfill](backfill) |
 | Fresh-eyes review of recent work, PRs, plans, or implementation | [review](review) |
 | Refine work items for execution readiness | [polish](polish) |

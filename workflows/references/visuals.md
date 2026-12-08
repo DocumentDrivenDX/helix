@@ -5,10 +5,13 @@ reference decides whether an artifact draws one and which. How it looks is
 [`diagram-design.md`](diagram-design.md); how an architecture model holds its facts is
 [`architecture-model.md`](architecture-model.md).
 
-The vocabulary is DocumentDrivenDX/umf-visual's `umf.visual` 1.0 (CONTRACT-083 in that repository):
-seven kinds, each with a few forms. A visual is one kind in one form. DocumentDrivenDX/ux-builder
-draws it (`@ux-builder/visuals`) in the project's theme; documentor produces it from the
-project's sources and places it on the project's site.
+The vocabulary is DocumentDrivenDX/umf-visual's `umf.visual` 1.5.0 (CONTRACT-083 for the
+vocabulary; CONTRACT-089 for presentation rendering): seven kinds, each with a few forms. A visual
+is one kind in one form. `@documentdrivendx/umf-visual/presentation` renders `flow/architecture`
+directly to deterministic standalone SVG (`renderArchitectureSvg`) and self-contained interactive
+HTML (`renderArchitectureHtml`) with no browser runtime; DocumentDrivenDX/ux-builder draws the
+vocabulary (`@ux-builder/visuals`) in the project's theme; documentor produces visuals from the
+project's sources and places them on the project's site.
 
 ## When a visual earns its place
 
@@ -32,6 +35,7 @@ piece do": the architecture model's `cast` view stays a table.
 | What are the parts, and what connects them? | `flow` | `network` |
 | What stages does this go through, in order? | `flow` | `pipeline` |
 | Where does each part run, and what travels between them? | `flow` | `zoned` |
+| What is the system's tiered architecture, authority boundaries, and interactive flows? | `flow` | `architecture` |
 | What is my first map of this system? | `flow` | `lanes` (a field guide plate) |
 | What happens, step by step, when someone does X? | `sequence` | `lifelines`; `ladder` on a narrow page |
 | Where does each piece sit? | `structure` | `stack` |
@@ -51,9 +55,35 @@ piece do": the architecture model's `cast` view stays a table.
 | How has it changed? | `metric` | `line` |
 | How far toward the target? | `metric` | `meter` |
 
-When a question needs two kinds, draw two visuals. A visual holds at most fifteen parts and
-aims for five to seven; past that, split it. This is HELIX's composition rule, not the
-vocabulary's: a producer splits a view rather than emit a larger visual.
+When a question needs two kinds, draw two visuals. An explanatory visual holds at most fifteen
+parts and aims for five to seven; past that, split it. This is HELIX's composition rule, not the
+vocabulary's: a producer splits a view rather than emit a larger visual. `flow/architecture`
+(1.5.0) raises the split advice to **40 nodes** and models complex systems cleanly without canvas
+clutter:
+
+- **Structure:** tiered horizontal bands via `groups[]` (`tier: 1..N`, `role: "zone" | "boundary" |
+  "foundation"` for full-width cross-cutting foundation bars, optional `layout: {kind: "flow",
+  order: [...]}`), open symbolic `node.provider` (`postgres`, `s3`, `kafka`, `rust`, `aws`, `gcp`,
+  `azure`, `databricks`, `umf`, `custom`, `external`, `user`, falling back to `node.role` when
+  omitted), and composite sub-components inside edge-bearing boxes via `node.parts[]` (`id`,
+  `label`, `detail`, `items`, `status`, `emphasis`) so internals do not multiply wires.
+- **Edges:** `kind` (`action`, `data`, `control`, `return`, `forbidden`), `bidirectional: true`,
+  `presentation: "wire" | "implicit"` (to avoid hairball wires to cross-cutting foundations),
+  `status: "built" | "placeholder" | "decided" | "unknown"` (non-`built` renders dashed on nodes
+  and edges), and `emphasis: "focus" | "muted"`.
+- **Progressive disclosure (off the static SVG, surfaced in interactive HTML):** `summary`,
+  `statusLabel`, `attributes[]`, `artifacts[]`, `evidence[]`, `node.drilldown`, root
+  `invariants[]` (`id`, `label`, `value`, `detail`, `scope[]`), and root `flows[]` (named
+  multi-step walkthroughs with `id`, `title`, `summary`, `goal`, `invariant`, `steps[]` with
+  `focus[]`).
+
+`renderArchitectureSvg` emits a deterministic standalone SVG (default 1500 px, 920 px in
+`compact: true`, optional CSS-variable theming and `edgeLabels: "on-focus"`).
+`renderArchitectureHtml` wraps one or more `flow/architecture` views in zero-dependency light/dark
+HTML: `mode: "standalone"` (full explorer with invariant pills, side component inspector, and flow
+stepper) or `mode: "inline"` (compact multi-view widget with tabs, planned-links toggle, bottom
+detail strip, and cross-view `drilldown`). See [`architecture-model.md`](architecture-model.md)
+for the bridge from `docs/helix/02-design/architecture-model.toml`.
 
 ## Which visuals each artifact type draws
 

@@ -15,8 +15,8 @@ With documentor on the host (`tools/documentor/` in the HELIX repository):
 | The question | Generate | Command |
 |---|---|---|
 | What connects to what, for a document or a guide page | a flowchart, stack, cast, journey, or DAG view (Mermaid or a table, between markers) | `documentor views` |
-| Where everything runs | a deployment view (SVG) | `documentor views` |
-| A developer's first map, with lanes and numbered steps | a field guide (self-contained HTML) | `documentor views` (a `field-guide` view) |
+| Where everything runs, tiered with providers, internal parts, and typed edges | a `umf.visual` 1.5.0 `flow/architecture` static SVG (zero browser) or deployment SVG | `renderArchitectureSvg` (`bun scripts/render-architecture.ts <in.visual.json> <out.svg>`) or `documentor views` |
+| A developer's interactive architecture explorer or embeddable multi-view widget | self-contained zero-dependency HTML (`standalone` explorer with invariants, inspector, and flow stepper, or `inline` tabbed widget with drilldown) | `renderArchitectureHtml` (`bun scripts/render-architecture.ts --html --mode standalone\|inline <out.html> <in.visual.json...>`) or `documentor views` (`field-guide`) |
 | A talk or a walkthrough, one step at a time | the Eraser presentation (HTML player) | `documentor tour --view <id> --journey <id>`, then its `render.mjs` |
 
 `documentor check` fails when a view no longer matches the model or the model no longer matches
@@ -109,7 +109,16 @@ to the adopter's actual system.
 ## Architecture field guide (HTML profile)
 
 Use this profile for developer onboarding when a single projection slide would
-omit useful explanations. Start from the self-contained
+omit useful explanations. When the project maintains `architecture-model.toml`
+and emits `umf.visual` 1.5.0 `flow/architecture` JSON
+(`workflows/references/architecture-model.md`), generate the interactive field
+guide deterministically with `renderArchitectureHtml` from
+`@documentdrivendx/umf-visual/presentation` (`mode: "standalone"` for a full
+explorer with header invariant pills, side component inspector, and flow
+stepper; `mode: "inline"` for a compact multi-view widget with view tabs,
+planned-links toggle, bottom detail strip, and cross-view `drilldown`). It
+ships zero-dependency offline light/dark HTML with no browser rendering step.
+When no model or renderer is available, start from the self-contained
 [`architecture-plate.html`](architecture-plate.html) worked example. It is an
 editable HTML/SVG scaffold, not a layout engine. Replace its example facts,
 links, state, and date from the adopting project's governing artifacts.

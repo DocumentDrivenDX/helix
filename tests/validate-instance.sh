@@ -175,6 +175,23 @@ grep -q "visual\." "$tmpdir/visuals.out" && fail "well-formed visual blocks prod
 $(cat "$tmpdir/visuals.out")"
 # Literal samples inside an outer fence (longer backticks or tildes) are text, not visuals: a repeated
 # or invalid sample beside the real figures above passes.
+# umf.visual 1.5.0 flow/architecture is accepted cleanly on Architecture instances.
+arch_visual="$tmpdir/architecture-flow.md"
+cp "$repo_root/workflows/activities/02-design/artifacts/architecture/example.md" "$arch_visual"
+cat >>"$arch_visual" <<'MD'
+
+```visual id=endstate-architecture
+source: architecture-model.toml#deployment
+kind: flow
+form: architecture
+question: How do the system's tiers, boundaries, invariants, and flows fit together?
+```
+MD
+uvpy "$validator" "$arch_visual" --catalog "$repo_root/workflows" --type architecture >"$tmpdir/arch-flow.out" 2>&1 \
+  || fail "flow/architecture visual block on architecture should pass:
+$(cat "$tmpdir/arch-flow.out")"
+grep -q "visual\." "$tmpdir/arch-flow.out" && fail "flow/architecture visual block on architecture produced findings:
+$(cat "$tmpdir/arch-flow.out")"
 literal="$tmpdir/ADR-902-literal.md"
 cp "$visuals" "$literal"
 cat >>"$literal" <<'MD'
