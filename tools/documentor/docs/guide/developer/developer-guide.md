@@ -1,5 +1,5 @@
 <!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-08/agent-gemini/6dae5cf2614375a6 -->
-<!-- helix:source pyproject.toml sha256:74da4105c09e84d1 -->
+<!-- helix:source pyproject.toml sha256:7bafb056c4c9ab59 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source ../../.github/workflows/test.yml sha256:52985f1cc4fb6f10 -->
 <!-- helix:source ../../scripts/release-version.py sha256:fd5d55acfb899a1c -->
@@ -9,7 +9,7 @@
 <!-- helix:source ../../.github/workflows/release-version-guard.yml sha256:1037eabd32707393 -->
 <!-- helix:source ../../CONTRIBUTING.md sha256:d0027006597fad67 -->
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
-<!-- helix:source src/documentor/__init__.py sha256:489025765c359504 -->
+<!-- helix:source src/documentor/__init__.py sha256:60e132deb745c486 -->
 <!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->

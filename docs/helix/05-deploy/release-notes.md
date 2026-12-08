@@ -12,70 +12,66 @@ ddx:
     reviewed_at: "2026-10-04T03:52:23Z"
 ---
 
-# Release Notes — HELIX v0.26.0
+# Release Notes — HELIX v0.27.0
 
 ## Release Scope
 
-- Release identifier: `v0.26.0`
-- Release date: 2026-12-03
-- Previous release: `v0.25.1`
-- Scope: shared editing moves to the docsync plugin, Python is managed with uv and every script is optional, market-readiness gates leave the delivery workflows, and the Python concern recommends ty.
+- Release identifier: `v0.27.0`
+- Release date: 2026-12-08
+- Previous release: `v0.26.0`
+- Scope: Google Antigravity plugin support, one-statement authoring, surface-verified defect handoff and behavioral review findings, progressive-disclosure trim of `SKILL.md` and packaged references, retirement of the duplicate `actions/` layer, and decision-reference compaction of all 57 non-minimal concern definitions.
 - Release owner: HELIX maintainer, publishing through the release PR workflow.
 
 ## Audience and Channels
 
 | Audience | Impact | Channel |
 |----------|--------|---------|
-| Shared-edit users | Syncing a Markdown file with a doc or Word file is done by the optional docsync plugin, not draftsync | HELIX plugin and skill bundles |
-| HELIX adopters | Delivery and release gates no longer ask for market outcomes; every skill script has a by-hand route | HELIX plugin and skill bundles |
-| Python projects | The `python-uv` concern checks types with ty instead of pyright | HELIX plugin and skill bundles |
-| Reviewers | Review, converge, and verification end with one simplicity question | HELIX plugin and skill bundles |
+| Google Antigravity users | Native `.antigravity-plugin/plugin.json` manifest, SVG logo, and install guide | HELIX plugin package and marketplace |
+| All HELIX runtime users | `SKILL.md` router body is 49.1% smaller and the packaged `references/` bundle is 37.6% smaller | HELIX plugin and skill bundles |
+| Spec authors and reviewers | Behaviors are stated once in their owning spec; behavioral review findings require an observed run; defects close on the user's surface | HELIX plugin and skill bundles |
+| Microsite authors | Social unfurl cards default on and diagrams bias toward `umf.visual` | HELIX concerns and microsite workflows |
 
 ## Highlights
 
-- Shared edit mode hands syncing to the docsync plugin (DocumentDrivenDX/docsync). HELIX keeps its own rules on top: which side wins, a guard for generated tables, validation after landing, and the changed-file hash list. `tools/draftsync` is removed.
-- Python and its dependencies are managed with uv. Using HELIX never requires running code: `workflows/references/without-scripts.md` gives a by-hand route for each skill script.
-- Market-readiness gates are removed from the development and release workflows; market outcomes stay out of delivery criteria.
-- The `python-uv` concern, `code-shape-ceilings`, and `databricks-apps` now name ty (stable 1.0) as the type checker, with every rule at `error` severity in place of pyright `strict`.
-- Review, converge, and the verification completion pass apply one Closing Question, defined in `workflows/modes/review.md`.
-- Design reuses UMF schemas and documentor publishes the schema browser. The documentor "How this guide was made" page is removed.
+- **Trimmed router and packaged floor (#146):** `skills/helix/SKILL.md` is cut from 24.4 KiB to 12.4 KiB (-49.1%) with a 14,000-byte CI ratchet. The duplicate `workflows/actions/` and `workflows/activities/*/actions/` layers are collapsed into `workflows/modes/` and `workflows/references/`. Packaged skill bundles stop shipping `example*.md`, `README.md`, `input-gates.yml`, `exit-gates.yml`, and `enforcer.md` files (they remain in source checkouts).
+- **Compacted concern definitions (#147):** All 57 non-minimal `workflows/concerns/*/concern.md` files are compacted from 487.5 KiB to 212.2 KiB (-56.5% across all 59 concerns) while preserving metadata, boundaries, artifact impacts, and drift signals. Combined with #146, the packaged `references/` bundle drops from 520 files (~2,595 KiB) to 392 files (1,618 KiB, -37.6%).
+- **Google Antigravity plugin support (#143):** Adds `.antigravity-plugin/plugin.json`, a bundled HELIX SVG logo (`assets/logo.svg`), release-version checks, and install documentation.
+- **One statement per behavior (#142):** Behavior changes revise the owning specification in place and drop duplicate restatements across stories, technical designs, story test plans, and activity enforcers.
+- **Observed-run bar for defects and reviews (#144, #145, #146):** Defects route to `runtime-handoff` to reproduce, observe a failing regression test before the edit, and verify on the surface the user hit. Behavioral review findings stay only when an observed run demonstrates the mismatch. Review, converge, and experiment modes add premise checks, fresh subagents by default, benchmark limiters, and decision-backed principle citations.
+- **Microsite unfurl cards and `umf.visual` bias (#141):** Updates `hugo-hextra`, `product-microsite-ia`, `visuals.md`, `design-system`, `guide`, `present`, and `voice.yml`.
 
 ## Required Actions Summary
 
-- If you bind a file with draftsync, move the binding to docsync; the shared-edit mode explains how.
-- Python projects that selected `python-uv` should move their type check from `pyright` to `ty check`.
+- If local scripts or host prompts referenced paths under `workflows/actions/` or `workflows/activities/*/actions/`, point them at the corresponding mode file in `workflows/modes/` or shared reference in `workflows/references/`.
 
 ## Changes and Fixes
 
 | Area | What changed | Who is affected |
 |------|--------------|-----------------|
-| Shared edit | docsync replaces draftsync; `tools/draftsync` removed | Shared-edit users |
-| Python | uv manages Python; scripts declare inline dependencies and commit lock files; automatic pip installs removed | Contributors and script users |
-| Scripts | Every skill script has a by-hand route; validate reports what it did not run | HELIX users without a runtime |
-| Delivery workflows | Market-readiness gates removed | HELIX adopters |
-| Concerns | `python-uv` recommends ty; strict mode maps to `[tool.ty.rules] all = "error"` | Python projects |
-| Review | One Closing Question closes review, converge, and verification | Reviewers |
-| Design | UMF schemas reused in design; schema browser published | Design authors |
-| documentor | The "How this guide was made" page is removed; `status` and `site --shots` remain | documentor users |
+| Router and packaging | `SKILL.md` cut 49.1% (14,000 B CI ratchet); `workflows/actions/` and `workflows/activities/*/actions/` removed; examples, activity READMEs, gates, and enforcers excluded from packaged skill bundles | All HELIX runtime users and contributors |
+| Concerns | 57 `concern.md` definitions compacted to decision-reference density (-56.5% across all 59 concerns); `practices.md` files unchanged | All HELIX adopters |
+| Antigravity plugin | Added `.antigravity-plugin/plugin.json`, `assets/logo.svg`, and install docs | Google Antigravity users |
+| Authoring | One statement of each behavior in its owning spec; duplicate restatements removed | Spec and test-plan authors |
+| Runtime handoff | Defects route ahead of `evolve`, reproduce on the user's surface, require an observed failing check before edits, and verify on that same surface | Runtime operators and developers |
+| Review and experiment | Behavioral findings require an observed run; fresh subagents by default; premise checks; benchmark limiter and sanity checks in `experiment` | Reviewers and experiment runners |
+| Microsite and visuals | Social unfurl cards enabled by default and `umf.visual` diagram bias | Microsite and guide authors |
 
 ## Breaking Changes and Required Actions
 
-- `tools/draftsync` and its uv tool are gone. Bindings made with draftsync must move to docsync.
-- Projects pinned to pyright through `python-uv` should switch to ty or override the concern locally. ty has no `strict` mode, so `all = "error"` is the closest setting and may flag more than pyright did.
+- `workflows/actions/` and `workflows/activities/*/actions/` are removed; their contracts now live in `workflows/modes/` and `workflows/references/`. Any custom tooling or prompts referencing those paths must update to the mode or reference file.
+- `example*.md`, `README.md`, `input-gates.yml`, `exit-gates.yml`, and `enforcer.md` under `workflows/activities/` are no longer included in the packaged skill bundle (`skills/helix/references/`). They remain in source checkouts of the repository.
 
 ## Migration or Rollback Guidance
 
-Pin `v0.25.1` to return to the previous release.
+Pin `v0.26.0` to return to the previous release.
 
 ## Known Issues and Support
 
-- docsync 0.2.0 carries the duplicate-insert fix from the previous release, judging by its code. A live sync was not exercised.
-- `tests/test_python_policy.py` is a text and metadata check; it does not show that a by-hand route matches its script.
 - Open a GitHub issue in the HELIX repository for support.
 
 ## References
 
 - Deployment checklist: [deployment-checklist.md](deployment-checklist.md)
-- Pull requests: #137, #138, #139
-- Release changes: https://github.com/DocumentDrivenDX/helix/compare/v0.25.1...v0.26.0
+- Pull requests: #141, #142, #143, #144, #145, #146, #147
+- Release changes: https://github.com/DocumentDrivenDX/helix/compare/v0.26.0...v0.27.0
 - Bundle publication: `.github/workflows/release-genie-bundle.yml`
