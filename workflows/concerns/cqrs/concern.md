@@ -8,223 +8,48 @@ data, api
 
 ## Boundary
 
-This concern owns **the decision to model writes and reads with two separate
-models inside one bounded context** — a **write model** that handles *commands*
-(state-changing operations carrying business intent and invariants) and one or
-more **read models** that serve *queries* (denormalized, query-shaped
-projections returning DTOs with no domain logic). It owns the **read/write
-split** itself, the **command-handling path vs. the query-serving path**, the
-**projection / read-model** that feeds queries, and the **consistency model**
-between the two (synchronous same-store vs. eventually-consistent separate
-stores). It does **not** own what the domain model is, how a slice of state is
-persisted as truth, or how a service exposes itself on the wire. Three neighbors
-must stay distinct:
+Owns **splitting writes and reads into separate models inside one bounded context**: a write model handling commands/invariants, denormalized read models returning logic-free DTOs, the sync/projection path, and the consistency model (synchronous shared-store vs. eventually-consistent separate stores).
 
-- **`event-sourcing`** owns **how a slice of state is persisted as truth** — an
-  append-only log of events as the authoritative system of record, replay /
-  rehydration, snapshots, and event schema evolution. CQRS and event sourcing
-  are a **frequent companion pair but each is independently adoptable**: CQRS
-  needs no event log (the write model can be a normal current-state store, and
-  the read model a separate read schema or replica), and event sourcing needs no
-  command/query segregation (you can replay a stream into one model). When they
-  compose, the **event store IS the write model / source of truth and the
-  projections ARE the read side** — but those projection / replay / immutability
-  rules are `event-sourcing`'s; do **not** restate them here. This concern owns
-  only the **read-from-write separation discipline and its consistency model**.
-- **`domain-driven-design`** owns **what is modeled** — the aggregates, value
-  objects, invariants, and ubiquitous language. **CQRS's write model IS the DDD
-  aggregate**: a command loads an aggregate, calls a root method that guards the
-  invariant, and persists it (DDD's rule, unchanged). CQRS applies **per bounded
-  context** — the context decides whether its read and write needs diverge
-  enough to warrant two models. Do **not** restate aggregate / invariant /
-  one-aggregate-per-transaction rules here — defer to DDD for the command model's
-  shape; this concern only asserts that **queries bypass that model** and read
-  from a separate projection.
-- **`api-style`** owns **the synchronous request/response interface a service
-  EXPOSES on the wire** — REST/GraphQL/gRPC/RPC, the contract, error shape, and
-  versioning. **CQRS's read/write split is an INTERNAL structuring of the
-  service, not the wire interface**: a single REST/GraphQL surface can sit in
-  front of a CQRS-structured service (a `POST` routed to a command handler, a
-  `GET` served from a read model), and the command/query DTOs are **not** the
-  wire contract. Do **not** conflate "command vs. query" (internal model split)
-  with "mutation vs. safe verb" (wire semantics) — reference `api-style` for the
-  exposed contract; do not own it.
-
-**Artifact impact — selecting CQRS forces specific document changes** (see also
-*When to use*): the **technical-design** states the read/write-split decision *and* the
-**consistency model** chosen (synchronous shared-store vs. eventually-consistent
-separate-store) and must show **separate command and query
-models**, the **projection / read-model**, and **how eventual consistency is
-handled** (the staleness window, how the read side is updated, idempotent
-projection updates where async); the **data-design** must show the read schema
-(denormalized / materialized view / replica) distinct from the write schema and
-how they stay in sync. Selecting CQRS without these changes is drift.
+- **`event-sourcing`**: owns append-only event-log persistence, replay, snapshots, and upcasting. Independently adoptable companion; when composed, the event store is the write side and projections are the read side.
+- **`domain-driven-design`**: owns aggregates, invariants, and one-aggregate-per-transaction. CQRS's write model *is* the DDD aggregate; queries bypass it to read projections.
+- **`api-style`**: owns the wire contract (REST/GraphQL/gRPC, errors, versioning). CQRS is an internal split — one API surface can front both commands and queries.
 
 ## Components
 
-- **Command** — a request to **change state**, named for the **business task /
-  intent** (`BookHotelRoom`, `RateProduct`), not a low-level field mutation
-  (`SetReservationStatusToReserved`). A command can be rejected (it expresses an
-  intent that may fail validation/invariants); it does **not** return query data.
-- **Command handler** — accepts a command, loads the **write model** (the DDD
-  aggregate), invokes a domain method that enforces the invariant, and persists.
-  This is the full command-processing stack: input validation, business
-  validation, transactional integrity. Commands are often dispatched
-  **asynchronously via a queue** (not required, but common).
-- **Write model** — the model **optimized for updates and transactional
-  integrity**, holding domain logic and invariants. It IS the
-  `domain-driven-design` aggregate (defer there for its shape).
-- **Query** — a request to **read state** that **never alters data** and returns
-  a **DTO / read-shaped view object**, not a domain aggregate.
-- **Read model / projection (materialized view)** — the model **optimized for
-  queries**: denormalized, query-shaped, **no domain logic or validation
-  stack**, returning DTOs for the presentation layer. May be a separate read
-  schema in the same store, a read replica, a document store, or (when composed
-  with event sourcing) a projection built off the event stream.
-- **Query handler / read-side service** — serves a query straight from the read
-  model with no business logic; the read side is deliberately thin.
-- **Projection updater / synchronization mechanism** — the path that keeps the
-  read model current with the write model: a synchronous same-transaction update
-  (shared store), or an **asynchronous** publish-update-event → apply-to-read-
-  model path (separate stores) — the latter is **eventually consistent** and its
-  handlers must be **idempotent**.
-- **Consistency model** — the explicit, recorded choice between **synchronous**
-  (read model updated in the write transaction — strongly consistent, simpler,
-  same store) and **eventually consistent** (read model updated out-of-band —
-  scalable, separately storable, but stale-read window). This choice is the
-  decision the technical-design states.
+| Component | Contract |
+|---|---|
+| **Command & handler** | Intent-named task (`BookHotelRoom`, not `SetStatusReserved`), sized to reduce concurrent conflicts; validates/mutates the write aggregate; returns no query data (often async via queue). |
+| **Write model** | Transaction-optimized DDD aggregate holding all domain logic and invariants. |
+| **Query & handler** | Thin, read-only; never mutates state; bypasses aggregates and returns a DTO straight from the read model. |
+| **Read model / projection** | Denormalized, query-shaped view with zero domain logic/validation (separate schema, replica, document store, or event-sourced projection). |
+| **Projection updater** | Same-transaction update (shared store) or async publish-event → idempotent update (separate stores). |
+| **Consistency model** | Explicit TD choice: synchronous (shared store) vs. eventually consistent (separate stores, explicit staleness window). |
 
 ## Constraints
 
-### Two models: the write side and the read side are deliberately separate
-
-- The model used to **change** state (commands → write model) is **distinct**
-  from the model used to **read** state (queries → read model). They are not one
-  model serving both purposes within the CQRS-selected context.
-- A **command** changes state and returns **no query data**; a **query** returns
-  data and **never changes state**. An operation is one or the other, not both
-  (a method that both mutates and returns the mutated view conflates the sides).
-
-### The write model holds the logic; the read model holds none
-
-- The **write model** carries the **full command-processing stack** — input
-  validation, business validation, invariants — and is the DDD aggregate (defer
-  to `domain-driven-design` for its shape and one-aggregate-per-transaction
-  rule).
-- The **read model returns DTOs / view objects with no domain logic** — no
-  invariants, no business rules, no validation stack. It is denormalized and
-  query-shaped, optimized for retrieval, and **queries bypass the domain model**
-  rather than loading aggregates to read from them.
-
-### Commands express business intent, not low-level mutations
-
-- Commands are named for the **business task** (`BookHotelRoom`,
-  `SubmitOrder`), capturing user intent and aligning with business processes —
-  **not** anemic field setters (`SetStatusReserved`). Command granularity is
-  chosen to **reduce conflicting concurrent requests** in collaborative
-  domains.
-
-### The consistency model is an explicit, recorded decision
-
-- Whether the read model is updated **synchronously** (same store / same
-  transaction — strongly consistent) or **asynchronously** (separate store,
-  publish-and-project — **eventually consistent**) is a **deliberate choice stated in
-  the TD**, not an accident of implementation.
-- When the read model is **eventually consistent**, the system and its consumers
-  are **designed for the staleness window**: there is no read-your-write
-  guarantee across the read/write boundary, the UI accounts for acting on
-  possibly-stale reads, and projection updaters are idempotent (the rule
-  `event-sourcing` states when it is selected).
-
-### Separate stores must be kept in sync — and that path is fallible
-
-- When read and write use **separate data stores**, a defined mechanism keeps
-  them in sync (commonly: the write side publishes an event the read side
-  consumes). Because a message broker and a database usually **cannot enlist in
-  one distributed transaction**, the sync path must tolerate failures,
-  duplicates, and retries (idempotent application) — this is an accepted cost of
-  the separation, not a bug to wish away.
-
-### CQRS is scoped per bounded context, not applied whole-system
-
-- CQRS is applied to the **specific bounded context(s) whose read and write
-  needs genuinely diverge** — not as a top-level architecture for the entire
-  system. Contexts that are simple CRUD keep a single model. (Greg Young: CQRS
-  is *not* a top-level pattern; Fowler: apply it to bounded contexts that need
-  it, not whole systems.)
+- **Explicit consistency & fallible sync**: state synchronous vs. eventually consistent in the TD. For async separate stores, design UI/consumers for the staleness window (no cross-boundary read-your-write), make updaters idempotent for retries/duplicates, and never assume a DB+broker distributed transaction.
+- **Per-context scope**: apply only to bounded contexts whose read/write needs diverge; leave simple CRUD single-model.
 
 ## Drift Signals (anti-patterns to reject in review)
 
-- A **single shared model** serving both commands and queries inside a context
-  that was selected for CQRS → there is no segregation; either split the models
-  or drop the CQRS claim for that context
-- A **query that mutates state**, or a **command that returns the queried view
-  object** → commands and queries are conflated; keep each pure (command changes
-  state, returns no data; query returns data, changes nothing)
-- The **read model carrying domain logic / invariants / a validation stack** →
-  the read side must be a thin DTO/projection with no business rules; logic lives
-  in the write model
-- The **read side loading write-model aggregates to read from them** (rehydrate
-  an aggregate just to project a field) → queries should read the denormalized
-  read model, not the command model
-- **Separate read and write stores with no defined synchronization path**, or a
-  sync path assumed transactional with the broker → define the
-  publish-and-project path and make it idempotent / failure-tolerant
-- **Eventual consistency assumed away** — UI/consumers built as if a read
-  reflects a just-issued write immediately (read-your-write across the boundary)
-  → design for the staleness window, or choose the synchronous consistency model
-  and record that choice
-- A **non-idempotent projection updater** → apply `event-sourcing`'s
-  idempotent-application rule to the read model
-- **Anemic, field-mutation commands** (`SetXTo3`) instead of intent-bearing
-  business-task commands → name commands for the business task
-- **CQRS applied across the whole system** / to thin-CRUD contexts that do not
-  need it → over-engineering (Fowler's "risky complexity"); scope it to the
-  bounded context whose read/write needs diverge, leave simple CRUD as one model
-- **CQRS selected but the technical-design / data-design unchanged** (no
-  recorded split, no consistency model, no read schema) → the selection forces
-  those artifact changes; their absence is drift (see *When to use*)
+- Shared model serving commands and queries in a CQRS context → split models or drop CQRS
+- Mutating query or command returning a view object → enforce command/query purity
+- Domain logic, invariants, or validation in the read model → thin DTOs only
+- Read side loading write-model aggregates to project fields → query the read model
+- Separate stores without a sync path or assuming DB+broker transactionality → define idempotent publish-and-project sync
+- UI assuming read-your-write across an eventually-consistent boundary → handle staleness or choose synchronous consistency
+- Non-idempotent projection updater → enforce idempotency
+- Anemic field-setter commands (`SetXTo3`) → name for business intent
+- CQRS applied whole-system or to thin-CRUD contexts → scope per bounded context
+- CQRS selected without TD/DATA_DESIGN updates (split, consistency model, read schema) → drift
 
 ## When to use
 
-Select for the **specific bounded context(s) where the read and write models
-genuinely diverge** — where one model serving both sides has become an awkward,
-overloaded compromise. The signals (Young / Fowler / Azure):
+Select per bounded context when one model compromises both sides: **collaborative domains** (concurrent edits, conflict reduction), **task-based UIs** (book/approve/cancel commands vs. CRUD edits), **asymmetric read/write shape or scale** (independent schema/scaling), or **complex domains** where command invariants and query views diverge.
 
-- **Collaborative domains** — many users read and modify the same data
-  concurrently, and command-level granularity reduces merge conflicts.
-- **Task-based UIs** — the UI guides the user through tasks/processes (book,
-  approve, cancel) that map to **intent-bearing commands** rather than generic
-  CRUD field edits.
-- **Strongly asymmetric read vs. write shape or scale** — reads and writes have
-  very different shapes or load (e.g. read-heavy with complex query shapes), so
-  each side benefits from being **scaled and schema-optimized independently**.
-- **Complex domains** where the command-side business logic and the query-side
-  presentation needs have diverged enough that one model serves neither well.
+Non-exclusive (no slot), per bounded context; `areas: data, api`. Composes with `domain-driven-design`, `event-sourcing`, and `api-style`.
 
-It is a **non-exclusive, composable** concern (no slot) and is **scoped per
-bounded context, not whole-product** — apply it to the context(s) that earn it
-and keep a single model everywhere else. `areas: data, api` scopes its practices
-to the data-layer and service-layer work items. **Compose** with
-`domain-driven-design` (the write model IS the aggregate; CQRS applies per
-bounded context), with `event-sourcing` (the event store becomes the write
-model / source of truth and the projections the read side — frequent companion,
-neither requires the other), and with `api-style` (a single exposed wire surface
-fronts the internal read/write split).
-
-**Selecting CQRS forces artifact changes:** the **technical-design** for the read/write-split
-decision *and* the consistency model (synchronous vs. eventually consistent),
-the separate command/query models, the projection /
-read-model, and the eventual-consistency handling; and the **data-design** for
-the distinct read schema and the write→read synchronization. Selecting it
-without these is drift.
-
-Do **NOT** select it for a **simple CRUD context** — where the data is read the
-same way it is written, an information base updated and read through one model
-fits well, and a plain CRUD model + a conventional API is the simpler, correct
-choice. Fowler's caution applies directly: *for most systems CQRS adds risky
-complexity*; it is **difficult to use well** and should be applied only to the
-bounded contexts that need it, never reflexively to a whole system (KISS/YAGNI).
+**Do not select** for simple CRUD contexts where read and write shapes match — a single model + conventional API avoids risky complexity (KISS/YAGNI).
 
 ## Artifact Impact
 
@@ -235,10 +60,4 @@ Selecting this concern requires these artifacts to change (a selected concern ab
 
 ## ADR References
 
-Selecting this concern needs no ADR; `concerns.md` records it. Write an ADR only
-when the project deviates from a constraint here. The TD states the bounded
-context, decisive signal, consistency model (and, if eventually consistent, the
-synchronization path and staleness window), and the contexts that remain
-single-model CRUD. A material uncertainty about whether
-the read/write needs truly diverge is a `tech-spike`, not a silent assumption
-(see `workflows/references/concern-resolution.md`).
+No ADR needed for selection (`concerns.md` records it); write an ADR only for constraint deviations. TD states bounded context, decisive signal, consistency model (plus sync path and staleness window if async), and single-model CRUD contexts. Material uncertainty over read/write divergence is a `tech-spike` (see `workflows/references/concern-resolution.md`).
