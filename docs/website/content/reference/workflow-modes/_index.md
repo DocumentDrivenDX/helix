@@ -13,7 +13,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Convert rough intent into governed HELIX work | [input](input) |
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | [grill](grill) |
 | Create or refine product vision, PRD, feature specs, or user stories | [frame](frame) |
-| Reconcile relevant documents or a named system/component, check traceability, find drift or simplification opportunities, or place content in the right artifact | [align](align) |
+| Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | [align](align) |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | [validate](validate) |
 | Bring every artifact instance up to date with the current templates and prompts | [refresh](refresh) |
 | Repair established intent, including a failure that was never documented | [runtime-handoff](runtime-handoff) |
@@ -22,26 +22,26 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Reconstruct missing or incomplete docs from evidence | [backfill](backfill) |
 | Fresh-eyes review of recent work, PRs, plans, or implementation | [review](review) |
 | Refine work items for execution readiness | [polish](polish) |
-| Plan or report a human iteration — sequence a roadmap, define workstreams, cut an iteration/sprint plan, write a status report | [iterate](iterate) |
+| Plan or report a human iteration (roadmap, workstreams, iteration/sprint plan, status report) | [iterate](iterate) |
 | Decide the next safe HELIX action | [check](check) |
 | Run an optimization experiment | [experiment](experiment) |
-| Bootstrap a brand-new project from bare intent (name, research, vision, scaffold) | [genesis](genesis) |
-| Drive a plan or completed work to convergence: review adversarially, fix, re-review until clean | [converge](converge) |
+| Bootstrap a new project from bare intent (name, research, vision, scaffold) | [genesis](genesis) |
+| Drive a plan or completed work to convergence (adversarial review, fix, re-review until clean) | [converge](converge) |
 | Explicitly audit a named scope across specs, implementation, and tests | [project-audit](project-audit) |
-| Decompose an oversized code module/file into encapsulated units behind a verify gate | [decompose-module](decompose-module) |
-| Build up end-to-end coverage as a ladder of increasingly complex real-client scenarios | [e2e-ladder](e2e-ladder) |
-| Turn governed artifacts into a deck, one-pager, or brief for clients, sponsors, or executives | [present](present) |
-| Give a repository its guide, or one page of it: pages for developers, operators, users, and data consumers, generated, written, evaluated, checked, and assembled into a site | [guide](guide) |
-| Work on a governed document with people in a shared editing surface (draft, comments, live editing) and land the result in the repository as a patch | [shared-edit](shared-edit) |
+| Decompose an oversized code module into encapsulated units behind a verify gate | [decompose-module](decompose-module) |
+| Build end-to-end coverage as a ladder of real-client scenarios | [e2e-ladder](e2e-ladder) |
+| Turn governed artifacts into a client/exec deck, one-pager, or brief | [present](present) |
+| Build or update a repository's guide or site (developer, operator, user, data pages) | [guide](guide) |
+| Co-edit a governed document in a shared editing surface and land the result as a patch | [shared-edit](shared-edit) |
 | Hand governed work to the runtime for execution, source control, or packaging | [runtime-handoff](runtime-handoff) |
 
 ## Contracts
 
 {{< cards >}}
   {{< card link="align" title="Align" subtitle="Use `align` to reconcile related HELIX documents and assess whether a named system or component coherently realizes its intent. A document target defaults to t…" >}}
-  {{< card link="backfill" title="Backfill" subtitle="Use to reconstruct missing or incomplete HELIX artifacts from evidence." >}}
+  {{< card link="backfill" title="Backfill" subtitle="Use to reconstruct missing or incomplete HELIX artifacts from evidence. Confirm the scope when none is given; do not treat backfill as an implementation audit…" >}}
   {{< card link="check" title="Check And Next" subtitle="Use when the safe next action is ambiguous, when the user asks &quot;what's next&quot; / &quot;what's blocked&quot; / &quot;plan the change&quot;, or when a single ask straddles two or more…" >}}
-  {{< card link="converge" title="Converge" subtitle="Use when the user asks to review a target, resolve blocking findings, and repeat the review within a stated or agreed limit." >}}
+  {{< card link="converge" title="Converge" subtitle="Use when the user asks to review a target (plan, spec, artifact, or completed work), resolve blocking findings, and repeat the review within a stated or agreed…" >}}
   {{< card link="decompose-module" title="Decompose Module" subtitle="Use to decompose an oversized, poorly encapsulated code module into focused units, iteratively, behind a per-iteration verification gate. This is code-structur…" >}}
   {{< card link="design" title="Design" subtitle="Use when the requested change needs design authority before implementation." >}}
   {{< card link="e2e-ladder" title="E2E Ladder" subtitle="Use to build end-to-end coverage as a ladder of scenarios of increasing complexity, each rung a durable automated test that drives the real runtime boundary an…" >}}
@@ -49,9 +49,9 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
   {{< card link="experiment" title="Experiment" subtitle="Use for metric-driven optimization loops." >}}
   {{< card link="frame" title="Frame" subtitle="Use for creating or refining product vision, PRD, feature specs, and user stories." >}}
   {{< card link="genesis" title="Genesis" subtitle="Use to bootstrap a brand-new project from bare intent: name it, research the prior art, draft a vision shaped by that research, and scaffold the HELIX structur…" >}}
-  {{< card link="grill" title="Grill" subtitle="Use to stress-test a plan, design, or change via a decision-tree interview until shared understanding. Distills the grilling technique (one question at a time,…" >}}
+  {{< card link="grill" title="Grill" subtitle="Use to stress-test a plan, design, or change via a decision-tree interview until shared understanding (one question at a time, recommended answers, facts vs de…" >}}
   {{< card link="guide" title="Guide" subtitle="Use to give a repository the documentation its readers need, and to keep it current: pages for developers, operators, users, and data consumers, each a project…" >}}
-  {{< card link="input" title="Input" subtitle="Use for sparse user intent that needs to become governed HELIX work." >}}
+  {{< card link="input" title="Input" subtitle="Use for sparse user intent that needs to become governed HELIX work. Follow `workflows/references/work-item-first.md`; an available tracker does not select it,…" >}}
   {{< card link="iterate" title="Iterate" subtitle="Use to plan or report a human iteration: sequence a roadmap, define workstreams, cut an iteration plan from the backlog and roadmap, or record status against t…" >}}
   {{< card link="polish" title="Polish" subtitle="Use when the user asks to decompose or refine work items for a named scope. Infer the scope from the task; ask when it is unclear. Do not select all open work…" >}}
   {{< card link="present" title="Present" subtitle="Use to turn governed artifacts into a deck, brief, or one-pager a client, sponsor, or executive can read or watch on the first try. Output: a `deliverable` art…" >}}

@@ -1,12 +1,21 @@
 # Backfill
 
-Use to reconstruct missing or incomplete HELIX artifacts from evidence.
+Use to reconstruct missing or incomplete HELIX artifacts from evidence. Confirm
+the scope when none is given; do not treat backfill as an implementation audit
+unless requested.
 
-1. Read available evidence: artifacts, implementation, tests, delivery notes,
-   and recorded decisions.
-2. Separate confirmed facts from inference.
-3. Reconstruct only what the evidence supports.
-4. Mark uncertainty explicitly.
-5. Report unresolved authority gaps.
-
-Procedure: `workflows/actions/backfill-helix-docs.md` (deeper step detail; this file is the contract).
+1. Read relevant HELIX artifacts first, then consult only the implementation,
+   tests, delivery notes, and recorded decisions that clarify the missing
+   content. Code and tests describe current behavior; they never authorize
+   changing desired state.
+2. Separate confirmed facts (with sources) from inference (marked with
+   confidence). Never present low-confidence choices as settled fact; ask before
+   canonizing an inference that materially changes the system.
+3. Draft only what the evidence supports using the resolved template and
+   `workflows/modes/_authoring.md`. Preserve existing content and identifiers;
+   omit inapplicable optional sections rather than filling with `N/A`.
+4. Check consistency against higher-authority artifacts and active concerns;
+   surface conflicts rather than resolving them silently.
+5. Report artifacts created or updated, evidence used, important uncertainty,
+   and unresolved authority gaps. When a durable report is requested, use
+   `workflows/templates/backfill-report.md`.

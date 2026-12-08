@@ -69,3 +69,17 @@ evidence; do not author a separate estimation report.
 6. Close the loop: review learnings land in the improvement backlog, and
    revision triggers may re-sequence the roadmap. Do not fork an untracked
    side-plan.
+
+## Metric Four-Way Slice
+
+Four iterate artifacts form one slice of the metric loop:
+
+- **Metric Definition**: contract fixing name, unit, direction, command, and
+  tolerance; other artifacts cite it rather than redefining it.
+- **Metrics Dashboard**: current-values view comparing readings against
+  baseline or ratchet floor to produce an iteration decision (improved,
+  regressed, noise).
+- **Security Metrics**: security-scoped slice of the dashboard (incident
+  response, vulnerability management, appsec, compliance).
+- **Improvement Backlog**: consumes dashboard signal (including security) and
+  turns it into prioritized follow-up work and the next-iteration selection.

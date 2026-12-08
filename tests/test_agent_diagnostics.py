@@ -14,7 +14,7 @@ from scripts import refresh_context_digests as digests
 
 class AgentDiagnosticsTests(unittest.TestCase):
     def test_monitoring_action_uses_contract_mapping_and_conditional_context(self):
-        prompt = (ROOT / 'workflows/activities/05-deploy/actions/configure-monitoring/prompt.md').read_text()
+        prompt = (ROOT / 'workflows/activities/05-deploy/artifacts/monitoring-setup/prompt.md').read_text()
         self.assertIn("governing Contract's OpenTelemetry mapping", prompt)
         self.assertIn('only when valid context exists', prompt)
         self.assertIn('run/attempt correlation independent', prompt)

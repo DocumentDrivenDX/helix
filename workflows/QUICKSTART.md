@@ -30,20 +30,20 @@ Read these files in order when you need the canonical contract:
 4. The install guide for your runtime (see
    [docs/install/ddx.md](../docs/install/ddx.md) for DDx)
 
-Use the bounded action prompts only when you are doing the corresponding work:
+Use the mode contracts only when you are doing the corresponding work:
 
-- [input.md](actions/input.md)
-- [frame.md](actions/frame.md)
-- [evolve.md](actions/evolve.md)
-- [measure.md](actions/measure.md)
-- [reconcile-alignment.md](actions/reconcile-alignment.md)
-- [backfill-helix-docs.md](actions/backfill-helix-docs.md)
-- [report.md](actions/report.md)
-- [converge.md](actions/converge.md)
-- [genesis.md](actions/genesis.md)
-- [project-audit.md](actions/project-audit.md)
-- [decompose-module.md](actions/decompose-module.md)
-- [e2e-ladder.md](actions/e2e-ladder.md)
+- [input.md](modes/input.md)
+- [frame.md](modes/frame.md)
+- [evolve.md](modes/evolve.md)
+- [measure.md](references/measure.md)
+- [align.md](modes/align.md)
+- [backfill.md](modes/backfill.md)
+- [report.md](references/report.md)
+- [converge.md](modes/converge.md)
+- [genesis.md](modes/genesis.md)
+- [project-audit.md](modes/project-audit.md)
+- [decompose-module.md](modes/decompose-module.md)
+- [e2e-ladder.md](modes/e2e-ladder.md)
 
 ## Build The Canonical Planning Stack
 
@@ -116,9 +116,9 @@ Execution rules:
 - Need queue behavior:
   See the runtime integration appendix.
 - Need a top-down audit:
-  Run alignment with [reconcile-alignment.md](actions/reconcile-alignment.md).
+  Run alignment with [align.md](modes/align.md).
 - Need missing docs reconstructed:
-  Run backfill with [backfill-helix-docs.md](actions/backfill-helix-docs.md).
+  Run backfill with [backfill.md](modes/backfill.md).
 
 ## Runtime Integration
 

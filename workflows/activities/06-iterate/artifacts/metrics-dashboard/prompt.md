@@ -12,7 +12,7 @@ regression, or noise.
 
 For how this artifact relates to metric definitions, security-metrics, and the
 improvement backlog, see the "Metric Four-Way Slice" section of
-`workflows/activities/06-iterate/README.md`.
+`workflows/modes/iterate.md`.
 
 ## Reference Anchors
 

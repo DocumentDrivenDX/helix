@@ -81,7 +81,7 @@ artifact claims that behavior, tests, or measurements already exist.
 
 ### FR-1: ASSERTED_UNBACKED classification
 
-The reconcile-alignment acceptance-criteria classification gains a sixth class,
+The `align` acceptance-criteria classification gains a sixth class,
 `ASSERTED_UNBACKED`: an artifact *claims* a criterion is satisfied, names a test
 covering it, or states a coverage figure or emitted metric, but verification
 against the implementation finds no backing reality. It is a
@@ -106,7 +106,7 @@ the artifact — **never** by weakening or removing the check.
 ### FR-4: Enforcement points
 
 The check runs at the same gates as the acceptance-criteria ratchet:
-reconcile-alignment (Step 3 classification / Step 7 regression item), the Build
+`align` (classification and regression reporting), the Build
 verification step, and the Check artifact-health step. Adopting projects wire
 the zero-floor enforcement into the same gate as their acceptance-criteria
 ratchet.
@@ -151,7 +151,7 @@ instrument is a phantom claim about reality. Two instrument-integrity rules:
 
 | AC ID | Given | When | Then |
 |-------|-------|------|------|
-| FEAT-016-AC1 | an artifact naming a test that does not exist in the suite | reconcile-alignment Step 3 runs | the criterion is classified `ASSERTED_UNBACKED`, not `UNTESTED` |
+| FEAT-016-AC1 | an artifact naming a test that does not exist in the suite | `align` checks acceptance evidence | the criterion is classified `ASSERTED_UNBACKED`, not `UNTESTED` |
 | FEAT-016-AC2 | one or more `ASSERTED_UNBACKED` claims in scope | the phantom-claim ratchet evaluates | the result is a blocking regression even if the acceptance-satisfaction floor is met |
 | FEAT-016-AC3 | an `ASSERTED_UNBACKED` finding | it is resolved | resolution is either making the claim true or deleting it — the check is never relaxed |
 | FEAT-016-AC4 | a PRD or design (non-test artifact) that cites an invented coverage figure | the claims-vs-reality check runs | the claim is flagged `ASSERTED_UNBACKED` |
@@ -199,7 +199,7 @@ instrument is a phantom claim about reality. Two instrument-integrity rules:
 
 ## References
 
-- [Reconcile-alignment action](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/actions/reconcile-alignment.md) — `ASSERTED_UNBACKED` classification and claims-vs-reality check
+- [Align mode](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/modes/align.md) — `ASSERTED_UNBACKED` classification and claims-vs-reality check
 - [Quality ratchets](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/ratchets.md) — phantom-claim zero-floor sub-ratchet
 - [FEAT-008: Artifact Template Quality](/artifacts/features/feat-008-artifact-template-quality/)
 - [FEAT-014: Workflow Coverage](/artifacts/features/feat-014-workflow-coverage/)

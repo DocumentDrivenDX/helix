@@ -36,7 +36,9 @@ After loading the active principles, include them in your working context:
 
 Apply these principles when making judgment calls in this task.
 When two options are both valid, prefer the one that better aligns
-with the principles above.
+with the principles above. Name the specific decision changed whenever
+citing a principle; "no" or "this does not earn its place" is an
+acceptable recommendation when true.
 ```
 
 ## Related References
@@ -54,22 +56,21 @@ All three are loaded at Activity 0 of judgment-making actions.
 
 ## When to Apply
 
-Action prompts that involve judgment — design choices, prioritization,
-scope decisions, quality trade-offs — must resolve and inject principles
-at their Activity 0 or Bootstrap step.
+Modes that involve judgment — design choices, prioritization, scope decisions,
+quality trade-offs — resolve and inject principles before deciding:
 
-| Action | Injection Point |
-|--------|----------------|
-| `implementation.md` | Activity 0 (Bootstrap) — alongside quality gates |
-| `fresh-eyes-review.md` | Activity 0 (Identify Review Target) — as review criteria |
-| `plan.md` | Before first refinement round — as design guidance |
-| `evolve.md` | Activity 1 (Requirement Analysis) — as scoping guidance |
-| `reconcile-alignment.md` | Activity 0 — as alignment criteria |
-| `polish.md` | Bootstrap — as refinement guidance |
-| `frame.md` | Bootstrap — to shape requirements priorities |
-| `experiment.md` | Bootstrap — to inform metric selection and experiment design |
+| Mode | Injection Point |
+|------|----------------|
+| `runtime-handoff` | Execution handoff — alongside quality gates |
+| `review` | Review target evaluation — as review criteria |
+| `design` | Before drafting — as design guidance |
+| `evolve` | Requirement analysis — as scoping guidance |
+| `align` | Alignment comparison — as alignment criteria |
+| `polish` | Work-item refinement — as refinement guidance |
+| `frame` | Framing — to shape requirements priorities |
+| `experiment` | Setup — to inform metric selection and experiment design |
 
-**Not injected**: `check.md` (mechanical queue evaluation), `backfill-helix-docs.md`
+**Not injected**: `check` (mechanical queue evaluation), `backfill`
 (reconstructs what exists, does not make design choices).
 
 ## Selective Injection Guide

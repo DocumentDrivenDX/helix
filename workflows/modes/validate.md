@@ -9,7 +9,7 @@ prompt, then edit resolvable findings in place.
    artifact-type catalog the runtime exposes.
 2. Load the artifact-type's `template.md`, `prompt.md`, `meta.yml`, and active
    voice profile from the resolved catalog path (see §Catalog Resolution and
-   §Voice Resolution).
+   `workflows/modes/_authoring.md` §Voice and readers).
 3. Run the deterministic floor first: `uv run --script
    scripts/validate-instance.py <instance>` (beside this skill) executes the type's
    `required_sections`, `pattern_checks`, `automated_checks`, placeholder

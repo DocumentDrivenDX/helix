@@ -2,9 +2,7 @@
 
 Use to decompose an oversized, poorly encapsulated code module into focused units, iteratively, behind a per-iteration verification gate. This is code-structure decomposition, distinct from decomposing requirements into work items (`frame` / `polish`).
 
-1. Name the module, the target unit boundaries, and the verify command before the first extraction.
-2. One extraction per iteration; run the verify gate after each; revert an iteration that fails it.
-3. Preserve public behavior and tests; record any interface change as a design decision.
-4. Stop when every unit is under the agreed size and the gate is green.
-
-Procedure: `workflows/actions/decompose-module.md` (the full action prompt; this file is the contract).
+1. **Green baseline & target manifest**: confirm the test suite passes before any extraction (no green baseline = `BLOCKED`). Measure oversized modules and commit a persistent target manifest (threshold, current sizes, `done` list) as a size ratchet (`workflows/ratchets.md`).
+2. **One extraction per iteration**: pick the largest module over threshold, split along cohesive responsibility seams (not arbitrary line counts), and move code + tests rather than leaving forwarding shims. Update callers in the same change and preserve public behavior; record any interface change as a design decision.
+3. **Verification gate every iteration**: run tests, lint/format, and size guard before committing. Revert or fix any failing iteration; never advance the manifest over a red gate.
+4. **Loop or stop**: continue until every unit is under threshold and the gate is green. If a cohesive unit genuinely cannot split without breaking its contract, record an explicit ratchet override exception in the manifest.

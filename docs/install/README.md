@@ -20,10 +20,10 @@ Every install ships the same two pieces:
   copy, Genie bundle, slim plugin packages) resolves the same bytes from a
   generated `skills/helix/references/` floor that
   `scripts/sync_references.py` produces from `workflows/` at package time:
-  `activities/`, `concerns/`, `modes/`, `actions/`, `templates/`,
-  `deliverables/`, `graph.yml`, and `voice.yml`. The floor is build output,
-  validated byte-for-byte against `workflows/`, never a second source of
-  truth.
+  `activities/` (without the worked `example*.md` files), `concerns/`,
+  `modes/`, `templates/`, `references/`, `deliverables/`, `graph.yml`, and
+  `voice.yml`. The floor is build output, validated byte-for-byte against what
+  that script generates, never a second source of truth.
 
 The skill and catalog are identical across hosts. When this guide and the
 skill or catalog disagree, the skill and catalog govern.

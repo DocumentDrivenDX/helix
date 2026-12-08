@@ -95,6 +95,9 @@ jobs:
       - name: Validate skill packages
         run: bash tests/validate-skills.sh
 
+      - name: Validate evolve impact tracing
+        run: bash tests/validate-evolve-impact.sh
+
       - name: Validate generated plugin package
         run: bash tests/validate-plugin-package.sh
 

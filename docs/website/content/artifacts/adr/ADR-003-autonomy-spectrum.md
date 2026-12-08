@@ -111,4 +111,4 @@ autonomy infers concerns
 - [PRD](/artifacts/prd/) — autonomy spectrum goal and seven-activity-loop guarantee
 - [FEAT-011: Slider Autonomy](/artifacts/features/feat-011-slider-autonomy/)
 - [TD-011: Slider Autonomy Implementation](/artifacts/technical-designs/td-011-slider-autonomy-implementation/)
-- [Input action](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/actions/input.md)
+- [Input mode](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/modes/input.md)
