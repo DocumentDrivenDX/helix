@@ -534,6 +534,9 @@ PYEOF
 
 # Mode contracts are the only procedure layer; do not reintroduce a parallel one.
 [[ ! -e "$repo_root/workflows/actions" ]] || fail "workflows/actions/ must not exist; put mode contracts under workflows/modes/"
+if find "$repo_root/workflows/activities" -maxdepth 2 -name actions -print -quit | grep -q .; then
+  fail "workflows/activities/*/actions/ must not exist; put prompts under artifacts/ or workflows/modes/"
+fi
 
 # Mode table <-> mode files: every routed mode has a workflows/modes/<mode>.md
 # contract and every non-underscore mode file is routed.
@@ -737,7 +740,7 @@ for pat in patterns:
         # progressive disclosure into workflows/modes/ and workflows/references/,
         # staying well below Antigravity's 24,000-byte skill body load cap.
         body_bytes = len(text[end + 5:].encode("utf-8"))
-        max_body_bytes = 16000
+        max_body_bytes = 14000
         if body_bytes > max_body_bytes:
             errors.append(
                 f"{path}: body is {body_bytes} bytes, exceeding the {max_body_bytes}-byte router budget "

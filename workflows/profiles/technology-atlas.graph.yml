@@ -5,8 +5,8 @@
 #   uv run --locked python scripts/generate_graph.py --profile technology-atlas
 #
 # Consumed by:
-#   - skills/helix/SKILL.md §"Consult The Graph Before Authoring" — the runtime
-#     reads this graph at authoring time to surface prerequisites.
+#   - skills/helix/SKILL.md §Catalog Resolution & workflows/modes/_authoring.md
+#     — the runtime binds this graph at authoring time to surface prerequisites.
 #   - tests/validate-skills.sh — asserts file is present + edges round-trip
 #     against meta.yml.
 version: 1

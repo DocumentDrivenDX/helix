@@ -26,7 +26,7 @@ Use when the requested change needs design authority before implementation.
    `proof-of-concept` first — or record a blocked spike / provisional
    assumption when reversible. Check governing authority before asking; if a
    decision only the operator can make blocks the design, ask at any autonomy
-   level following `workflows/references/autonomy.md`. Route to `grill` when
+   level following `workflows/references/routing.md` §Autonomy and Stop Triggers. Route to `grill` when
    the operator asks for an interview or several open decisions interlock.
 5. **Numbering & links**: before creating an SD or TD, scan existing
    `SD-*.md` / `TD-*.md` for `max + 1` (never reuse an ID) and verify every

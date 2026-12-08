@@ -337,8 +337,7 @@ needs a duplicate suite merely to match a generic pyramid.
 
 ## Using AI Assistance
 
-Test prompts live under `workflows/activities/03-test/artifacts/`, with
-activity-local helper prompts under `workflows/activities/03-test/actions/`.
+Test prompts live under `workflows/activities/03-test/artifacts/`.
 Open the relevant prompt, use the adjacent template, and keep outputs in
 `docs/helix/03-test/` plus executable files under `tests/`.
 

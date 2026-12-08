@@ -46,9 +46,9 @@ Route by four axes: (1) **scope instance** (`.helix.yml` `flows:` entry),
 | Lane | Triggers | Load before acting |
 |---|---|---|
 | `product` | Named HELIX artifact, planning verb against product/requirements, cross-flow query | Bind `.helix.yml` + graph, read relevant authorities, record supported `ddx.links` |
-| `infra` | IaC verb (terraform/tofu/kubectl, provision/destroy/rotate), CI setup, credentials | `workflows/references/domain-lanes.md` + `workflows/stop-triggers.yml` (`apply`, `secret_read`) |
-| `data` | Data-pipeline verb (backfill/ingest/migrate table or schema, profile source, data contract) | `workflows/references/domain-lanes.md` (`schema_migration`, `data_destruction` stop triggers) |
-| `web` | Production web deploy, user-facing monitoring, page performance optimization | `workflows/references/domain-lanes.md` (`stop_at` deploy confirmation, Web Vitals/RUM) |
+| `infra` | IaC verb (terraform/tofu/kubectl, provision/destroy/rotate), CI setup, credentials | `workflows/references/routing.md` §Domain Lanes + `workflows/stop-triggers.yml` (`apply`, `secret_read`) |
+| `data` | Data-pipeline verb (backfill/ingest/migrate table or schema, profile source, data contract) | `workflows/references/routing.md` §Domain Lanes (`schema_migration`, `data_destruction` stop triggers) |
+| `web` | Production web deploy, user-facing monitoring, page performance optimization | `workflows/references/routing.md` §Domain Lanes (`stop_at` deploy confirmation, Web Vitals/RUM) |
 
 Skipping lane-required behavior is a routing failure even when the mode is
 correct.
@@ -60,7 +60,7 @@ correct.
 2. **Bind catalog before any write/edit**: read `.helix.yml` and bind the graph
    via §Catalog Resolution at every autonomy level.
 3. **Decide activation state** (detail, profiles, and multi-flow rules:
-   `workflows/references/activation.md`):
+   `workflows/references/routing.md` §Activation, Marker Profiles, and Scope):
    - **Well-formed marker**: `flows:` (legacy alias `methodologies:`) is the
      authorization boundary; optional `profile:` binds `profiles/<id>.yml`
      (default `software-delivery`). Ambiguous multi-flow target resolves
@@ -161,8 +161,8 @@ wins; project-local and source-checkout never demote below an installed plugin):
 5. **Generated `references/` floor** beside this `SKILL.md`, shipped in plugin
    packages and skill bundles. It mirrors the `workflows/` catalog: when it
    binds, read every `workflows/<path>` named here or in a loaded contract as
-   `references/<path>` (`workflows/references/autonomy.md` →
-   `references/references/autonomy.md`).
+   `references/<path>` (`workflows/references/routing.md` →
+   `references/references/routing.md`).
 6. **Fail closed**: if nothing binds, stop listing every attempted path; never
    invent contracts or templates from training data.
 
@@ -194,8 +194,8 @@ unauthorized, or when only a human can decide. Load the stop triggers
 (`workflows/stop-triggers.yml`, floor `references/stop-triggers.yml`, plus repo
 `stop_at_extensions:`) when the skill engages and consult them before every
 state-changing action. On a match, name the trigger and action and wait for
-explicit approval. Load `workflows/references/autonomy.md` for full
-planning-pause and stop-trigger protocol. Name any silent `defaults.flow`
+explicit approval. Load `workflows/references/routing.md` §Autonomy and Stop
+Triggers for full planning-pause and stop-trigger protocol. Name any silent `defaults.flow`
 routing in the first text block.
 
 ## Scripts Are Optional

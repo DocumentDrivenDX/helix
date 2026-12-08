@@ -1,7 +1,7 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-07/agent-gemini/6dae5cf2614375a6 -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-08/agent-gemini/6dae5cf2614375a6 -->
 <!-- helix:source pyproject.toml sha256:74da4105c09e84d1 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:ae3601a7067d768e -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:52985f1cc4fb6f10 -->
 <!-- helix:source ../../scripts/release-version.py sha256:fd5d55acfb899a1c -->
 <!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
 <!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:3abf5ba9f6f0fddf -->
@@ -17,7 +17,7 @@
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
 <!-- helix:source tests/validate-publish.sh sha256:9ed8978eb414fb4f -->
-<!-- helix:source ../../scripts/sync_references.py sha256:b13b0b640aab4c71 -->
+<!-- helix:source ../../scripts/sync_references.py sha256:b5656bd3b46d4d8e -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
 <!-- helix:source tests/python/test_schemas.py sha256:fed68ae9a073185b -->

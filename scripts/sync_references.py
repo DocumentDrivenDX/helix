@@ -67,10 +67,17 @@ TREES = [
     ("workflows/publish", "publish"),
 ]
 
-# Worked example files under workflows/activities/ are human-facing reference
-# docs published on the microsite; omitting them from the packaged skill floor
-# trims ~400 KiB of non-normative weight from installed plugin/Genie bundles.
-ACTIVITIES_IGNORE = shutil.ignore_patterns("example*.md", ".gitkeep", "__pycache__")
+# Worked examples and repo-only gate/enforcer metadata stay under
+# workflows/activities/ for contributors, tests, and the microsite; omitting
+# them from the packaged skill floor keeps installed plugin/Genie bundles lean.
+ACTIVITIES_IGNORE = shutil.ignore_patterns(
+    "example*.md",
+    "input-gates.yml",
+    "exit-gates.yml",
+    "enforcer.md",
+    ".gitkeep",
+    "__pycache__",
+)
 
 
 def sync(out_dir: Path) -> int:

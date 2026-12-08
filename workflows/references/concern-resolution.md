@@ -195,224 +195,67 @@ follow it rather than choosing an alternative.
 
 ## When to Apply
 
-Action prompts that involve technology or quality choices must resolve and
-inject concerns at their Activity 0 or Bootstrap step, alongside principles.
+Modes that involve technology or quality choices resolve and inject concerns
+alongside principles:
 
-| Action | Injection Point |
-|--------|----------------|
-| `implementation.md` | Activity 0 (Bootstrap) — alongside principles and quality gates; Activity 7 runs concern-declared quality gates |
-| `fresh-eyes-review.md` | Activity 0 — verify implementation follows concern conventions; Pass 3 checks concern-specific practices |
-| `plan.md` | Before first refinement round — concerns constrain architecture |
-| `evolve.md` | Activity 0 — concerns affect scope; Activity 3 detects concern conflicts from new requirements |
-| `reconcile-alignment.md` | Activity 0 — concern drift across all layers (code, docs, ADRs); Activity 3 detects per-concern tooling drift |
-| `polish.md` | Bootstrap — verify work items reference correct concern context; area label enforcement for concern matching; acceptance criteria tool consistency |
-| `frame.md` | Bootstrap — concern selection happens during framing |
-| `experiment.md` | Bootstrap — experiments must use declared concerns |
-| `check.md` | Activity 0 — load concerns for queue health; Activity 2 checks area label coverage, digest freshness, missing concerns.md |
-| `backfill-helix-docs.md` | Activity 0 — discover active concerns or propose them from evidence; Activity 4 may create concerns.md |
+| Mode | Injection Point |
+|------|----------------|
+| `frame` | Concern selection during framing |
+| `design` | Before drafting — concerns constrain architecture and interfaces |
+| `evolve` | Scope check — detect concern conflicts from new requirements |
+| `align` | Concern drift across layers and per-concern tooling alignment |
+| `review` | Verify implementation follows concern conventions and practices |
+| `polish` | Verify area labels, context digests, and tool-consistent acceptance criteria |
+| `check` | Load concerns for queue health, area coverage, and digest freshness |
+| `backfill` | Discover active concerns or propose them from evidence |
+| `experiment` | Experiments must use declared concerns |
+| `runtime-handoff` | Execution runs concern-declared quality gates |
 
 ## Concern Selection in /helix frame
 
 Concern **selection** happens once, during Frame, and is a **required** Frame
 step (FEAT-006 FR-14): a frame pass is not complete until concerns are selected
 or it is explicitly recorded that none apply. `check` and `polish` are
-**propagation gates**, not selection — they verify and fix that an
-already-selected concern reached every area-matched work item; they do not perform or
-re-perform selection.
+**propagation gates**, not selection.
 
-When `/helix frame` runs and no `docs/helix/01-frame/concerns.md` exists, resolve
-selection by the active autonomy level (FEAT-011; see `workflows/references/autonomy.md`):
+When `/helix frame` runs and no `docs/helix/01-frame/concerns.md` exists,
+resolve selection by the active autonomy level (FEAT-011; see
+`workflows/references/routing.md` §Autonomy and Stop Triggers):
 
-**`low` / `medium` — interactive selection:**
-
-1. List available concerns from `workflows/concerns/` grouped by category.
-2. Ask the user about each category:
-   - Tech stack: "What language, runtime, and package manager?"
-   - Data: "What database or data layer?"
-   - Infrastructure: "Where will this deploy?"
-   - Quality: "Do you need a11y, i18n, o11y?"
-3. Match answers to available concerns.
-4. If custom needs exist, document them as project overrides.
-5. Write `docs/helix/01-frame/concerns.md`.
-
-**`high` — inferred selection:**
-
-1. Classify the product nature from the vision / PRD / intent (web app, API
-   service, CLI, data pipeline, library).
-2. Map the nature to candidate library concerns — e.g. web app → a tech-stack
-   concern + a frontend concern + `a11y-wcag-aa`; API service → tech-stack +
-   `o11y-otel` + `security-owasp`.
-2a. **Auto-select `verification` for any buildable product.** It requires
-   observed evidence at the justified layer. Changed runtime boundaries need
-   real-path proof; internal or mechanical work may already have sufficient
-   regression, unit or compile checks. Full-stack E2E is not required for every
-   criterion. If a required boundary exercise is infeasible, use the strongest
-   observable substitute under `workflows/concerns/verification/concern.md`.
-
-2a-i. **Auto-select `code-shape-ceilings` for any buildable product with
-   hand-written source.** It is composable (no slot) and owns the complexity,
-   function, class, and file-size ceilings, the ceilings-only-go-down check, and
-   the editing-time and pre-commit hooks. Record it as an assumption. Greenfield
-   products take the strict defaults in its `practices.md`; only library or
-   docs-only work with no source code may omit it. See
-   `workflows/concerns/code-shape-ceilings/concern.md`.
-2b. **Auto-select `sample-data` for any data-backed product.** A data-backed
-   product — one whose value shows through data it stores and renders — must
-   seed a **governed, varied demo/sample dataset** via a semantic faker (the
-   tech stack's named default: `@faker-js/faker` for `typescript-bun`, `Faker`
-   for `python-uv`, etc.), covering schema-relevant edge cases (empty, long,
-   large, boundary, all status/enum variants), so the running app exercises its
-   empty/overflow/large-number/all-status UI states instead of shipping a couple
-   of thin hardcoded rows. It is composable (no slot); `areas: data` scopes its
-   practices to data-layer work items, so the resolver still selects it for
-   data-backed products **without over-broadening to `all`**. Add it to the
-   inferred selection for every data-backed product, recorded as an assumption.
-   See `workflows/concerns/sample-data/concern.md`.
-2c. **Auto-select `admin-console` for any operator-facing product.** When a human
-   operator / back-office / admin user must **manage mutable domain objects or
-   lifecycle state through a UI**, select `admin-console`: the operator's
-   jobs-to-be-done — CRUD over the core domain objects **plus** the domain's
-   lifecycle/control actions (schedule, pause, cancel, resume, retry, archive,
-   revoke, approve, …) — must be built as **usable UI**, and the **primary
-   operator workflow must be exercised end-to-end through the UI** (not API-only;
-   the form is the `verification` concern's call). It is composable (`areas: ui,
-   api`). Do **not** select it for pure API services, CLIs, libraries, public/
-   marketing content sites, or read-only dashboards unless an operator UI is
-   explicitly required. Record as an assumption. See
-   `workflows/concerns/admin-console/concern.md`.
-2d. **Auto-select `auth` for any account-based / multi-tenant product.** When the
-   product has **accounts, users, tenants, orgs, sign-in/session semantics,
-   roles, or principal-scoped data or actions**, select `auth`: a real signup
-   (provisioning the account/tenant + owner), login/logout/sessions, server-side
-   RBAC + (for multi-tenant) a platform-admin, and isolation enforced **through
-   the authenticated principal** — with the backend behind the `auth-provider`
-   slot. It is composable (`areas: api, data, ui`); also **fill the
-   `auth-provider` slot** (default `auth-local-sessions`; an external IdP like
-   Auth0/OIDC is a swappable filler, never hardcoded). Do **not** select it for
-   anonymous public sites, libraries, single-user local CLIs, or machine-only
-   internal APIs unless user/tenant principals are explicit. Record as an
-   assumption. See `workflows/concerns/auth/concern.md`.
-2e. **Auto-select `domain-driven-design` for any domain-rich business product.** When the
-   product has non-trivial business entities with invariants, lifecycle, and relationships
-   (invoicing, CRM, ordering, billing, scheduling, ledgers — essentially any real business
-   app), select `domain-driven-design`: a ubiquitous language, explicit bounded contexts, and
-   behavior-rich aggregates whose roots enforce invariants in the domain layer. Composable
-   (no slot; `areas: data, api`); compose with the chosen `architecture-style` (DDD = *what* to
-   model, architecture-style = *how* to layer it). Do **not** select it for pure
-   presentation/marketing sites, thin CRUD-only tools with no business rules, or libraries with
-   no domain. Record as an assumption. See `workflows/concerns/domain-driven-design/concern.md`.
-2f. **Scan the full concern library by `## When to use`, high-precision.** Beyond the always-on
-   bullets above, enumerate every concern under `workflows/concerns/` and select one **only when
-   its `## When to use` MUST-have signal matches the product AND its stated negative/exclusion
-   criteria do not fire** — recording, per selected concern, the one-line evidence for why it
-   matched. No global match-all; an unjustified selection is over-selection drift. High-signal
-   triggers: `multi-tenancy` (tenants share the system), `authorization-model` (roles/permissions
-   beyond login), `event-sourcing` (audit/history/timeline is value-bearing), `cqrs` (divergent
-   read/write in a bounded context), `enterprise-integration-patterns` (async messaging / queues /
-   webhooks), `resilience` (synchronous external deps in the request path), `api-style` (any
-   networked interface — default REST or same-repo RPC), `caching-strategy` (read-heavy hot path,
-   tolerable staleness), `relational-data-modeling` (persists relational data),
-   `frontend-architecture` (non-trivial interactive UI), `twelve-factor` (a deployed service),
-   `concurrency-model` (real concurrency / background processing), `usage-metering` (usage-based
-   billing), `mcp-server` (exposes tools/data to LLM agents), the `databricks-*` family (targets
-   the Databricks lakehouse), and the pattern catalogs `design-patterns-gof` /
-   `enterprise-application-patterns` (recurring OO / enterprise persistence decisions). Also **fill
-   the exclusive `architecture-style` slot on signal** (it has no default): `onion-architecture`
-   or `clean-architecture` for a domain-centric system, `hexagonal-architecture` for many
-   symmetric adapters, `classic-layered` for thin/low-ceremony — leave it unfilled (recorded
-   assumption) only for trivial CRUD.
-2g. **Record each selected concern's `## Artifact Impact` into `concerns.md`** (and its context
-   digest). Each concern's `concern.md` declares, under `## Artifact Impact`, which artifacts its
-   selection must change (FEAT / TD / DATA_DESIGN / IMPLEMENTATION_PLAN / DESIGN_SYSTEM / …).
-   Carrying that forward is what makes the downstream framing/design/build prompts realize it and
-   lets reconcile-alignment's **Concern→Artifact Realization** check verify it — a selected concern
-   that leaves no trace in its declared artifacts is drift.
-3. **Fill each needed exclusive slot** (FEAT-006 slots; FEAT-011 FR-3). A slot is
-   an exclusive functional position a concern fills — one frontend framework, one
-   language runtime, etc. Determine which slots the product needs (**a web app
-   must fill `frontend-framework`** — leaving it empty and raw-serving HTML is the
-   bug this guards against; a runnable product fills `language-runtime`; **a web
-   app with a UI must also fill `e2e-framework`** — default `e2e-playwright`),
-   then for each needed slot resolve a filler in this order, first match wins:
-   1. **Operator override** — the slot's value in
-      `docs/helix/01-frame/concerns.local.yml`, if that file exists. Read it
-      **before** writing `concerns.md`.
-   2. **Shipped default** — the slot's value in `defaults:` of
-      `workflows/concerns/slots.yml`.
-   3. **Assumption** — if neither supplies a filler, record an assumption to
-      revisit; never make a silent pick.
-   Record the chosen filler **and its source** (`concerns.local.yml override`,
-   `slots.yml default`, or `assumption`) in `concerns.md`. Slot membership is
-   derived: a concern fills slot X iff its `concern.md` `## Slot` names X.
-   **Filling `e2e-framework` selects the tool; it is not e2e coverage.** A UI web
-   app must additionally have **≥1 core user-flow covered by a whole-stack e2e that
-   actually RUNS GREEN against the running app** — a **browser e2e** for a
-   client-rendered UI, or an **HTTP+HTML-assertion e2e** (drive the live server,
-   assert the rendered markup) for a server-rendered one; both are first-class. A
-   config plus a `.spec` file that never runs does not satisfy this. The
-   run-core-flow gate lives in the selected `e2e-framework` filler's practices
-   (e.g. `e2e-playwright` for the browser case) and the `verification` evidence
-   gate; an unexercised flow's AC is `UNTESTED`, not covered.
-3a. **Unmatched capability — decide by RISK, don't ignore or fabricate.** When the
-   brief needs a capability with no matching concern (e.g. an email-delivery
-   provider, an event-streaming bus, send-time optimization, usage-based billing,
-   a marketplace deploy), route it:
-   - **Clear, low-risk, well-understood** (a known provider, a standard
-     integration) → add a concern (provider-behind-abstraction — name the
-     capability/slot, let the provider fill it) or capture the choice in an ADR.
-   - **Material uncertainty** — unknown/changing API, cost, permissions/credentials,
-     correctness, or operational risk (this holds **even for a known vendor**:
-     billing, marketplaces, send-time optimization, queue design) → define a
-     **`tech-spike`** (02-design) and de-risk it before committing the design.
-     Prefer a **bounded, runnable** spike when feasible (small, time/scope-boxed);
-     when running is infeasible or unsafe (external/paid APIs, missing creds, long
-     benchmarks) record a **blocked spike** — why it could not run, what was read
-     or simulated instead, and which decisions stay **provisional**.
-   - **Third-party candidate not yet chosen?** When the capability would be
-     filled by a technology, product, or managed provider still under
-     consideration, write a **`component-profile`** (00-discover) per candidate
-     first: the public record, cited, with a fit verdict against the project's
-     vision and concerns. The profile is not a spike and does not by itself
-     meet the evidence bar below; it narrows the spike to what the record
-     cannot settle, and when the record settles the question alone it feeds
-     the ADR directly.
-   - **Anti-reframe: "known" means EVIDENCED, not familiar.** A capability is
-     "clear/low-risk" only when its design-defining facts are **evidenced** — by an
-     operator statement, a governing artifact, an existing implementation, a
-     docs/API proof, or a completed spike — **not** because the model is familiar
-     with the domain, and **not** because you picked a mechanism or named a
-     provider. Before routing such a capability to a concern or ADR, name its
-     **top 1-3 design-defining decisions** (anything that could change API shape,
-     data model, pricing/cost semantics, security/permissions, operational
-     guarantees, or work decomposition). If any is **assumed** rather than
-     evidenced, that is material uncertainty → `tech-spike`, **even when you have
-     chosen a provider and deferred its live integration** (deferring the live
-     provider de-risks integration timing, not the design-defining decision).
-     Deferring the external call does **not** defer the **app-side data the
-     current runnable slice's integration contract requires** — the events/records
-     the app must emit (e.g. usage-metering events for billing) are build-work for
-     the slice; build and verify them now. (Sequencing the outbound call to a later
-     slice is legitimate only once spike evidence, a blocked-spike rationale, or
-     guidance-needed is recorded — never a way to skip exercising a known vendor.) An
-     **operator-marked "spike/unknown" is authoritative** evidence of uncertainty —
-     do not demote it to a concern. The only alternative to a spike is a **recorded
-     assumption + residual-risk note**, acceptable *only* when the assumption is
-     reversible/non-blocking, explicitly provisional, or the spike is blocked —
-     never as an equal substitute when the design commits to the assumption. For a
-     **business/product** unknown a technical spike cannot answer (e.g. a pricing
-     model), record **guidance-needed** or a blocked spike instead of forcing a
-     technical spike.
-   Do not fabricate a concern for something not yet understood; do not silently
-   drop a brief capability. (Same rule applies in `evolve`; see
-   `workflows/modes/evolve.md`.)
-4. Write `docs/helix/01-frame/concerns.md` with the inferred selection (composable
-   concerns + the resolved slot fillers), recording each inferred concern as an
-   **assumption** (a recorded inference, not a confirmed choice) rather than
-   pausing to ask.
-5. Run the Conflict Detection below over the inferred set; record unresolved
-   conflicts as assumptions to revisit, never as a silent pick.
-6. Never overwrite an existing `concerns.md` by inference — inference only fills
-   an absent selection.
+- **`low` / `medium` (interactive)**: list concerns from `workflows/concerns/`
+  by category (tech stack, data, infrastructure, quality), ask about each
+  category, match answers, document project overrides, and write
+  `docs/helix/01-frame/concerns.md`.
+- **`high` (inferred)**:
+  1. Classify the product nature (web app, API service, CLI, data pipeline,
+     library) and seed applicable entries from `## New-project quality defaults`
+     above plus `## Source-code baseline (all autonomy levels)`.
+  2. Scan `workflows/concerns/` by each concern's `## When to use` and negative
+     exclusion criteria — select only on explicit product signal (e.g.,
+     `sample-data` for data-backed products, `admin-console` for operator-facing
+     UIs, `auth` + `auth-provider` slot for account/multi-tenant products,
+     `domain-driven-design` for domain-rich business rules, and an
+     `architecture-style` filler when warranted) and record one-line matching
+     evidence per concern. Never match-all.
+  3. Carry each selected concern's `## Artifact Impact` into `concerns.md` so
+     downstream prompts realize it and `align` can verify realization.
+  4. Fill every needed exclusive slot (`frontend-framework`, `e2e-framework`,
+     `language-runtime`, `auth-provider`, etc.) using the resolution order in
+     `workflows/modes/frame.md` §Concern slot resolution (`concerns.local.yml` →
+     `slots.yml` default → recorded assumption). Filling `e2e-framework` selects
+     the tool only; a UI web app still requires at least one core user flow
+     running green end-to-end (browser or HTTP+HTML) against the running app.
+  5. **Unmatched capability — decide by risk**: clear, evidenced low-risk
+     integrations become a project-owned concern/slot filler or ADR; material
+     uncertainty (assumed design-defining facts on API, data model, cost,
+     permissions, or guarantees — even for a known vendor or deferred live call)
+     follows `workflows/modes/design.md` step 4 (`component-profile` → bounded
+     `tech-spike` or recorded blocked spike; app-side integration data for the
+     current runnable slice is still built now; operator-marked "spike/unknown"
+     is authoritative; business unknowns record guidance-needed).
+  6. Write `docs/helix/01-frame/concerns.md` marking inferred entries as
+     `assumption`, run Conflict Detection below, and never overwrite an existing
+     `concerns.md` by inference.
 
 ## Conflict Detection
 
@@ -538,62 +381,22 @@ polished:
    may have stale digests and acceptance criteria.
 3. `/helix check` should recommend `POLISH` when concern changes are detected.
 
-## Observability applicability
+## Applicability Notes for Special Concerns
 
-During concern selection, consider `o11y-otel` for service operations and for
-agent development/CI commands that need persistent diagnostic evidence. Its
-`areas: all` allows selected practices to reach CLI, UI, data and infra work;
-it does not select the concern globally or mandate all service practices.
-Record matching sections in existing Concerns Why Active / Key Practices
-fields and preserve them in downstream context. Resolve the entire concern
-with the existing area matching; applicability sections are prose, not a new
-resolver mechanism. For an existing selection, propose an explicit adoption
-update instead of silently re-selecting it. Source-free prose without runtime
-diagnostics is excluded. See `workflows/concerns/o11y-otel/concern.md`.
-
-## Formal-methods applicability
-
-Consider `formal-methods` only when critical interacting state/rules and material
-failure cost or recurring defects justify it, or an explicit assurance requirement
-exists. Concurrency alone is insufficient. Follow the concern's positive and
-negative selection criteria; do not add it to an existing selection by inference.
-
-Record affected slices, risk, owner and chosen rigor in existing Concerns Why
-Active / Key Practices fields. Carry scope/rigor in Project Overrides when
-downstream compact context needs it, with authority pointing to the owning
-design/ADR. `areas: all` carries applicability context across work areas; it does
-not mandate model checking everywhere and creates no new resolver profile.
-
-For propagation completeness, an affected item realizes chosen-level obligations
-in acceptance and evidence; an unaffected item records a concrete exclusion
-reason there. That non-applicability disposition satisfies its concern AC/gate
-obligation without an analyzer/proof run. Review the reason against mapped code:
-an allegedly unrelated change to a modeled guard still requires rechecking.
-See `workflows/references/formal-methods.md`. Missing scope, stale evidence or
-unreviewed correspondence blocks the affected assurance claim, not unrelated
-work or legacy artifact structural validity.
-
-## UX adoption and readiness
-
-For affected new or changed interactive UI work, apply
-`workflows/references/ux-evidence.md`. A missing UX Coverage section is a
-blocking readiness finding, not retroactive invalidity of legacy instances.
-Static content and API-only work need no invented interactions. Check/Polish
-identify gaps; Frame/Evolve applies an authorized adoption update. No silent
-re-selection of existing projects.
-
-When an applicable design system is available as npm packages, use it and
-record availability, compatibility, package identity and installed-version
-integration evidence under packaged-design-system. For existing selections,
-apply an authorized adoption update; do not silently change libraries. Without
-an available suitable package, use the selected alternative or a project-owned
-concern. HELIX does not depend on a private design-system product.
-
-Framework and hosting selection do not add competing component libraries.
-Resolve component-owner and styling/toolchain conflicts through project
-overrides, citing the governing ADR where required.
-
-Use workflows/references/ux-evidence.md for the scoped coverage format. Carry
-its adoption obligation in compact context, verify full practices at execution,
-and require observed interaction results plus declared package/project quality
-check results before completion. Structure alone is not runtime proof.
+- **Observability (`o11y-otel`)**: consider for services and agent/CI commands
+  needing persistent diagnostic evidence (`areas: all` reaches CLI/UI/data/infra
+  without globally auto-selecting or mandating every service practice; exclude
+  source-free prose). Record matching sections in Why Active / Key Practices;
+  propose explicit adoption for existing selections (`workflows/concerns/o11y-otel/concern.md`).
+- **Formal methods (`formal-methods`)**: select only for critical interacting
+  state/rules with material failure cost or explicit assurance needs (never by
+  inference on existing selections; concurrency alone is insufficient). Carry
+  affected slices/rigor in Why Active / Project Overrides; unaffected work items
+  record a concrete exclusion reason instead of running an analyzer (`workflows/references/formal-methods.md`).
+- **UX & packaged design systems**: apply `workflows/references/ux-evidence.md`
+  to new or changed interactive UI work (missing UX Coverage blocks readiness,
+  not legacy validity; never silently re-select existing projects). When a
+  suitable npm design-system package is available, adopt it under
+  `packaged-design-system` with installed-version evidence; framework/hosting
+  choices do not add competing component libraries; structure alone is not
+  runtime proof.
