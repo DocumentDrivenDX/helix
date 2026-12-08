@@ -11,40 +11,23 @@ language-runtime
 
 ## Components
 
-- **Language**: Python; applications target the version their deploy runtime runs (3.12+ when the runtime allows), libraries target the lowest Python their consumers run
-- **Package manager**: uv — NOT pip, NOT poetry, NOT conda
-- **Virtual environment**: uv-managed (`.venv` via `uv sync`)
-- **Build backend**: `hatchling` with `uv-dynamic-versioning` for versioned packages
-- **Linter**: `ruff` — NOT flake8, NOT pylint
-- **Type checker**: `ty` (Astral) — NOT mypy, NOT pyright
-- **Test framework**: `pytest` with `pytest-cov`
-- **Property-based testing**: `hypothesis`
-- **Configuration**: `pydantic-settings` (TOML file sources plus environment) — one central typed `Settings` class; NOT bare `os.environ`/`os.getenv`, NOT `python-dotenv` called directly, NOT `dynaconf`/`configparser`
+- **Language & build**: Python (apps: deploy runtime, 3.12+ when allowed; libraries: lowest consumer Python); `uv` (`.venv` via `uv sync`; NOT pip/poetry/conda); `hatchling` + `uv-dynamic-versioning`
+- **Quality & tests**: `ruff` (NOT flake8/pylint); `ty` (Astral; NOT mypy/pyright); `pytest` + `pytest-cov` + `hypothesis` (property-based)
+- **Config**: `pydantic-settings` (TOML + env), single typed `Settings` class — NOT bare `os.environ`/`os.getenv`, direct `python-dotenv`, `dynaconf`, `configparser`
 
 ## Constraints
 
-- All code must pass `ty check` type checking
-- All code must pass `ruff check` and `ruff format --check`
-- Use `pyproject.toml` for all project metadata (not `setup.py`, not `setup.cfg`)
-- Pin Python version in `.python-version`
-- `requires-python` states the lowest supported Python, and CI runs the tests on that version; a library's floor is the lowest Python any consumer runtime runs, not a preferred version
-- All dependencies in `[project.dependencies]` or `[dependency-groups]` (dev); no `requirements.txt`
-- Use `[tool.uv.sources]` for custom package indexes (e.g., PyTorch CUDA wheels)
-- Tests in `tests/` directory; pytest markers for test categories (acceptance, contract, slow, fast)
-- Branch coverage enforced via `pytest-cov` with `fail_under`
-- All configuration is declared in one central `pydantic-settings` `BaseSettings` subclass (single module, e.g. `src/<package>/settings.py`); every setting is a typed field with a default or is required
-- Settings are instantiated once at the composition root (app/CLI entrypoint) and passed in; no `os.environ`/`os.getenv` reads and no module-level settings singletons elsewhere in the codebase
-- Secrets use `SecretStr`; missing or invalid config fails at startup, not at first use
-- Config layering and `.env` rules follow `twelve-factor`; here `settings_customise_sources` wires environment over `config/<env>.toml` over `config/default.toml` over field defaults (`.env` dev-only)
+- Gates: `ty check`, `ruff check`, `ruff format --check`
+- Metadata in `pyproject.toml` (no `setup.py`/`setup.cfg`); pin `.python-version`; `requires-python` = lowest supported Python (libraries: lowest consumer runtime, not preferred), tested in CI
+- Deps in `[project.dependencies]` / `[dependency-groups]` (dev), no `requirements.txt`; custom indexes (e.g. PyTorch CUDA wheels) in `[tool.uv.sources]`
+- Tests in `tests/` with pytest markers (`acceptance`, `contract`, `slow`, `fast`); branch coverage enforced via `pytest-cov` `fail_under`
+- One central `BaseSettings` subclass (e.g. `src/<package>/settings.py`), typed with default or required; instantiate once at composition root (app/CLI entrypoint) and pass in (no `os.environ`/`os.getenv` or module singletons elsewhere)
+- Secrets use `SecretStr`; invalid/missing config fails at startup. `twelve-factor` layering via `settings_customise_sources`: env > `config/<env>.toml` > `config/default.toml` > defaults (`.env` dev-only)
 
 ## When to use
 
-Python projects that benefit from fast dependency resolution and reproducible
-environments. Good for data services, APIs, ML pipelines, CLI tools, and
-libraries. uv is the single tool for venv creation, dependency resolution,
-and script running.
+Python data services, APIs, ML pipelines, CLI tools, and libraries needing fast resolution and reproducible envs (`uv` unifies venvs, deps, scripts).
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: pyproject.toml layout, dependency-group conventions, branch-coverage floor, central `Settings` class and its config-key contract (owner and source per key)
+- TD: `pyproject.toml` layout, dependency-group conventions, branch-coverage floor, central `Settings` class + config-key contract (owner/source per key)

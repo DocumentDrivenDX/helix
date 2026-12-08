@@ -3,168 +3,54 @@
 ## Category
 security
 
-Authorization is categorized as **security**, not architecture, because its
-defining failure is **Broken Access Control** (OWASP's #1 web application
-risk) — a principal performing an action or reading data they are not
-permitted to. The *shape* of the model (RBAC vs ABAC vs ReBAC) is a design
-decision, but the property it must hold — *every privileged action and data
-return is authorized, deny-by-default* — is a confidentiality/integrity
-guarantee.
+Categorized as **security** (not architecture): failure is **Broken Access Control** (OWASP #1) — every privileged action and data return must be authorized deny-by-default.
 
 ## Areas
 api
 
 ## Boundary
 
-This concern owns the **permission model and its enforcement** — *what* an
-authenticated principal may do to the resources they can legitimately reach, and
-the discipline that every state-changing and data-returning handler asks that
-question and refuses by default. It is composable and does **not** fill a slot.
+Owns the **permission model and server-side deny-by-default enforcement** on every state-changing and data-returning handler, proven by negative tests. Composable (no slot).
 
-For the family ownership table (auth / authorization-model / multi-tenancy /
-security-owasp, plus the admin-console and unity-catalog neighbors), and the
-ordering invariants (tenant predicate precedes permission; authn precedes
-authz; hardening does not substitute for the model), see
-[README-auth-family.md](../README-auth-family.md).
-
-This concern owns the one thing the rest of the family does not state: **there
-is a deliberately chosen permission model, every state-changing and
-data-returning handler authorizes the principal against it deny-by-default, and
-a negative test proves an unauthorized principal is refused.** Broken Access
-Control is the OWASP umbrella `security-owasp` names; this concern is the
-access-control *model* that prevents it.
+See [README-auth-family.md](../README-auth-family.md) for family ownership (`auth`, `authorization-model`, `multi-tenancy`, `security-owasp`, `admin-console`, `unity-catalog`) and ordering invariants (**tenant predicate precedes permission; authn precedes authz; hardening ≠ model**). `security-owasp` names Broken Access Control; this concern owns the model preventing it.
 
 ## Components
 
-- **Permission model** — the chosen model, stated in the TD. The spectrum:
-  - **RBAC** (roles → permissions; NIST INCITS 359). Principals hold roles;
-    roles carry permissions; access flows only through roles. Supports **role
-    hierarchies** (a senior role inherits a junior role's permissions) and
-    **separation of duties**. The fit for **stable, enumerable role sets**
-    (owner / admin / member / viewer). Simplest to reason about and audit;
-    strains when rules depend on per-request context or per-record relationships
-    ("role explosion").
-  - **ABAC** (attributes + policy; NIST SP 800-162). A decision evaluates
-    attributes of the **subject, resource, action, and environment** against
-    policy rules ("a manager may approve an expense **under $10k** during
-    **business hours**"). The fit for **context-rich, fine-grained,
-    attribute-dependent** rules. Most expressive; hardest to audit ("who can do
-    X?" is a policy-evaluation question, not a lookup).
-  - **ReBAC** (relationship tuples; Google Zanzibar). Permission is derived from
-    a **graph of relationships** stored as tuples (`object#relation@subject`,
-    e.g. `doc:readme#viewer@user:anna`), with permissions computed by traversing
-    the graph (groups, nesting, ownership, parent-folder inheritance). The fit
-    for **sharing / hierarchy / ownership graphs** (Drive-style "shared with me",
-    nested groups, folder inheritance). Scales relationship-driven sharing that
-    RBAC/ABAC model awkwardly; needs a tuple store and a consistency model
-    (Zanzibar's *zookie* bounds read staleness).
-  - These are **combinable** — RBAC with a tenant attribute, or ReBAC with
-    role-like relations, is common; the TD states the primary model and how
-    the others augment it.
-- **Decision point (PDP) and enforcement point (PEP)** — *where* the decision is
-  made and *where* it is enforced (NIST SP 800-162 / XACML vocabulary). The
-  **PDP** evaluates the model to a permit/deny; the **PEP** sits at the handler
-  and enforces it. **Centralizing the PDP** (a shared authorize() function, a
-  policy module, or an engine) keeps the rules in one auditable place; the PEP is
-  thin and carries no policy logic. **Policy-as-code** engines (OPA/Rego, AWS
-  Cedar / Amazon Verified Permissions, OpenFGA) externalize the PDP so policy is
-  declarative, versioned, and testable apart from the application.
-- **Permission check at the handler (PEP placement)** — every state-changing
-  (write/mutation) and data-returning (read) handler calls the decision point
-  before acting, on the **server**. UI affordance (hiding a button) is never the
-  authorization.
-- **Deny-by-default** — the absence of an explicit grant is a denial; a new
-  handler is closed until a check is added, not open until someone remembers to
-  close it.
-- **Least privilege** — principals and roles receive the **minimum** permissions
-  needed for their function; default roles are narrow, broad/superuser grants are
-  deliberate and few.
-- **Policy administration & audit** — where roles/permissions/policies are
-  authored (PAP) and the ability to answer "who can do X?" and "why was this
-  permitted?" — easiest under RBAC, a policy-evaluation question under ABAC, a
-  graph query under ReBAC.
+| Model | Basis / Standard | Best fit | Auditability & gotcha |
+|---|---|---|---|
+| **RBAC** | Roles → permissions (NIST INCITS 359; hierarchies, SoD) | Stable, enumerable roles (owner/admin/member/viewer) | Easiest audit; "role explosion" on per-record/context rules |
+| **ABAC** | Subject/resource/action/env attributes + policy (NIST SP 800-162) | Context-rich, fine-grained rules (e.g., <$10k in business hours) | Expressive; "who can do X?" needs policy evaluation |
+| **ReBAC** | Tuple graph `object#relation@subject` (Google Zanzibar) | Sharing ("shared with me"), folder inheritance, nested groups | Graph audit; needs tuple store + staleness model (*zookie*) |
+
+Models are **combinable** (e.g., RBAC + tenant attribute, ReBAC + role-like relations); TD states primary model and augmentations.
+
+- **PDP & PEP** (NIST SP 800-162 / XACML): centralized **PDP** (shared `authorize()`, policy module, or external engine like OPA/Rego, AWS Cedar, OpenFGA); thin server-side **PEP** at every mutating/data-returning handler (UI hiding ≠ authz).
+- **Deny-by-default, least privilege & PAP audit**: absence of grant denies (new handlers start closed); narrow default roles, rare recorded superuser grants; centralized admin answering "who can do X?" and "why permitted?".
 
 ## Constraints
 
-### A permission model is chosen deliberately and recorded
-
-- The model (RBAC / ABAC / ReBAC, or a named combination) and the **PDP/PEP
-  placement** (central decision point; thin enforcement at the handler;
-  in-process vs externalized policy engine) are an explicit decision stated in
-  the TD, justified against the selection criteria — not defaulted implicitly.
-- **Selection criteria**: choose **RBAC** for a **stable, enumerable role set**;
-  **ABAC** when decisions depend on **request/record context or attributes**;
-  **ReBAC** when permission follows a **relationship / sharing / ownership
-  graph**. Combine when one model leaves a class of rules awkward.
-
-### Deny-by-default
-
-- The absence of an explicit grant is a **denial**. A handler with no
-  authorization check is a defect, not an implicitly-public endpoint. New
-  handlers are closed until a check is added.
-
-### Every state-changing and data-returning handler authorizes
-
-- Every handler that **mutates state** or **returns data** authorizes the
-  principal against the model, **server-side**, before acting. There is **no
-  privileged path that acts or returns data without a permission decision**.
-- The check is enforced at a **central decision point** (a shared authorize()
-  /policy module/engine), not re-implemented ad hoc per handler — so the rules
-  are auditable in one place and a handler cannot quietly diverge.
-- The tenant predicate (see `multi-tenancy`) holds **before** the permission
-  check: authorization is intra-tenant and presumes the record is already in the
-  caller's tenant.
-
-### Least privilege
-
-- Roles/policies grant the **minimum** permissions for the function. Default
-  roles are narrow; broad or superuser grants are deliberate, few, and recorded.
-
-### Authorization is tested, not assumed
-
-- A **negative guard test exists**: a principal **without** the required
-  permission, calling a state-changing or data-returning handler, receives
-  **403/404 — not the action's effect or the data**. Happy-path-green (the
-  *permitted* principal succeeds) is necessary but not sufficient; the refusal of
-  the *unauthorized* principal is the guard branch the `verification` evidence
-  gate requires.
+- **Explicit model & PDP/PEP**: justify RBAC/ABAC/ReBAC (or combo) and in-process vs externalized PDP in the TD against selection criteria.
+- **Central server-side deny-by-default**: every mutating/data-returning handler calls the central PDP server-side (no ad hoc per-handler rules; missing check = defect); `multi-tenancy` tenant predicate precedes authz.
+- **Least privilege**: minimum permissions per role; narrow defaults, deliberate recorded broad grants.
+- **Negative guard test**: unauthorized principal gets **403/404** (never effect or data); happy-path-green alone fails `verification`.
 
 ## Drift Signals (anti-patterns to reject in review)
 
-- A state-changing or data-returning handler with **no authorization check** →
-  Broken Access Control; add the deny-by-default check at the handler
-- Authorization that only **hides UI** (no server-side check) → the API is open;
-  enforce on the server
-- A permission check **re-implemented ad hoc** in each handler → centralize the
-  decision (shared authorize() / policy module / engine) so rules are auditable
-- A handler **open by default** until someone adds a check → invert to
-  deny-by-default; absence of a grant denies
-- A **permission check standing in for the tenant predicate** (or vice versa) →
-  tenant isolation is `multi-tenancy`'s and precedes authorization; compose, do
-  not substitute
-- **Role explosion** — proliferating roles to encode per-record or contextual
-  rules → the signal RBAC is the wrong model; move that rule class to ABAC/ReBAC
-- Broad/superuser grants handed out **by default** → least privilege; narrow the
-  default, make broad grants deliberate
-- Model **defaulted implicitly** with no TD section weighing RBAC vs ABAC vs ReBAC and
-  PDP/PEP placement → state the decision
-- **No negative test** that an unauthorized principal is refused → add the
-  guard test; permitted-path-green is not done
+- Mutating/data-returning handler lacks authz check → Broken Access Control; add deny-by-default check
+- Authz only hides UI (no server-side check) → enforce server-side
+- Permission rules re-implemented ad hoc per handler → centralize in shared PDP (`authorize()` / policy module / engine)
+- Handler open by default until closed → invert to deny-by-default
+- Permission check substituting for tenant predicate (or vice versa) → `multi-tenancy` precedes authz; compose both
+- Role explosion encoding per-record/context rules in RBAC → move rule class to ABAC/ReBAC
+- Broad/superuser grants assigned by default → enforce least privilege
+- Model defaulted implicitly without TD rationale for RBAC/ABAC/ReBAC and PDP/PEP → record decision
+- No negative guard test proving unauthorized refusal → add 403/404 test
 
 ## When to use
 
-Any product with **roles or permissions beyond mere login** — where different
-principals may do different things (owner vs member, admin vs viewer), resources
-are shared on a graph, or actions depend on context/attributes. Compose with
-**`auth`** (authn/identity — who you are, distinct from what you may do),
-**`multi-tenancy`** (inter-tenant isolation — the tenant predicate precedes the
-permission check), and **`security-owasp`** (Broken Access Control is the OWASP
-umbrella this model prevents). `areas: api` scopes its practices to the handler
-/service layer where enforcement lives. Do **not** select it for
-**single-role / single-user tools** (a CLI or app where every authenticated
-user may do everything), anonymous public sites, or libraries with no principal
-— mere login without differentiated permissions is `auth`'s job, not this
-concern's.
+Products with **roles or permissions beyond mere login** — differentiated capabilities (owner vs member, admin vs viewer), resource sharing graphs, or context/attribute-gated actions. `areas: api`. Compose with `auth`, `multi-tenancy` (precedes authz), and `security-owasp`.
+
+Do **not** select for single-role/single-user tools (every authenticated user does everything), anonymous public sites, or libraries with no principal — mere login belongs to `auth`.
 
 ## Artifact Impact
 
@@ -174,9 +60,4 @@ Selecting this concern requires these artifacts to change (a selected concern ab
 
 ## ADR References
 
-Selecting this concern needs no ADR; `concerns.md` records it. Write an ADR only
-when the project deviates from a constraint here. The permission **model** and
-**PDP/PEP placement** are design choices stated in the TD, justified against the
-selection criteria (stable role set, context/attribute-rich rules,
-relationship/sharing graph), auditability ("who can do X?"), and, for ReBAC, the
-read-staleness/zookie model.
+No ADR for selection (`concerns.md` records it); write an ADR only on constraint deviation. Model and PDP/PEP placement are TD choices justified by selection criteria, auditability ("who can do X?"), and for ReBAC the read-staleness/*zookie* model.

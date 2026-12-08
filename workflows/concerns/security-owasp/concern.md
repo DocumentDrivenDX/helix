@@ -8,43 +8,27 @@ all
 
 ## Boundary
 
-This concern owns the **hardening posture** for the product (OWASP Top 10:
-injection, CSRF, secret handling, input validation, TLS, dependency auditing,
-parameterized queries, error-detail leakage) and the **audit-logging policy**
-for security-relevant events — what to log on authz denial, login failure,
-privilege escalation. It is composable, applies across every area, and does
-not fill a slot.
+Owns **hardening posture** (OWASP Top 10) and **audit-logging policy** (authz denial, login failure, privilege escalation). Composable across all areas; no slot.
 
-For the family ownership table (auth / authorization-model / multi-tenancy /
-security-owasp, plus the admin-console and unity-catalog neighbors) see
-[README-auth-family.md](../README-auth-family.md). Broken Access Control is the
-OWASP umbrella; `authorization-model` is the per-handler model that prevents
-it, and `multi-tenancy` is the tenant-predicate refinement — neither is
-restated here. This concern states the redaction and audit policy only;
-`o11y-otel` owns the instrumentation mechanics.
+Family ownership (auth / `authorization-model` / `multi-tenancy` / `security-owasp`, plus admin-console and unity-catalog): [README-auth-family.md](../README-auth-family.md). `authorization-model` owns per-handler Broken Access Control checks, `multi-tenancy` owns tenant predicates, and `o11y-otel` owns instrumentation mechanics (this concern defines redaction/audit policy only).
 
 ## Components
 
-- **Standard**: OWASP Top 10 (current edition)
-- **Dependency auditing**: language-specific tooling (see per-stack practices)
-- **Secret management**: environment variables or secret manager — never in code or config files
-- **TLS**: HTTPS/TLS required for all network-facing services
-- **Input validation**: at all system boundaries (API endpoints, file parsers, CLI args)
+- OWASP Top 10 (current edition) + per-stack dependency audit (below)
+- Env/secret-manager secrets, HTTPS/TLS, boundary validation (API, parsers, CLI)
 
 ## Constraints
 
-- No secrets, credentials, API keys, or tokens committed to source control
-- All external inputs validated before use; reject or sanitize at the boundary
-- Authentication and authorization on every protected endpoint: see `authorization-model`
-- Dependencies must be audited for known vulnerabilities before release
-- HTTPS/TLS enforced for all production network traffic
-- SQL queries must use parameterized queries / prepared statements — no string interpolation
-- Error responses must not leak implementation details (stack traces, internal paths, SQL errors)
+- No secrets, credentials, API keys, or tokens in VCS or config files.
+- Validate/sanitize external boundary inputs; prevent injection and CSRF.
+- Authn/authz per protected endpoint (`authorization-model`); pre-release dep audit; production HTTPS/TLS.
+- Parameterized queries / prepared statements only (no SQL interpolation).
+- Suppress stack traces, internal paths, and SQL errors in responses; redact secrets in audit logs.
 
 ## Per-Stack Dependency Audit Commands
 
 | Stack | Audit command |
-|-------|--------------|
+|-------|---------------|
 | Rust | `cargo deny check advisories` |
 | Go | `govulncheck ./...` |
 | TypeScript/Bun | `bun audit` |
@@ -53,17 +37,13 @@ restated here. This concern states the redaction and audit policy only;
 
 ## When to use
 
-All projects with network-facing services, user authentication, or data storage.
-Security is a cross-cutting concern — it is not a activity or a separate checklist,
-it applies throughout every activity of development.
+Projects with network services, auth, or data storage (cross-cutting across all activities). Exclude only offline tools with no network, auth, or untrusted input/storage.
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: how secrets, TLS, boundary input validation, and dependency auditing are handled
-- TEST_PLAN: authz-on-every-protected-endpoint, parameterized-query, and input-validation checks
+- `TD`: secrets, TLS, boundary validation, dependency audit
+- `TEST_PLAN`: endpoint authz, parameterized queries, input validation
 
 ## ADR References
 
-Selecting this concern needs no ADR; `concerns.md` records it. Write an ADR only
-when the project deviates from a constraint here.
+No ADR needed to select (`concerns.md` records it); write an ADR only for deviations.

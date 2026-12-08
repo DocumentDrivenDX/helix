@@ -11,58 +11,35 @@ language-runtime
 
 ## Components
 
-- **Language**: Rust (latest stable; MSRV pinned in `rust-toolchain.toml`)
-- **Build system**: Cargo workspace (resolver = "2")
-- **Edition**: 2024
-- **Configuration**: `figment` (layered sources) deserialized into one `serde` `Config` struct; `secrecy` for secrets — NOT scattered `std::env::var`, NOT `dotenvy` called from library code
-- **Toolchain pinning**: `rust-toolchain.toml` and `workspace.package.rust-version` must stay in lockstep
+- **Toolchain**: Rust latest stable, Edition 2024; `rust-toolchain.toml` locked to `workspace.package.rust-version`
+- **Build**: Cargo workspace (`resolver = "2"`), `[workspace.dependencies]`, `cargo deny`, `cargo machete`
+- **Errors / Config**: `thiserror` (libs), `anyhow` (bins); `figment` → central `serde` `Config`, `secrecy::SecretString` for secrets
 
 ## Constraints
 
-- All code must pass `cargo clippy --workspace --all-targets --no-deps -- -D warnings`
-- All code must pass `cargo fmt --all -- --check`
-- Workspace lints (`[workspace.lints]`) are authoritative; every crate opts in via `[lints] workspace = true`
-- `unsafe_code = "deny"` at the workspace level; any `unsafe` block requires a `// SAFETY:` comment and a local `#[allow(unsafe_code)]`
-- No `.unwrap()` in library crates — use `?` or explicit error handling
-- Use `thiserror` for library error types; use `anyhow` for application/binary error handling
-- Public API items must have `///` doc comments
-- All dependencies declared in `[workspace.dependencies]`; crates reference with `{ workspace = true }`
-- `cargo deny check` must pass (licenses, advisories, registry sources)
-- `cargo machete` must pass (no unused dependencies)
-- All configuration is declared in one central `Config` struct (single module/crate, e.g. `config.rs`) deserialized with `figment`; every field is typed with a default or is required
-- The `Config` is built once in the binary's `main` and passed in; no `std::env::var`/`env::vars` reads outside the config module, and no global config singletons in library crates
-- Secrets use `secrecy::SecretString` (no `Debug`/`Display` leakage); invalid or missing config fails at startup, not at first use
-- Config layering and `.env` rules follow `twelve-factor`; here `figment` merges the `Default` impl, `config/default.toml`, `config/<env>.toml`, then environment (`dotenvy` for dev builds only)
-- Repo-owned Rust commands run through a pinned-toolchain wrapper; do not rely on ambient `rustc`/`cargo` from PATH
+- Gates: `cargo clippy --workspace --all-targets --no-deps -- -D warnings`, `cargo fmt --all -- --check`, `cargo deny check` (licenses, advisories, registries), `cargo machete`.
+- Run repo-owned Rust commands via a pinned-toolchain wrapper; never rely on ambient `rustc`/`cargo` on `PATH`.
+- Every crate sets `[lints] workspace = true` and consumes deps via `{ workspace = true }`.
+- `unsafe` blocks require `// SAFETY:` + local `#[allow(unsafe_code)]`; no `.unwrap()` in libs (`?`/explicit handling); `///` docs on public API.
+- Build one central `Config` (`config.rs`, typed defaults/required) once in `main` and pass in — no `std::env::var`/`env::vars` outside config module, no global singletons in libs; fail at startup on missing/invalid config.
+- `twelve-factor` layering: `Default` → `config/default.toml` → `config/<env>.toml` → env (`dotenvy` dev-only, never in libs); `secrecy::SecretString` blocks `Debug`/`Display` leaks.
 
 ## Clippy Lint Policy
 
-Workspace-level `[workspace.lints.clippy]`:
-- `all`, `pedantic`, `nursery` at `warn` (lint group baseline)
-- `unwrap_used`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout` at `deny`
-- Selected pedantic/nursery lints may be `allow`-listed project-wide when they produce excessive noise; each allow must be documented in the workspace `Cargo.toml`
-
-Workspace-level `[workspace.lints.rust]`:
-- `unsafe_code = "deny"`
-- `unused_must_use = "deny"`
-- `missing_docs = "warn"`
-- `dead_code = "warn"`
+- `[workspace.lints.clippy]`: `all`, `pedantic`, `nursery` = `warn`; `unwrap_used`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout` = `deny`. Document workspace `allow` overrides in `Cargo.toml`.
+- `[workspace.lints.rust]`: `unsafe_code`, `unused_must_use` = `deny`; `missing_docs`, `dead_code` = `warn`.
 
 ## Profile Conventions
 
-- `[profile.dev]`: fast builds, `debug = 1`, deps at `opt-level = 1`
-- `[profile.release]`: `lto = "thin"`, `codegen-units = 8`, `strip = true`
-- `[profile.release-dist]` (CI only): `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`
-- `[profile.profiling]`: inherits release, `debug = 1`, `strip = false`
+- `dev`: fast builds, `debug = 1`, deps `opt-level = 1`
+- `release`: `lto = "thin"`, `codegen-units = 8`, `strip = true`
+- `release-dist` (CI): `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`
+- `profiling`: inherits `release`, `debug = 1`, `strip = false`
 
 ## When to use
 
-Performance-critical systems, CLI tools, infrastructure software, and projects
-where memory safety and zero-cost abstractions matter. The workspace lint policy
-above is the minimum bar; projects may tighten further via `[profile]` or
-additional deny-level lints.
+Performance-critical systems, CLIs, and infrastructure needing memory safety and zero-cost abstractions. Baseline minimum; tighten `[profile]` or deny lints as needed.
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: workspace lints, error-handling (thiserror/anyhow), unsafe policy, profile conventions, central `Config` struct and its config-key contract (owner and source per key)
+- `TD`: workspace lints, `thiserror`/`anyhow`, `unsafe` policy, profiles, central `Config` + config-key contract (owner/source per key)

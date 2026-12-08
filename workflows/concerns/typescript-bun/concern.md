@@ -11,50 +11,35 @@ language-runtime
 
 ## Components
 
-- **Language**: TypeScript (strict mode)
-- **Runtime**: Bun 1.x — NOT Node.js
-- **Package manager**: Bun (`bun install`, `bun add`) — NOT npm, NOT yarn, NOT pnpm
-- **Linter + Formatter**: Biome — NOT ESLint, NOT Prettier
-- **Test runner**: `bun:test` — NOT Vitest, NOT Jest
-- **Configuration**: `zod` schema parsed over merged layers (committed JSON files + `process.env`, which Bun also exposes as the equivalent `Bun.env`) in one `env.ts` — NOT scattered `process.env`/`Bun.env` reads, NOT `dotenv` (Bun loads `.env` natively)
-- **Workspace layout**: Bun workspaces (`workspaces` in root `package.json`)
-- **TypeScript config**: strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`
+- **TypeScript**: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`
+- **Runtime / PM**: Bun 1.x (`bun install`/`add`, `bun.lock`, Bun workspaces in root `package.json`)
+- **Lint / Format / Test**: Biome (tabs, width 100, `noUnusedImports: error`); `bun:test`
+- **Config**: Single `zod` schema (`env.ts`) over merged JSON + `process.env` (no `dotenv`; Bun loads `.env` natively)
 
 ## Constraints
 
-- All code must pass `tsc --noEmit` (or `bun run typecheck`) with strict config
-- All code must pass Biome lint + format check (`bun run lint`)
-- Scripts use `bun run`, not `npm run`
-- Use Bun-native APIs: `Bun.serve()` for HTTP (not `@hono/node-server` or similar Node adapters), `Bun.file()` for file I/O, `Bun.spawn()` for subprocesses
-- Do not use `tsx`, `ts-node`, or other TypeScript transpilers — Bun runs `.ts` natively
-- Do not add an `engines.node` field — this project targets Bun, not Node.js
-- No `package-lock.json` or `yarn.lock` — use `bun.lock`
-- No `node dist/index.js` start commands — use `bun src/index.ts`
-- Biome config: indent style tabs, line width 100, `noUnusedImports: error`
-- All configuration is declared in one central `zod` schema (single module, e.g. `env.ts`) that parses the merged layers (files + env) once at startup and exports a frozen, typed config object; invalid or missing config fails at startup, not at first use
-- `process.env` (or `Bun.env`) is read only inside the env module — use `process.env` so the module also runs under Next.js on Node or Edge, where `Bun.env` is undefined; the config object is built at the entrypoint and passed in
-- Secrets are never logged or serialized (wrap in a redacting type or omit from log output)
-- Config layering and `.env` rules follow `twelve-factor`; here `config/default.json` and `config/<env>.json` are deep-merged under `process.env` and parsed by the one `zod` schema (`.env.<env>`/`.env.local` are not used; Bun loads them natively, so set `--env-file` explicitly or none)
+- Gates: `tsc --noEmit` (or `bun run typecheck`) and `bun run lint` (Biome).
+- Use `bun run`, start via `bun src/index.ts`, lock with `bun.lock`, omit `engines.node`, and drop `tsx`/`ts-node` (native `.ts`).
+- Use Bun-native APIs: `Bun.serve()`, `Bun.file()`, `Bun.spawn()`.
+- Parse config once at startup in `env.ts` into a frozen typed object passed from the entrypoint; fail at startup on invalid/missing keys.
+- Read `process.env` only inside `env.ts` — prefer `process.env` over `Bun.env` so Next.js on Node/Edge (where `Bun.env` is undefined) works too. Never log/serialize secrets (redact or omit).
+- `twelve-factor` layering: `config/default.json` + `config/<env>.json` deep-merged under `process.env`. Avoid `.env.<env>`/`.env.local` (Bun auto-loads them — pass `--env-file` explicitly or none).
 
-## Drift Signals (anti-patterns to reject in review)
+## Drift Signals
 
-- `npm run` in scripts → must be `bun run`
-- `prettier` or `eslint` dependencies → replace with Biome
-- `vitest` or `jest` → replace with `bun:test`
-- `tsx` or `ts-node` → remove; Bun executes TypeScript natively
-- `@hono/node-server` or any `*-node-*` HTTP adapter → use `Bun.serve()`
-- `node dist/` start command → use `bun src/`
-- `engines.node` constraint → remove
-- `process.env.X` / `Bun.env.X` outside the env module → read from the typed config object
+- `npm run` → `bun run`
+- `prettier`/`eslint` → Biome
+- `vitest`/`jest` → `bun:test`
+- `tsx`/`ts-node` → remove
+- `@hono/node-server` or `*-node-*` HTTP adapters → `Bun.serve()`
+- `node dist/` start → `bun src/`
+- `engines.node` or `package-lock.json`/`yarn.lock` → remove (`bun.lock`)
+- `process.env.X`/`Bun.env.X` outside `env.ts` → typed config object
 
 ## When to use
 
-TypeScript projects using Bun as the runtime and package manager. Applies to
-monorepos and single-package projects alike. If a project historically drifted
-to Node.js tooling (npm, tsx, prettier, vitest), the concern documents the
-target state and the drift signals above identify what needs correction.
+TypeScript single-package or monorepo projects targeting Bun (not Node.js/npm/yarn/pnpm). Also defines target state and drift fixes for projects drifted toward Node tooling.
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: strict tsconfig, Bun-native APIs, workspace layout, Biome config, central env schema and its config-key contract (owner and source per key)
+- `TD`: strict tsconfig, Bun-native APIs, workspaces, Biome config, central `env.ts` + config-key contract (owner/source per key)

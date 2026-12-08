@@ -8,85 +8,31 @@ ui, api
 
 ## Boundary
 
-This concern owns the **operator product surface and its workflow-coverage
-target**: for an operator-facing product, the human operator can do their
-jobs-to-be-done from the UI. It is composable.
+Owns the **operator UI surface and workflow-coverage target**: human operators must perform CRUD over core domain objects plus lifecycle/control actions through usable UI, with the primary operator workflow exercised end-to-end through that UI (read-only dashboards over a backend pipeline fail). Composable (no slot).
 
-For access gating, `admin-console` references `auth` — the operator surface is
-what `auth` gates; see [README-auth-family.md](../README-auth-family.md) for
-the auth family ownership table. For evidence (`verification`), the e2e
-tool/form (`e2e-framework` slot), interaction quality (`ux-radix`), the stack
-(`frontend-framework` slot), and hardening (`security-owasp`), see those
-concerns directly.
-
-`admin-console` owns the one thing those do not state: **the operator's
-jobs-to-be-done — CRUD over the core domain objects plus the domain's
-lifecycle/control actions — must be built as usable UI, and the primary
-operator workflow must be exercised end-to-end through that UI.** A backend
-pipeline with read-only dashboards does not satisfy it.
+Access gating: `auth` ([README-auth-family.md](../README-auth-family.md)). Defers evidence (`verification`), E2E form (`e2e-framework`), interaction quality (`ux-radix`), stack (`frontend-framework`), and hardening (`security-owasp`).
 
 ## Components
 
-- **Manage the core domain objects**: create / read / update / delete the
-  product's primary entities through the UI (e.g. lists, records, templates,
-  campaigns) — not just view them.
-- **Lifecycle / control actions**: where a domain object has controllable state,
-  the operator can drive it from the UI — schedule, pause, cancel, resume,
-  retry, archive, revoke, approve, etc., as the domain requires.
-- **Primary operator workflow**: the end-to-end job the operator actually
-  performs, wired to the engine and reachable as a sequence of UI screens.
+- **Core CRUD**: create/read/update/delete primary entities (lists, records, templates, campaigns) via UI.
+- **Lifecycle/control actions**: UI state controls (schedule, pause, cancel, resume, retry, archive, revoke, approve).
+- **Primary operator workflow**: navigable UI flow wired to the engine for the main job-to-be-done.
 
 ## Constraints
 
-### Build the operator's jobs-to-be-done as usable UI — not a read-only shell
-
-- The operator must be able to **act**, not just observe: the core CRUD and the
-  domain's control actions exist as real UI screens wired to the engine.
-- "Read-only dashboard + backend job pipeline" is **not** an admin console — it
-  is the named drift signal this concern exists to catch.
-
-### Cover the primary operator workflow end-to-end through the UI
-
-- Identify the product's **primary operator workflow** (the main job-to-be-done)
-  and build it as a navigable UI flow.
-- It must be **exercised end-to-end through the UI**: the workflow starts from
-  the rendered UI surface and drives the **same controls an operator would use**.
-  A direct API-only e2e does NOT satisfy this concern. (`verification` records
-  the evidence; the `e2e-framework` slot supplies the form — a browser e2e for
-  client-rendered/interactivity-heavy UIs, or live-server HTTP + rendered-markup
-  assertions for server-rendered flows, per the verification concern.)
-
-### Stay in your lane
-
-- Do not re-specify evidence rules (`verification`), the e2e tool
-  (`e2e-framework`), interaction quality (`ux-radix`), the stack
-  (`frontend-framework`), security hardening (`security-owasp`), or access
-  gating (`auth`). Require the surface + the workflow coverage; let those own
-  the rest.
+- **Act, not observe**: real UI screens for CRUD + control actions wired to the engine.
+- **Through-the-UI E2E**: drive the primary workflow from rendered UI controls; API-only E2E fails (`e2e-framework` supplies browser E2E for interactive UIs or live HTTP + rendered-markup assertions for server-rendered flows; `verification` records evidence).
+- **Stay in lane**: require surface + workflow coverage; never re-specify `auth`, `verification`, `e2e-framework`, `ux-radix`, `frontend-framework`, or `security-owasp`.
 
 ## Drift Signals (anti-patterns to reject in review)
 
-- **Read-only dashboards + a backend pipeline, no operator actions** → the admin
-  console is missing; build the CRUD + control surface
-- CRUD exists in the **API** but there is no UI to drive it → not an operator
-  console; build the screens
-- A domain object with controllable state but **no pause/cancel/etc. control** in
-  the UI → lifecycle actions missing
-- The e2e drives the engine **programmatically / API-only**, skipping the UI →
-  does not satisfy the through-the-UI coverage target
-- "Slice" scoped to the backend mechanics, deferring the operator UI as
-  secondary → the operator surface IS the product for an operator-facing app
+- Read-only dashboard + backend pipeline with no operator actions
+- API-only CRUD with no UI, or controllable state missing pause/cancel/etc. controls
+- Programmatic / API-only E2E skipping the UI; backend-only slice deferring operator UI
 
 ## When to use
 
-Operator-facing / back-office / admin products — where a human operator (or
-admin) must manage mutable domain objects or lifecycle state through a UI. High
-autonomy auto-selects this concern for such products (see
-`workflows/references/concern-resolution.md`). Do **not** select it for pure API
-services, CLIs, libraries, public/marketing content sites, or read-only
-dashboards unless an operator UI is explicitly required. Compose with the
-`frontend-framework` slot, `ux-radix`, `verification`, the `e2e-framework` slot,
-and (usually) `auth`.
+Operator-facing / back-office / admin apps managing mutable objects or lifecycle state via UI; auto-selected at high autonomy (`workflows/references/concern-resolution.md`). Compose with `frontend-framework`, `ux-radix`, `verification`, `e2e-framework`, and usually `auth`. Exclude pure APIs, CLIs, libraries, public/marketing sites, or read-only dashboards unless operator UI is required.
 
 ## Artifact Impact
 
@@ -96,5 +42,4 @@ Selecting this concern requires these artifacts to change (a selected concern ab
 
 ## ADR References
 
-Selecting this concern needs no ADR; `concerns.md` records it. Write an ADR only
-when the project deviates from a constraint here.
+No ADR for selection (`concerns.md` records it); ADR only on constraint deviation.

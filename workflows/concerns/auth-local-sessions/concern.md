@@ -11,57 +11,32 @@ auth-provider
 
 ## Boundary
 
-This concern is the **default `auth-provider` slot filler** — a real, working,
-self-contained authentication backend that needs no external identity service.
-It supplies the *mechanism* the `auth` concern's product surface sits on. An
-external IdP (Auth0/OIDC, Clerk, …) is a **different filler of the same slot**,
-swapped in without changing call sites.
-
-For the family ownership table (and the boundaries with `auth`,
-`authorization-model`, `multi-tenancy`, and `security-owasp`) see
-[README-auth-family.md](../README-auth-family.md).
+Default `auth-provider` slot filler: self-contained auth backend needing no external IdP, supplying the mechanism behind `auth`. External IdPs (Auth0/OIDC, Clerk, …) fill the same slot and swap in without changing call sites. Family ownership (`auth`, `authorization-model`, `multi-tenancy`, `security-owasp`): [README-auth-family.md](../README-auth-family.md).
 
 ## Components
 
-- **Credential store**: principals with securely hashed passwords (e.g. PBKDF2/
-  bcrypt/argon2 with per-credential salt), stored in the project datastore.
-- **Sessions**: server-side sessions keyed by an HttpOnly cookie.
-- **Provider interface**: a single auth/identity interface the rest of the app
-  calls (signup, authenticate, resolve-principal, logout) so the backend is
-  swappable.
+- **Credential store**: principals with salted, work-factored password hashes (PBKDF2/bcrypt/argon2) in the project datastore
+- **Sessions**: server-side sessions keyed by an `HttpOnly` cookie
+- **Provider interface**: single auth interface (`signup`, `authenticate`, `resolve-principal`, `logout`) for swappability
 
 ## Constraints
 
-- Passwords are **hashed** (salted, work-factored) — never stored or logged in
-  plaintext.
-- Session cookies are **HttpOnly** (and Secure in production); sessions are
-  validated server-side on each protected request.
-- The app calls the **provider interface**, never local-session internals
-  directly — so swapping to an external IdP is a filler change, not a rewrite.
-- This filler is the runnable default; it does not preclude selecting an
-  external IdP filler for production (recorded as a slot swap / deferred-live).
+- Hash passwords with per-credential salt and work factor; never store or log plaintext
+- Set `HttpOnly` (and `Secure` in production) on session cookies; validate sessions server-side on every protected request
+- Call only the provider interface, never local-session internals, so IdP swap stays a filler change
+- Runnable default; does not preclude a production external IdP swap (slot swap / deferred-live)
 
-## Drift Signals (anti-patterns to reject in review)
+## Drift Signals
 
-- Plaintext or unsalted/un-work-factored passwords → use a real password hash
-- Client-readable session token (non-HttpOnly) or no server-side validation
-- App code reaching into local-session internals instead of the provider
-  interface → breaks swappability
+- Plaintext, unsalted, or non-work-factored passwords
+- Non-`HttpOnly` session tokens or skipped server-side validation
+- App code reaching into local-session internals instead of the provider interface
 
 ## When to use
 
-Fills `auth-provider` for any product that selects the `auth` concern and has no
-operator-chosen external IdP. It is the shipped default; operators override per
-project (`concerns.local.yml: auth-provider: <other-filler>`) to choose an
-external IdP filler instead.
+Products selecting `auth` without an operator-chosen external IdP. Shipped default; override per project (`concerns.local.yml: auth-provider: <other-filler>`) for an external IdP.
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: hashed-credential store, HttpOnly server-side sessions, single provider interface
+- TD: hashed-credential store, `HttpOnly` server-side sessions, single provider interface
 - DATA_DESIGN: principals with hashed passwords + server-side session store
-
-## ADR References
-
-Selecting this concern needs no ADR; `concerns.md` records it. Write an ADR only
-when the project deviates from a constraint here.

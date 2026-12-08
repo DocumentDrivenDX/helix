@@ -18,51 +18,35 @@ ui, frontend
 
 ## Boundary
 
-Owns basic user-visible behavior independently of framework, component library,
-brand or hosting. ux-radix and packaged-design-system compose this baseline; neither
-library adoption nor accessibility-friendly primitives prove a user flow works.
-a11y-wcag-aa owns compliance; e2e-framework owns the execution harness.
+Owns neutral user-visible behavior (framework-, library-, brand-, hosting-agnostic). `ux-radix` and `packaged-design-system` compose it; library adoption or accessible primitives alone never prove flows work. `a11y-wcag-aa` owns compliance; `e2e-framework` owns the harness.
 
 ## Constraints
 
-- Native links and navigation landmarks for destinations; visible current
-  location plus aria-current="page" where page navigation exists. Same-page
-  tabs use aria-selected and the tab pattern, not aria-current as a substitute.
-- All interactive flows complete by keyboard with visible focus. Apply composite
-  arrow keys/typeahead only to the actual widget pattern, not ordinary nav links.
-- Modal dialogs trap focus, have accessible names, support applicable dismissal,
-  and restore focus to their trigger or a logical successor. Non-modal popovers
-  allow focus to leave; do not impose modal trapping on them.
-- Async actions show progress, prevent duplicate submission while pending, and
-  show success/failure with a recovery path. Preserve entered data on failure.
-- Forms expose labels and actionable validation errors; placeholders alone are
-  not labels. Data surfaces have applicable loading, empty and error/retry states.
-- Destructive actions follow the project's explicit confirmation or recovery
-  contract. Irreversible/high-impact actions require confirmation; reviewed undo
-  may govern low-risk reversible actions. Never silently delete.
-- Search exposes query, results/no-results and reset. Plain text filtering does
-  not require a combobox; selectable suggestions use the matching widget pattern.
+- **Nav**: native links + landmarks; visible current location + `aria-current="page"` (same-page tabs use `aria-selected` + tab pattern, not `aria-current`).
+- **Keyboard**: keyboard-completable flows with visible focus; arrow keys/typeahead only on matching widgets, not nav links.
+- **Overlays**: modals trap focus, have accessible names, dismiss, restore focus to trigger/successor; non-modal popovers let focus leave.
+- **Async**: show progress, block duplicate submits, show success/failure with recovery, preserve input on failure.
+- **Forms & data**: real labels (not placeholders), actionable errors; loading, empty, error/retry states.
+- **Destructive**: confirm irreversible/high-impact (reviewed undo for low-risk reversible); never silently delete.
+- **Search**: query, results/no-results, reset; plain filter needs no combobox, selectable suggestions use matching widget.
 
 ## When to use
 
-Interactive user interfaces. Static content, pure APIs and source-free prose
-record non-applicability rather than inventing interaction flows. Patterns apply
-only to affected surfaces. Existing ux-radix selections inherit this baseline;
-select it directly with other libraries, without selecting Radix as a side effect.
+Interactive UIs (affected surfaces only). Static content, pure APIs, and source-free prose record non-applicability instead of inventing flows. `ux-radix` inherits this baseline; select directly with other libraries without Radix.
 
 ## Artifact Impact
 
-- USER_STORIES: applicable UX behaviors as stable observable acceptance criteria
-- DESIGN_SYSTEM: app-specific navigation, state, modality and recovery conventions
-- TEST_PLAN: UX Coverage in affected story test plans names the AC IDs the tests cite
-- IMPLEMENTATION_PLAN: interaction results linked from the story test plan's Executable Proof per `workflows/concerns/verification/practices.md`
+- USER_STORIES: UX behaviors as observable ACs
+- DESIGN_SYSTEM: nav, state, modality, recovery rules
+- TEST_PLAN: UX Coverage in affected STPs names cited AC IDs
+- IMPLEMENTATION_PLAN: results linked from STP Executable Proof (`workflows/concerns/verification/practices.md`)
 
 ## Drift Signals
 
-- Only token audit or unit snapshots offered as interaction proof
-- Active nav color with no aria-current, invisible focus, silent failures
+- Token audits/unit snapshots alone as interaction proof
+- Active nav color without `aria-current`, invisible focus, silent failures
 - Universal focus traps, arrow-key nav, or combobox filters without pattern fit
-- An affected STP missing UX Coverage or an exclusion with no reason
+- Affected STP missing UX Coverage or unreasoned exclusion
 
 ## Practices by activity
 

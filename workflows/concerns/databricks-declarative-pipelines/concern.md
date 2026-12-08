@@ -8,164 +8,52 @@ data, infra
 
 ## Platform
 
-**Platform-specific (Databricks).** Lakeflow Spark Declarative Pipelines (SDP) —
-**formerly Delta Live Tables (DLT)** — is Databricks' declarative ETL framework.
-It is one component of **Lakeflow** (with **Lakeflow Connect** for ingestion and
-**Lakeflow Jobs**, formerly Workflows, for orchestration). Existing DLT code
-runs unchanged; the current API names are preferred going forward.
+**Platform-specific (Databricks).** Lakeflow Spark Declarative Pipelines (SDP, formerly DLT), with Lakeflow Connect (ingestion) and Lakeflow Jobs (orchestration, formerly Workflows). Legacy DLT runs unchanged; prefer current APIs.
 
 ## Boundary
 
-This concern owns **declarative ETL on Databricks** — defining datasets and
-transformations and data-quality expectations, and letting the framework manage
-the dependency DAG, incremental processing, and quality enforcement. It must not
-duplicate its neighbors:
+Owns **declarative ETL on Databricks**: datasets, transforms, and expectations with framework-managed DAG and incremental processing. Composable (no slot).
 
-- **Generic data modeling / `domain-driven-design`** owns *what the data means*
-  — the logical model the pipeline's datasets realize. This concern owns *how
-  the transformation is declared and run*. Do not re-derive the domain model in
-  pipeline terms.
-- **`enterprise-integration-patterns` (EIP)** owns **asynchronous messaging and
-  integration across system boundaries** — channels, routers, idempotent
-  receivers, dead-letter handling for message flow. Declarative pipelines own
-  **in-pipeline batch/streaming dataset transformation** with a
-  framework-managed DAG. They relate at ingestion (a pipeline may read a Kafka/
-  Kinesis source), but the **expectation/DAG/incremental** machinery here is not
-  EIP's channel/router machinery — name the pipeline pattern; leave cross-system
-  messaging to EIP. (A pipeline reading from a broker still respects EIP's
-  at-least-once/idempotency reality at the ingestion edge.)
-- **`unity-catalog`** *governs* the datasets the pipeline produces (its streaming
-  tables and materialized views land in a `catalog.schema`); this concern
-  *produces* them. Do not restate the grant model here.
-- **`testing` / `verification`** own test strategy and the evidence gate. This
-  concern owns the **declarative data-quality expectations** that run as part of
-  the pipeline — a complementary, in-pipeline quality control, not a replacement
-  for unit/e2e testing.
+- **`domain-driven-design` / data modeling**: logical data meaning; SDP owns declarative execution.
+- **`enterprise-integration-patterns` (EIP)**: cross-system async messaging (channels, routers, idempotent receivers, DLQ); SDP owns in-pipeline transforms/expectations/DAG (broker edges still honor EIP at-least-once/idempotency).
+- **`unity-catalog`** governs outputs (`catalog.schema`, grants, lineage); **`testing` / `verification`** own test strategy/evidence gate (expectations complement, never replace, unit/e2e tests).
 
 ## Components
 
-A pipeline is a set of **declarative datasets**; the framework builds the
-**dependency DAG** from how datasets reference each other, resolves order
-automatically, and processes data **incrementally**.
-
-### Datasets — declared, not orchestrated by hand
-- **Streaming table** — incrementally processes an append/streaming source.
-  Python: `@dp.table` (legacy `@dlt.table`); SQL: `CREATE OR REFRESH STREAMING
-  TABLE`.
-- **Materialized view** — a transformation kept up to date. Python:
-  `@materialized_view` (legacy via `@dlt.table` on a batch query); SQL:
-  `CREATE OR REFRESH MATERIALIZED VIEW`.
-- **Temporary view** — intermediate, not published. Python: `@temporary_view`
-  (legacy `@dlt.view`).
-- Python import: `from pyspark import pipelines as dp` (legacy `import dlt`).
-
-### Data-quality expectations — declared on the dataset
-Constraints evaluated on each row; three **actions**:
-- **warn** (default / retain) — invalid records are **kept** and the violation is
-  **reported** in metrics.
-  - Python: `@dp.expect("valid_ts", "ts > '2012-01-01'")`
-  - SQL: `CONSTRAINT valid_ts EXPECT (ts > '2012-01-01')`
-- **drop** — invalid records are **dropped** before write; reported in metrics.
-  - Python: `@dp.expect_or_drop("valid_page", "page_id IS NOT NULL")`
-  - SQL: `... EXPECT (...) ON VIOLATION DROP ROW`
-- **fail** — invalid records **halt the pipeline update**.
-  - Python: `@dp.expect_or_fail("valid_count", "count > 0")`
-  - SQL: `... EXPECT (...) ON VIOLATION FAIL UPDATE`
-- **Grouped**: `@dp.expect_all(dict)`, `@dp.expect_all_or_drop(dict)`,
-  `@dp.expect_all_or_fail(dict)`.
-- Violations surface in the pipeline's **Data Quality** tab / **event log**
-  metrics (warn and drop record metrics; fail halts the run).
-
-### Framework-managed concerns
-- **Automatic dependency resolution** and DAG construction from dataset
-  references.
-- **Incremental processing** for streaming tables; **CDC** via **AUTO CDC /
-  `APPLY CHANGES`** for change-data-capture upserts.
-- **Automatic lineage** (composes with `unity-catalog`).
-- **Development vs production** execution modes (dev: fast iteration / reused
-  compute; prod: fresh compute, retries).
-- **Unit testing** of transformation logic.
+- **Datasets** (framework builds DAG and runs incrementally; `from pyspark import pipelines as dp`, legacy `import dlt`): *streaming table* (incremental/append: `@dp.table` / `@dlt.table` / `CREATE OR REFRESH STREAMING TABLE`); *materialized view* (kept-fresh: `@materialized_view` / batch `@dlt.table` / `CREATE OR REFRESH MATERIALIZED VIEW`); *temporary view* (unpublished: `@temporary_view` / `@dlt.view`).
+- **Expectations** (row-level; metrics in Data Quality tab / event log): *warn* (default retain+metric: `@dp.expect("name", "pred")` / `CONSTRAINT name EXPECT (pred)`), *drop* (drop+metric: `@dp.expect_or_drop(...)` / `ON VIOLATION DROP ROW`), *fail* (halt run: `@dp.expect_or_fail(...)` / `ON VIOLATION FAIL UPDATE`), grouped `@dp.expect_all[_or_drop|_or_fail](dict)`.
+- **Framework-managed**: DAG resolution, incremental state, CDC (**AUTO CDC / `APPLY CHANGES`**), lineage (`unity-catalog`), **dev** (reused compute) vs **prod** (fresh compute, retries) modes, transformation unit tests.
 
 ## Constraints
 
-### Declare datasets and transformations; let the framework orchestrate
-- Datasets are **declared** (streaming table / materialized view / temporary
-  view) and the framework builds the **dependency DAG**, resolves order, and
-  processes **incrementally**. Do not hand-roll orchestration, dependency wiring,
-  or manual incremental bookkeeping that the framework owns.
-- Use the **streaming table** for incremental/append sources and the
-  **materialized view** for kept-fresh transformations — chosen deliberately,
-  not by defaulting everything to one.
-
-### Every dataset declares data-quality expectations
-- Each published dataset declares **expectations** with the **action chosen to
-  match intent**: **warn** to observe-and-keep, **drop** to quarantine bad rows
-  from the target, **fail** to halt on a violation that must never pass. A
-  published dataset with **no** expectations is a quality gap.
-- **fail** is for invariants that must never reach downstream; **drop** for rows
-  that should not pollute the target but should not stop the pipeline; **warn**
-  for observe-only. Reserve **fail** for genuine must-not-pass invariants (it
-  halts the run).
-
-### CDC uses the framework's change-apply, not hand-rolled merges
-- Change-data-capture upserts use **AUTO CDC / `APPLY CHANGES`**, not a
-  hand-written merge that re-implements the framework's CDC handling.
-
-### Datasets land in Unity Catalog
-- The pipeline's published tables/views land in a governed `catalog.schema` and
-  are governed by **`unity-catalog`** (grants, ownership, lineage). Do not write
-  to ungoverned/legacy locations.
-
-### Dev vs prod modes are distinct
-- Use **development** mode for iteration and **production** mode for scheduled
-  runs (fresh compute, retries) — do not ship dev-mode shortcuts to production.
+- **Declarative datasets & DAG**: choose streaming table vs materialized view deliberately; let SDP own DAG, ordering, and incremental state — no hand-rolled orchestration or bookkeeping.
+- **Expectations on every published dataset**: match action to intent — **warn** (observe-only), **drop** (quarantine bad rows without halting), **fail** (must-not-pass invariants only; halts run). No expectation-less published datasets.
+- **Framework CDC**: use **AUTO CDC / `APPLY CHANGES`**, not hand-rolled merges.
+- **Governed output**: publish to Unity Catalog `catalog.schema` (`unity-catalog`), never ungoverned/legacy locations.
+- **Dev vs prod**: iterate in dev mode; run scheduled prod pipelines in prod mode (fresh compute, retries).
 
 ## Drift Signals (anti-patterns to reject in review)
 
-- Hand-rolled orchestration / dependency wiring / manual incremental bookkeeping
-  that the framework manages → declare datasets and let SDP build the DAG and
-  process incrementally
-- A **published dataset with no expectations** → declare expectations; choose
-  warn/drop/fail to match the data-quality intent
-- **fail** used where a row should merely be dropped (needlessly halting the
-  pipeline), or **warn** used where a bad row must never reach downstream → match
-  the action to intent
-- A hand-written CDC merge re-implementing change handling → use **AUTO CDC /
-  `APPLY CHANGES`**
-- Pipeline output written to an **ungoverned/legacy location** instead of a
-  Unity Catalog `catalog.schema` → publish into the governed namespace
-- **Dev-mode** behavior (reused compute, skipped retries) shipped to production →
-  run scheduled pipelines in production mode
-- Expectations treated as a **substitute for unit/e2e testing** → expectations
-  are in-pipeline data-quality control; compose with `testing`/`verification`
+- Hand-rolled orchestration, dependency wiring, or incremental bookkeeping
+- Published dataset lacking expectations; `fail` where rows should drop, or `warn` on must-not-pass invariants
+- Hand-written CDC merge instead of AUTO CDC / `APPLY CHANGES`
+- Output outside Unity Catalog `catalog.schema`
+- Dev-mode shortcuts (reused compute, skipped retries) shipped to production
+- Expectations substituting for unit/e2e tests (`testing` / `verification`)
 
 ## When to use
 
-A product that runs **ETL on the Databricks lakehouse as declarative pipelines**
-— ingest + transform into streaming tables and materialized views with
-data-quality expectations, letting the framework own orchestration and
-incremental processing. This is the data-pipeline member of the Databricks
-family; select it together with **`unity-catalog`** (which governs the datasets
-it produces) and, when the product is a Databricks-hosted app reading those
-datasets, **`databricks-apps`**. It is composable (no slot); `areas: data, infra`
-scopes its practices to the data and pipeline/infra work items.
+Products running **Databricks lakehouse ETL as declarative pipelines**; pair with `unity-catalog` and (if app-consumed) `databricks-apps`. Composable (no slot); `areas: data, infra`.
 
-Do **not** select it for ETL that does not run on Databricks, or for a thin
-app with no pipeline — use the generic data-modeling / EIP concerns there, and
-relate (do not duplicate) them here.
+Do **not** select for non-Databricks ETL or thin apps without pipelines (use generic data-modeling / EIP).
 
 ## Artifact Impact
 
-Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- TD: declarative datasets + framework-managed DAG/incremental; AUTO CDC / APPLY CHANGES; dev vs prod modes; states dataset shape (streaming-table vs materialized-view), expectation policy (warn/drop/fail), CDC strategy
-- DATA_DESIGN: published streaming tables/materialized views landing in a governed catalog.schema
+- TD: declarative datasets + DAG/incremental, AUTO CDC / APPLY CHANGES, dev vs prod modes, dataset shape, expectation policy (warn/drop/fail), CDC strategy
+- DATA_DESIGN: streaming tables/materialized views in governed `catalog.schema`
 - data-quality-expectations: per-dataset expectations
 - TEST_PLAN: transformation-logic unit tests
 
 ## ADR References
 
-Selecting this concern needs no ADR; `concerns.md` records it. Write an ADR
-only when the project deviates from a constraint here. A material
-uncertainty (source-system semantics, ingestion volume, CDC ordering) is a
-`tech-spike`, not a silent assumption (see
-`workflows/references/concern-resolution.md`).
+No ADR for selection (`concerns.md` records it); ADR only on deviation. Source semantics, volume, or CDC ordering uncertainties → `tech-spike` (`workflows/references/concern-resolution.md`).

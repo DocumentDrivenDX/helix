@@ -6,207 +6,36 @@ testing
 ## Areas
 api, infra
 
+## Boundary
+
+Owns ephemeral Kubernetes-in-Docker (`kind`) clusters for integration/E2E testing against a real multi-service stack. `e2e-kind` owns the ephemeral test cluster; `k8s-kind` owns the dev-workflow cluster. `testing` owns overall test strategy; `e2e-framework` owns browser harnesses.
+
 ## Components
 
-- **Cluster runtime**: kind (Kubernetes in Docker)
-- **Cluster config**: `deploy/kind-config.yaml` with NodePort mappings for service access
-- **Infrastructure manifests**: Kubernetes YAML or Helm charts for all services
-- **Test data seeding**: Deterministic seed scripts that populate realistic data
-- **Test harness**: Language-appropriate test framework running against the live cluster
-- **Lifecycle management**: Scripts to create, seed, test, and tear down the cluster
-- **Boundary**: `e2e-kind` owns the ephemeral test cluster; `k8s-kind` owns the dev-workflow cluster.
+- **Cluster runtime & config**: `kind` + `deploy/kind-config.yaml` (`kind.x-k8s.io/v1alpha4`, cluster `<project>-test`, `extraPortMappings` mapping NodePort `containerPort`s like `30000`/`30432` to `hostPort`s for localhost access without port-forwarding).
+- **Infrastructure manifests**: K8s YAML or Helm charts for every runtime dependency (DBs, caches, brokers, auth).
+- **Test data seeding**: deterministic, idempotent seed mechanism completing in <30s.
+- **Test harness**: host-run via NodePorts (most common), in-cluster K8s Job via service DNS, or optional chaos tests (pod kills `kubectl delete pod --grace-period=0`, `NetworkPolicy` partitions, `kubectl rollout restart`, recovery without data loss).
+- **Lifecycle script**: self-contained create → `docker build` + `kind load docker-image` → deploy → readiness wait → migrate → seed → test → teardown (supports `KEEP_CLUSTER=1` for debugging).
 
 ## Constraints
 
-- Tests run against a real kind cluster, not mocks — services are real containers
-  with real networking
-- Every service the application depends on must be deployed in the cluster
-  (databases, caches, message brokers, auth providers)
-- Test data must be deterministic and idempotent — re-running the seed produces
-  the same state
-- Tests must be self-contained — they create their cluster, seed data, run, and
-  clean up
-- NodePort mappings in `deploy/kind-config.yaml` provide localhost access to services
-  without port-forwarding
-- The cluster is ephemeral — created for the test run, destroyed after
-- Tests must work in both local development and CI environments
+- **Real containers, zero mocks**: deploy every runtime dependency as a real container with real networking in an ephemeral cluster (created per run, destroyed after), identical locally and in CI.
+- **Ordered startup + readiness gates**: deploy in strict order — (1) Namespace, (2) Databases (PostgreSQL/Redis/ClickHouse), (3) Brokers (Redpanda/Kafka), (4) Auth (Keycloak/mock OIDC), (5) Readiness probes/waits (`kubectl wait --for=condition=ready`, `pg_isready`, `/health`), (6) Migrations (K8s Job), (7) Seed data (K8s Job or host), (8) Application last.
+- **Deterministic, realistic seeding**: non-empty and non-minimal (exercises pagination, search, filtering, edge cases), deterministic (fixed UUIDs/seeds, `ON CONFLICT DO NOTHING` idempotency), documented (known test user/credentials + data manifest), and <30s. Choose pattern by need: SQL script (`scripts/seed.sql`), app command (`bun run seed` / `cargo run --bin seed` for business logic), K8s Job (`k8s/seed-job.yaml` for in-cluster network), or harness fixtures (`tests/fixtures/*.json`).
+- **CI parity & diagnostics**: CI (e.g., `helm/kind-action@v1`) builds and `kind load`s the app image, runs the same setup/test flow, captures pod logs (`kubectl logs --tail=100`) and artifacts on failure, and always deletes the cluster (`if: always()`).
 
-## Kind Configuration Pattern
+## Drift Signals (anti-patterns to reject in review)
 
-```yaml
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-name: <project>-test
-nodes:
-  - role: control-plane
-    extraPortMappings:
-      - containerPort: 30000
-        hostPort: <app-port>
-        protocol: TCP
-      - containerPort: 30432
-        hostPort: 5432
-        protocol: TCP
-```
-
-NodePort services in the cluster map to `containerPort` values; `hostPort`
-is how tests connect from the host.
-
-## Service Stack Pattern
-
-Deploy services in dependency order:
-
-1. **Namespace** — isolate test resources
-2. **Databases** (PostgreSQL, Redis, ClickHouse) — stateful services first
-3. **Message brokers** (Redpanda/Kafka) — if the app uses event streaming
-4. **Auth** (Keycloak, mock OIDC) — if the app uses authentication
-5. **Wait for readiness** — probe each service before proceeding
-6. **Migrations** — run schema migrations as a Kubernetes Job
-7. **Seed data** — run seed script as a Kubernetes Job or from the host
-8. **Application** — deploy the app last, after infrastructure is healthy
-
-Use Kubernetes readiness probes or explicit health checks (`pg_isready`,
-HTTP `/health`) between steps.
-
-## Test Data Requirements
-
-The seed must produce a realistic, non-trivial dataset:
-
-- **Not empty** — empty state tells you nothing about whether the app works
-- **Not minimal** — include enough data to exercise pagination, search,
-  filtering, and edge cases
-- **Deterministic** — use fixed UUIDs, fixed seeds for random generators,
-  `ON CONFLICT DO NOTHING` for idempotency
-- **Documented** — include a known test user/credential for interactive
-  testing and a data manifest describing what was seeded
-- **Fast** — seed should complete in under 30 seconds
-
-### Seed approaches by project type
-
-| Pattern | Example | When to use |
-|---------|---------|-------------|
-| **SQL seed script** | `scripts/seed.sql` | Simple schemas, no app logic in seeding |
-| **App seed command** | `bun run seed`, `cargo run --bin seed` | Seed requires app business logic |
-| **Kubernetes Job** | `k8s/seed-job.yaml` | Seed runs inside the cluster network |
-| **Test fixture files** | `tests/fixtures/*.json` | Data loaded by test harness at runtime |
-
-## Test Harness Patterns
-
-### From the host (most common)
-
-Tests run on the host machine, connecting to cluster services via NodePorts:
-
-```bash
-# Stand up cluster
-kind create cluster --config deploy/kind-config.yaml
-kubectl apply -f k8s/
-# Wait for readiness
-kubectl wait --for=condition=ready pod -l app=postgres --timeout=60s
-# Seed
-kubectl apply -f k8s/seed-job.yaml
-kubectl wait --for=condition=complete job/seed --timeout=60s
-# Test
-DATABASE_URL=postgres://user:pass@localhost:5432/testdb <test-command>
-# Tear down
-kind delete cluster --name <project>-test
-```
-
-### Inside the cluster
-
-Tests run as Kubernetes Jobs inside the cluster, using service DNS:
-
-```bash
-kubectl apply -f k8s/test-job.yaml
-kubectl wait --for=condition=complete job/e2e-tests --timeout=300s
-kubectl logs job/e2e-tests
-```
-
-### Chaos testing (advanced)
-
-Tests inject failures while the application is running:
-
-- Pod kills: `kubectl delete pod <name> --grace-period=0`
-- Network partitions: NetworkPolicy rules
-- Rolling restarts: `kubectl rollout restart deployment/<name>`
-- Recovery verification: confirm the app recovers without data loss
-
-## Lifecycle Script Pattern
-
-Wrap the full lifecycle in a script:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-CLUSTER_NAME="<project>-test"
-
-# Always create fresh
-kind delete cluster --name "$CLUSTER_NAME" 2>/dev/null || true
-kind create cluster --name "$CLUSTER_NAME" --config deploy/kind-config.yaml
-
-# Build and load app image
-docker build -t <project>:test .
-kind load docker-image <project>:test --name "$CLUSTER_NAME"
-
-# Deploy infrastructure
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/postgres.yaml
-kubectl apply -f k8s/redis.yaml
-kubectl wait --for=condition=ready pod -l app=postgres -n <ns> --timeout=60s
-
-# Migrate and seed
-kubectl apply -f k8s/migrate-job.yaml -n <ns>
-kubectl wait --for=condition=complete job/migrate -n <ns> --timeout=120s
-kubectl apply -f k8s/seed-job.yaml -n <ns>
-kubectl wait --for=condition=complete job/seed -n <ns> --timeout=60s
-
-# Deploy app
-kubectl apply -f k8s/app.yaml -n <ns>
-kubectl wait --for=condition=ready pod -l app=<project> -n <ns> --timeout=60s
-
-# Run tests
-<test-command>
-
-# Cleanup (optional — keep for debugging with KEEP_CLUSTER=1)
-if [[ "${KEEP_CLUSTER:-0}" != "1" ]]; then
-  kind delete cluster --name "$CLUSTER_NAME"
-fi
-```
-
-## CI Integration
-
-```yaml
-# GitHub Actions example
-jobs:
-  e2e:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: helm/kind-action@v1
-        with:
-          config: deploy/kind-config.yaml
-          cluster_name: <project>-test
-      - run: docker build -t <project>:test .
-      - run: kind load docker-image <project>:test
-      - run: bash scripts/e2e-setup.sh
-      - run: <test command>
-      - if: failure()
-        run: kubectl logs -l app=<project> --tail=100
-      - run: kind delete cluster --name <project>-test
-        if: always()
-```
-
-Upload logs and test artifacts on failure for debugging.
+- Mocking DBs, brokers, or auth inside the `e2e-kind` suite instead of deploying them
+- Persistent/shared test clusters or manual `kubectl port-forward` instead of ephemeral clusters + NodePort mappings
+- Deploying app before readiness waits, migrations, and seeding complete
+- Empty, minimal, non-deterministic, non-idempotent, or >30s seed scripts
+- CI omitting cluster cleanup or pod-log capture on failure
 
 ## When to use
 
-Any project that deploys to Kubernetes and needs integration or e2e tests
-against the real service stack. Particularly valuable when:
-
-- The app has multiple services that interact (database + cache + broker)
-- Authentication/authorization requires a real identity provider
-- Data migrations must be tested against a real database
-- Chaos/resilience testing requires pod lifecycle control
-- You want tests to match the production deployment topology
+Projects deploying to Kubernetes that need integration/E2E tests matching production topology — multi-service stacks (DB + cache + broker), real identity providers, real-DB migration checks, or chaos/resilience tests requiring pod lifecycle control. Do **not** select for pure libraries, single-binary tools without K8s dependencies, or local dev clusters (`k8s-kind` owns dev workflow).
 
 ## Artifact Impact
 
