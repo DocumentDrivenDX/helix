@@ -42,7 +42,8 @@ HELIX expresses an **autonomy policy**; a capable runtime supplies the agency.
 This feature defines that policy as a three-position spectrum — `low`,
 `medium`, `high` — that controls **how often a HELIX workflow pauses for human
 confirmation** without changing **which activities run**. The vocabulary and
-the per-level behavior live in `workflows/actions/input.md`; this spec defines
+the per-level behavior live in `workflows/references/routing.md` §Autonomy and
+Stop Triggers; this spec defines
 their governing policy, concern-inference at high autonomy, resolution
 precedence, and the invariants the spectrum must preserve.
 
@@ -212,4 +213,4 @@ seven-activity loop into one generic prompt."
 - [Autonomy Spectrum ADR](/artifacts/adr/adr-003-autonomy-spectrum/)
 - [TD-011: Slider Autonomy Implementation](/artifacts/technical-designs/td-011-slider-autonomy-implementation/)
 - [CONTRACT-002: HELIX Execution-Document Conventions](/artifacts/contracts/contract-002-helix-execution-doc-conventions/)
-- [Input mode](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/modes/input.md) — implements these semantics
+- [Routing reference, §Autonomy and Stop Triggers](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/references/routing.md) — implements these semantics

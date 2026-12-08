@@ -131,10 +131,9 @@ Each artifact can include a `meta.yml` file that defines:
 - **Rollback Triggers**: Conditions that trigger automatic rollback
 - **Monitoring Thresholds**: Metrics that indicate health
 
-### Actions (Prompt-Only Operations)
+### Activity Work
 
 #### 1. Deploy to Staging
-**Action Location**: `actions/deploy-to-staging/`
 
 Execute staging deployment:
 - Build and package application
@@ -144,7 +143,6 @@ Execute staging deployment:
 - Load test if needed
 
 #### 2. Deploy to Production
-**Action Location**: `actions/deploy-to-production/`
 
 Execute production deployment:
 - Blue-green or canary deployment
@@ -154,7 +152,6 @@ Execute production deployment:
 - Rollback if needed
 
 #### 3. Configure Monitoring
-**Action Location**: `actions/configure-monitoring/`
 
 Set up observability:
 - Deploy monitoring agents
@@ -164,7 +161,6 @@ Set up observability:
 - Document escalation
 
 #### 4. Rollback Deployment
-**Action Location**: `actions/rollback-deployment/`
 
 Emergency rollback procedures:
 - Identify rollback point
@@ -174,7 +170,6 @@ Emergency rollback procedures:
 - Post-mortem preparation
 
 #### 5. Smoke Test
-**Action Location**: `actions/smoke-test/`
 
 Post-deployment validation:
 - Critical path testing

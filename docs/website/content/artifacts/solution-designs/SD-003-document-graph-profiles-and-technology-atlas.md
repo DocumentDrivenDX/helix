@@ -137,7 +137,7 @@ confirms the shape.
    grows a `--profile` option; the default output must not change.
 4. New `meta.yml` fields are optional and ignored by older consumers (open
    schema). Unknown frontmatter is preserved per
-   `workflows/references/activation.md` §Frontmatter Round-Trip.
+   `workflows/references/routing.md` §Frontmatter Round-Trip.
 5. `ddx.links` gets a defined vocabulary; existing uses remain valid.
 
 ## 8. Boundaries

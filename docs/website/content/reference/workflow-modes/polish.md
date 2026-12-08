@@ -21,8 +21,9 @@ work by default.
 3. **Refinement passes**: deduplicate overlapping items (preserving
    dependencies), sharpen acceptance criteria, verify dependency chains and
    `spec-id` targets, split oversized items, enforce `helix` + single
-   `activity:*` + inferred `area:*` labels, and refresh context digests so
-   matched concerns and concern-specific tools propagate to acceptance criteria.
+   `activity:*` + inferred `area:*` labels, and refresh context digests
+   per `workflows/references/context-digest.md` so matched
+   concerns and concern-specific tools propagate to acceptance criteria.
 4. Stop when requested decomposition is complete, scoped items are ready, and
    no material ambiguity remains. A requested round limit is an upper bound.
 

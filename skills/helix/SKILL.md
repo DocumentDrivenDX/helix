@@ -62,8 +62,9 @@ correct.
 3. **Decide activation state** (detail, profiles, and multi-flow rules:
    `workflows/references/routing.md` §Activation, Marker Profiles, and Scope):
    - **Well-formed marker**: `flows:` (legacy alias `methodologies:`) is the
-     authorization boundary; optional `profile:` binds `profiles/<id>.yml`
-     (default `software-delivery`). Ambiguous multi-flow target resolves
+     authorization boundary. `helix` listed → active for its `root:`; not
+     listed → defer to the listed flow's process. Optional `profile:` binds
+     `profiles/<id>.yml` (default `software-delivery`). Ambiguous multi-flow target resolves
      cwd-under-root → `defaults.flow` → single entry, else emit
      `modes/check.md` §Flow disambiguation and stop.
    - **Malformed marker**: STOP and report file and line; no heuristic fallback.
@@ -76,8 +77,9 @@ correct.
    - **No marker, no heuristic**: report in plain language that no active flow
      was found.
 4. **Authorization boundary**: reject without engaging any prompt naming a flow
-   not in `.helix.yml` `flows:` (overrides every engage trigger). Emit this
-   diagnostic and stop with no reads, writes, routing, or offer to help:
+   (in words or through a runtime alias) not in `.helix.yml` `flows:` (overrides
+   every engage trigger). Emit this diagnostic and stop with no reads, writes,
+   routing, or offer to help:
 
        Cannot engage <flow-name> here — the requested flow `<flow-name>`
        is not authorized: the .helix.yml marker does not list it.
@@ -85,7 +87,9 @@ correct.
        To proceed, either (a) add `<flow-name>` to the marker's `flows:`
        list, or (b) re-run with a flow the marker authorizes.
 
-   Never reinterpret an unauthorized flow as an authorized one.
+   Never reinterpret an unauthorized flow as an authorized one (such as routing
+   `helix-infra` work through the infra lane). Runtime aliases choose among
+   authorized flows; they cannot broaden the marker.
 5. **Scope, authoring, and frontmatter**: every write stays inside the active
    flow's `root:` (outside scope → refuse and ask to broaden, redirect, or
    cancel). Modes that create or edit instances load
@@ -130,8 +134,10 @@ Tie-breakers: take the highest-authority planning route (`frame` before
 when intended behavior changes without governing coverage). Repairing
 established intent stays on `runtime-handoff` §Defects even when docs are
 incomplete. `grill` beats `input`/`frame`/`design` when asked to interview or
-stress-test (a bare "plan" is not `grill`). Roadmaps, iteration plans, and
-status reports route to `iterate`; `review` stays fresh-eyes critique.
+stress-test (a bare "plan" is not `grill`). Roadmaps, iteration plans, status
+reports, and reviews of an iteration against its plan route to `iterate` even
+when a change triggers them; `review` stays fresh-eyes critique of work
+products, PRs, and plans.
 
 ## Mode Contracts
 
@@ -139,7 +145,9 @@ Each mode's contract is one file, `modes/<mode>.md`, in the bound catalog
 (§Catalog Resolution), plus shared `workflows/modes/_authoring.md` (load when
 creating or editing instances) and `workflows/modes/_report.md` (load when a
 structured report is requested or required). Load the routed mode file after
-routing and follow it as the active interface. `present` names the
+routing and follow it as the active interface. For a mode listed in
+`workflows/references/principles-resolution.md` §When to Apply, load the active
+principles before making judgment calls. `present` names the
 `deliverables/` files it reads.
 
 ## Catalog Resolution
@@ -218,6 +226,7 @@ work by hand and state which checks were skipped.
 - Preserve authority hierarchy: vision, PRD, features/stories, architecture and
   ADRs, designs, tests, implementation plans, code.
 - Short affirmations ("do it", "yes") inherit the prior turn's offered scope;
-  scope complaints and pasted-evidence reactions route to `align` or `evolve`.
+  scope complaints and pasted-evidence reactions route to `align` or
+  `evolve`, never to direct edits of the pasted code.
 - Operator pushback on a blocker calls for reviewing the relevant artifact and
   evidence before retrying or changing direction.

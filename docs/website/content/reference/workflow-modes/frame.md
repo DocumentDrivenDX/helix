@@ -70,9 +70,11 @@ stories.
    `ddx.links` target exists on disk; if one does not, remove the link or ask
    before writing.
 6. Validate blocking template checks before treating the artifact as ready. If
-   the project has no `docs/helix/01-frame/principles.md`, bootstrap one from
-   `workflows/principles.md` (or record using the shipped defaults) before
-   downstream design.
+   the project has no `docs/helix/01-frame/principles.md`, create it before
+   downstream design by following `workflows/references/principles-resolution.md`
+   §Bootstrap in frame mode, including its customization questions and tension
+   check. At `high`, write the defaults without pausing, record that choice as an
+   assumption, and ask the customization questions in the closeout.
 7. Create follow-up design or implementation work only after the framing
    artifact can govern it.
 

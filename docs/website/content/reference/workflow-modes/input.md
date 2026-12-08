@@ -24,5 +24,6 @@ it, and intake alone does not authorize implementation.
 4. Produce a planning summary (affected artifacts, proposed changes,
    acceptance criteria, next action). Create or update tracker items only when
    explicitly requested or required by the active execution contract; when
-   created, make them standalone (context digest, acceptance criteria, labels,
+   created, make them standalone (context digest per
+   `workflows/references/context-digest.md`, acceptance criteria, labels,
    `spec-id`, dependencies, verification commands).
