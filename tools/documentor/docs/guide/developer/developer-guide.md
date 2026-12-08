@@ -17,7 +17,7 @@
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
 <!-- helix:source tests/validate-publish.sh sha256:9ed8978eb414fb4f -->
-<!-- helix:source ../../scripts/sync_references.py sha256:b5656bd3b46d4d8e -->
+<!-- helix:source ../../scripts/sync_references.py sha256:47919c8d67e2ceb6 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
 <!-- helix:source tests/python/test_schemas.py sha256:fed68ae9a073185b -->

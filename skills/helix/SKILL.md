@@ -107,7 +107,7 @@ Prefer the first matching route:
 | Convert rough intent into governed HELIX work | input |
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | grill |
 | Create or refine product vision, PRD, feature specs, or user stories | frame |
-| Reconcile relevant documents or a named system/component, check traceability, find drift or simplification opportunities, or place content in the right artifact | align |
+| Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | align |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | validate |
 | Bring every artifact instance up to date with the current templates and prompts | refresh |
 | Repair established intent, including a failure that was never documented | runtime-handoff |
@@ -116,17 +116,17 @@ Prefer the first matching route:
 | Reconstruct missing or incomplete docs from evidence | backfill |
 | Fresh-eyes review of recent work, PRs, plans, or implementation | review |
 | Refine work items for execution readiness | polish |
-| Plan or report a human iteration — sequence a roadmap, define workstreams, cut an iteration/sprint plan, write a status report | iterate |
+| Plan or report a human iteration (roadmap, workstreams, iteration/sprint plan, status report) | iterate |
 | Decide the next safe HELIX action | check |
 | Run an optimization experiment | experiment |
-| Bootstrap a brand-new project from bare intent (name, research, vision, scaffold) | genesis |
-| Drive a plan or completed work to convergence: review adversarially, fix, re-review until clean | converge |
+| Bootstrap a new project from bare intent (name, research, vision, scaffold) | genesis |
+| Drive a plan or completed work to convergence (adversarial review, fix, re-review until clean) | converge |
 | Explicitly audit a named scope across specs, implementation, and tests | project-audit |
-| Decompose an oversized code module/file into encapsulated units behind a verify gate | decompose-module |
-| Build up end-to-end coverage as a ladder of increasingly complex real-client scenarios | e2e-ladder |
-| Turn governed artifacts into a deck, one-pager, or brief for clients, sponsors, or executives | present |
-| Give a repository its guide, or one page of it: pages for developers, operators, users, and data consumers, generated, written, evaluated, checked, and assembled into a site | guide |
-| Work on a governed document with people in a shared editing surface (draft, comments, live editing) and land the result in the repository as a patch | shared-edit |
+| Decompose an oversized code module into encapsulated units behind a verify gate | decompose-module |
+| Build end-to-end coverage as a ladder of real-client scenarios | e2e-ladder |
+| Turn governed artifacts into a client/exec deck, one-pager, or brief | present |
+| Build or update a repository's guide or site (developer, operator, user, data pages) | guide |
+| Co-edit a governed document in a shared editing surface and land the result as a patch | shared-edit |
 | Hand governed work to the runtime for execution, source control, or packaging | runtime-handoff |
 
 Tie-breakers: take the highest-authority planning route (`frame` before
@@ -152,33 +152,31 @@ principles before making judgment calls. `present` names the
 
 ## Catalog Resolution
 
-Resolve mode contracts, templates, prompts, meta, voice, concerns, slots,
-principles, stop triggers, references, and the graph in this order (first match
-wins; project-local and source-checkout never demote below an installed plugin):
+Resolve contracts, templates, prompts, meta, voice, concerns, slots, principles,
+stop triggers, references, and the graph in order (first match wins; local/checkout
+ranks never demote below an installed plugin):
 
-1. **Marker `graph:` pointer**: a `graph:` (or `catalog:`) path in `.helix.yml`
-   that resolves (warn once and fall through if broken).
+1. **Marker `graph:` pointer**: `graph:` (or `catalog:`) in `.helix.yml` (warn
+   once and fall through if broken).
 2. **In-tree project catalog**: `workflows/graph.yml`, `workflows/modes/`, and
    `workflows/activities/<NN>-<activity>/artifacts/<type>/`, walking up from
    cwd to the marker directory (skip when no marker).
 3. **Source-checkout / full plugin-dir catalog**: `../../workflows/...` from
-   the realpath of this `SKILL.md` inside a HELIX checkout or full plugin tree.
+   this `SKILL.md`'s realpath inside a HELIX checkout or full plugin tree.
 4. **Plugin env root (additive)**: if steps 2–3 did not bind and the host
    exposes a plugin root through its environment, `<plugin-root>/workflows/...`
    then `<plugin-root>/skills/helix/references/...`.
-5. **Generated `references/` floor** beside this `SKILL.md`, shipped in plugin
-   packages and skill bundles. It mirrors the `workflows/` catalog: when it
-   binds, read every `workflows/<path>` named here or in a loaded contract as
+5. **Generated `references/` floor** beside this `SKILL.md` in plugin packages
+   and skill bundles. When it binds, read every `workflows/<path>` as
    `references/<path>` (`workflows/references/routing.md` →
    `references/references/routing.md`).
-6. **Fail closed**: if nothing binds, stop listing every attempted path; never
-   invent contracts or templates from training data.
+6. **Fail closed**: stop listing every attempted path; never invent contracts
+   or templates from training data.
 
-Same-source rule: load everything from the bound source and state which source
-bound when it is not the floor. Artifact types live under
-`<activity>/artifacts/`, enumerated in `graph.yml`; each holds `template.md`,
-`prompt.md`, and `meta.yml`. Only source checkouts hold the example files
-`meta.yml` names; skip that pointer elsewhere.
+Same-source rule: load everything from the bound source and name it when it is
+not the floor. Artifact types live under `<activity>/artifacts/`,
+enumerated in `graph.yml` (`template.md`, `prompt.md`, `meta.yml`; example files
+exist only in source checkouts).
 
 ## Project Root Resolution
 

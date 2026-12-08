@@ -67,11 +67,12 @@ TREES = [
     ("workflows/publish", "publish"),
 ]
 
-# Worked examples and repo-only gate/enforcer metadata stay under
+# Worked examples and repo-only activity docs/gate/enforcer metadata stay under
 # workflows/activities/ for contributors, tests, and the microsite; omitting
 # them from the packaged skill floor keeps installed plugin/Genie bundles lean.
 ACTIVITIES_IGNORE = shutil.ignore_patterns(
     "example*.md",
+    "README.md",
     "input-gates.yml",
     "exit-gates.yml",
     "enforcer.md",

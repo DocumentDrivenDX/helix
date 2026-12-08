@@ -50,9 +50,11 @@ pass is the default; additional reviewers must answer distinct risk questions
 within the shared ceiling, not duplicate a full review for consensus.
 
 Use parallel reviewers only when available and useful. Give each a distinct
-question within the same scope. Resolve duplicate or conflicting findings
-before reporting; no reviewer may widen the scope or make edits without
-authorization.
+question within the same scope. Default fix rounds and follow-up retries to a
+fresh subagent given the original brief and prior findings (resume an existing
+subagent only when live state or uncommitted work is costly to move). Resolve
+duplicate or conflicting findings before reporting; no reviewer may widen the
+scope or make edits without authorization.
 
 ## OpenTelemetry Diagnostics
 

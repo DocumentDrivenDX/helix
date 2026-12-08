@@ -47,6 +47,16 @@ the run count, the spread, and the limiter taken from a profile or counters
 during the run. Say what else the number might be measuring and rule each one
 out. A guess from reading the code is not a limiter.
 
+Vet every reported number against three sanity checks:
+- **Physical / Amdahl limits**: removing a 10% slice cannot speed up the whole
+  run by more than ~11%—a result past the limit measured a cache, no-op, or bug.
+- **Production parity**: run every compared side with production-like tuning,
+  builds, and data; comparing defaults against a tuned side measures config, not
+  implementation.
+- **Work actually happened**: confirm outputs, rows, or bytes were produced
+  inside the timed region (not skipped by lazy evaluation, JIT elimination, or
+  fast error rejections).
+
 **Confidence floor**: with three or more results besides the baseline, divide
 the best improvement over baseline by the median absolute deviation of all
 measured values. Below 1.0 the change is within noise: do not claim an

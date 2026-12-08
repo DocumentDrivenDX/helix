@@ -17,7 +17,7 @@ from the TD.
 
 It inherits Architecture and Solution Design. For what belongs at this level
 versus those higher levels, see the zoom-stack matrix in
-`workflows/activities/02-design/README.md`; if the story forces a change at a
+`workflows/modes/design.md`; if the story forces a change at a
 higher level, update that governing artifact first.
 
 ## Reference Anchors
@@ -40,7 +40,7 @@ but leaves no trace here is drift (reconcile-alignment Concern->Artifact Realiza
 - Create a story-level artifact named `docs/helix/02-design/technical-designs/TD-XXX-[name].md`.
 - Realize each governing-story AC-ID (US-{n}-AC{m}) through component changes, interfaces, data, security, and tests; reference AC-IDs, do not restate AC text (ADR-009 — AC ownership lives in user-stories).
 - Stay on the vertical slice for the story, within the story scope defined in
-  the zoom-stack matrix (`workflows/activities/02-design/README.md`).
+  the zoom-stack matrix (`workflows/modes/design.md`).
 - Reference Contract IDs for exact commands, endpoints, payloads, error
   semantics, config keys, telemetry fields, event schemas, and adapter
   signatures instead of defining those normative surfaces inline.
@@ -48,7 +48,7 @@ but leaves no trace here is drift (reconcile-alignment Concern->Artifact Realiza
 
 ## Boundary Test
 
-See the zoom-stack matrix in `workflows/activities/02-design/README.md` for
+See the zoom-stack matrix in `workflows/modes/design.md` for
 which decisions belong at the system, feature, and story levels.
 
 ## Completion Criteria

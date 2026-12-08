@@ -66,3 +66,11 @@ When converge is requested, unresolved blocking findings keep it open. A
 `phantom_claims` count is a zero-floor convergence gate only when claims-vs-
 reality was part of that review. Do not create tracker items or new gates just
 to populate a report.
+
+## Optional decision trail (long or unattended runs)
+
+For multi-phase or unattended runs (`iterate`, `converge`, `experiment`), an
+append-only 6-column TSV (`ts`, `phase`, `decision`, `why`, `evidence`,
+`result`) with single-line cells and resolvable evidence pointers (commit SHA,
+`file:line`, artifact/log path) keeps the trail reviewable without narrative
+bloat. Supersede wrong calls with a new row; never rewrite history.

@@ -12,7 +12,7 @@ traceability.
 It applies Architecture, ADRs, Contracts, and Concerns to one feature or
 cross-component capability. For what belongs at this level versus Architecture
 and Technical Design, see the zoom-stack matrix in
-`workflows/activities/02-design/README.md`.
+`workflows/modes/design.md`.
 
 ## Reference Anchors
 
@@ -41,12 +41,12 @@ Use these local resource summaries as grounding:
   Traceability table (need, task, flow, view) and list any need or task with
   no flow or view under Gaps. Align checks this chain.
 - Stay within the feature scope defined in the zoom-stack matrix
-  (`workflows/activities/02-design/README.md`); update the governing artifact
+  (`workflows/modes/design.md`); update the governing artifact
   first if the feature forces a change at a higher level.
 
 ## Boundary Test
 
-See the zoom-stack matrix in `workflows/activities/02-design/README.md` for
+See the zoom-stack matrix in `workflows/modes/design.md` for
 which decisions belong at the system, feature, and story levels.
 
 ## Completion Criteria

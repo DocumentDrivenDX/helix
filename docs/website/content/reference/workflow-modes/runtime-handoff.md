@@ -43,6 +43,9 @@ Reproduce the failure and verify the fix yourself on the surface the user
 hit, or under the verification practices when that surface cannot be reached.
 Before editing the fix, observe a failing regression check that demonstrates
 the failure, reusing one that already does. Revert a guess that fails its run.
+When two or more fixes sharing one premise fail the same check, stop patching:
+write down the shared premise in one sentence and test it directly before
+attempting another fix.
 
 ## Source-Code Boundaries
 

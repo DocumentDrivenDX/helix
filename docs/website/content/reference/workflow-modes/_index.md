@@ -13,7 +13,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Convert rough intent into governed HELIX work | [input](input) |
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | [grill](grill) |
 | Create or refine product vision, PRD, feature specs, or user stories | [frame](frame) |
-| Reconcile relevant documents or a named system/component, check traceability, find drift or simplification opportunities, or place content in the right artifact | [align](align) |
+| Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | [align](align) |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | [validate](validate) |
 | Bring every artifact instance up to date with the current templates and prompts | [refresh](refresh) |
 | Repair established intent, including a failure that was never documented | [runtime-handoff](runtime-handoff) |
@@ -22,17 +22,17 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Reconstruct missing or incomplete docs from evidence | [backfill](backfill) |
 | Fresh-eyes review of recent work, PRs, plans, or implementation | [review](review) |
 | Refine work items for execution readiness | [polish](polish) |
-| Plan or report a human iteration — sequence a roadmap, define workstreams, cut an iteration/sprint plan, write a status report | [iterate](iterate) |
+| Plan or report a human iteration (roadmap, workstreams, iteration/sprint plan, status report) | [iterate](iterate) |
 | Decide the next safe HELIX action | [check](check) |
 | Run an optimization experiment | [experiment](experiment) |
-| Bootstrap a brand-new project from bare intent (name, research, vision, scaffold) | [genesis](genesis) |
-| Drive a plan or completed work to convergence: review adversarially, fix, re-review until clean | [converge](converge) |
+| Bootstrap a new project from bare intent (name, research, vision, scaffold) | [genesis](genesis) |
+| Drive a plan or completed work to convergence (adversarial review, fix, re-review until clean) | [converge](converge) |
 | Explicitly audit a named scope across specs, implementation, and tests | [project-audit](project-audit) |
-| Decompose an oversized code module/file into encapsulated units behind a verify gate | [decompose-module](decompose-module) |
-| Build up end-to-end coverage as a ladder of increasingly complex real-client scenarios | [e2e-ladder](e2e-ladder) |
-| Turn governed artifacts into a deck, one-pager, or brief for clients, sponsors, or executives | [present](present) |
-| Give a repository its guide, or one page of it: pages for developers, operators, users, and data consumers, generated, written, evaluated, checked, and assembled into a site | [guide](guide) |
-| Work on a governed document with people in a shared editing surface (draft, comments, live editing) and land the result in the repository as a patch | [shared-edit](shared-edit) |
+| Decompose an oversized code module into encapsulated units behind a verify gate | [decompose-module](decompose-module) |
+| Build end-to-end coverage as a ladder of real-client scenarios | [e2e-ladder](e2e-ladder) |
+| Turn governed artifacts into a client/exec deck, one-pager, or brief | [present](present) |
+| Build or update a repository's guide or site (developer, operator, user, data pages) | [guide](guide) |
+| Co-edit a governed document in a shared editing surface and land the result as a patch | [shared-edit](shared-edit) |
 | Hand governed work to the runtime for execution, source control, or packaging | [runtime-handoff](runtime-handoff) |
 
 ## Contracts

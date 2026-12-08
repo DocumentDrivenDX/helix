@@ -36,7 +36,9 @@ After loading the active principles, include them in your working context:
 
 Apply these principles when making judgment calls in this task.
 When two options are both valid, prefer the one that better aligns
-with the principles above.
+with the principles above. Name the specific decision changed whenever
+citing a principle; "no" or "this does not earn its place" is an
+acceptable recommendation when true.
 ```
 
 ## Related References
