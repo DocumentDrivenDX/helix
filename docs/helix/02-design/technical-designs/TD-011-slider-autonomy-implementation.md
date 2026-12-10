@@ -115,7 +115,7 @@ result, not a hard stop, and must not be re-classified as one.
 | Surface | What it carries |
 |---------|-----------------|
 | `workflows/references/routing.md` §Autonomy and Stop Triggers | Canonical per-level rules. |
-| `workflows/modes/frame.md`, `evolve.md` | Concern inference at high autonomy. |
+| `workflows/modes/frame.md`, `workflows/references/concern-resolution.md` §Concern Selection in /helix frame | Concern inference at high autonomy. |
 | `skills/helix/SKILL.md` §Autonomy | Level semantics, precedence, hard-stop, never-collapse-loop — runtime-neutral, no runtime-specific assertions. |
 | Governing artifact frontmatter / project policy | The `autonomy:` value the precedence chain reads. |
 

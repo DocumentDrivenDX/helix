@@ -22,7 +22,7 @@ invoke interview-only without drafting PRDs or filing implementation work.
 5. **Hard floor (all autonomy levels):** until the operator confirms shared
    understanding (interactive) or the headless one-shot completes,
    **Do not** Write/Edit product source, file implementation work items,
-   mass-rewrite governing artifacts, or apply/deploy.
+   mass-rewrite governing artifacts, or apply/deploy/merge.
    This is a `stop_at`-style checkpoint; it does not rewrite autonomy source
    precedence for other pauses.
 6. Do **not** create a free-floating `CONTEXT.md` as authority. After confirm,

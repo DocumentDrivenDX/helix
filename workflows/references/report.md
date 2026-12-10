@@ -8,7 +8,9 @@ require explicit selection under `work-item-first.md`.
 ## Plan Report (Default)
 
 Report acceptance results, evidence, remaining steps, and blockers against the
-governing plan. Correct fixable failures within authorized scope and remeasure.
+governing plan. Take the measurement results from the measure output the user
+supplies or the current conversation; if none exist, recommend running measure
+first and stop. Correct fixable failures within authorized scope and remeasure.
 Record outside-scope findings as recommendations; do not automatically file them.
 
 ## Per-Work-Item Report (Explicit Tracking Only)
@@ -92,12 +94,15 @@ time range).
 
 ### Analysis
 
-1. Collect all work items in scope that have `<measure-results>` notes.
+1. Collect the measurement results in scope: `<measure-results>` notes when
+   tracking is selected, otherwise existing reports and supplied measure output.
+   With `--since`, filter by measurement timestamp.
 2. Aggregate statistics:
    - Total work items measured / passed / failed / partial
    - Concern gate pass rates by concern
    - Ratchet trends (floor vs. measured over time)
    - Follow-on work item categories (how much new work did execution generate?)
+   - Acceptance criteria satisfaction rate
 3. Identify patterns:
    - Recurring failures (same gate fails across multiple work items)
    - Concern coverage gaps (work items without concern-appropriate criteria)

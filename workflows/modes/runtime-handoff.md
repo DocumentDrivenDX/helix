@@ -30,6 +30,14 @@ surfaces; the runtime does.
    runtime's install or operator guide for concrete execution, source control,
    packaging, or loop commands.
 
+## Live Environments
+
+Before a production rollout, confirm a recent production backup is verified and
+the rollback path was tested in staging. Smoke tests against a live environment
+avoid destructive operations, exercise transactions in dry-run or validation
+mode, and clean up what they create. Load, stress and security tests never
+target production or production data.
+
 ## Defects
 
 Reproduce the failure and verify the fix yourself on the surface the user

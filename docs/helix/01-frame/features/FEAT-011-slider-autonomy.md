@@ -199,4 +199,4 @@ seven-activity loop into one generic prompt."
 - [Autonomy Spectrum ADR](../../02-design/adr/ADR-003-autonomy-spectrum.md)
 - [TD-011: Slider Autonomy Implementation](../../02-design/technical-designs/TD-011-slider-autonomy-implementation.md)
 - [CONTRACT-002: HELIX Execution-Document Conventions](../../02-design/contracts/CONTRACT-002-helix-execution-doc-conventions.md)
-- [Routing reference, §Autonomy and Stop Triggers](../../../workflows/references/routing.md) — implements these semantics
+- [Routing reference, §Autonomy and Stop Triggers](../../../../workflows/references/routing.md) — implements the level semantics

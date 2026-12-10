@@ -3,7 +3,9 @@
 Use for metric-driven optimization loops.
 
 1. Define the goal, metric, baseline, intervention, and decision that the
-   measurement will change. State the stopping condition before running. Reuse
+   measurement will change. State the stopping condition before running. Confirm
+   the correctness check is green and the goal does not conflict with the
+   governing design; report a conflict and stop. Reuse
    the metric definition in `docs/helix/06-iterate/metrics/<name>.yaml`, or
    create it there from `workflows/templates/metric-definition.yaml`.
 2. Bound the whole experiment, including retries and parallel runs: maximum
@@ -18,14 +20,19 @@ Use for metric-driven optimization loops.
    controls or operator intervention. Report work still running rather than
    imply successful cancellation. Resuming does not reset the allowance.
 4. Keep a change only when the correctness check passes and the primary metric
-   improves. Discard it when the metric is equal or worse, except that a
-   simplification with equal performance is a keep.
+   improves. Discard it when the metric is equal or worse, and discard added
+   complexity whose gain does not clear the confidence floor. In an ordinary
+   optimization loop, a simplification with equal performance is a keep.
 5. To validate a **methodology or skill change** (a workflow prompt, template,
    or this routing skill), use a **regression evaluation**: record a committed
    baseline, run a fixed brief from the bare prompt with the improved skill
    *installed* (never by redirecting reads), score intrinsic metrics against the
-   baseline, and **keep what moved, cut what didn't**. That evaluation is the
-   standing answer to "how do we know this change is impactful."
+   baseline, and **keep what moved, cut what didn't**: keep a change only when
+   its gain clears the confidence floor; `insufficient_data` does not clear it.
+   Fix the instrument before trusting its reading: a metric that disagrees with
+   the artifact contract it scores is corrected before its result decides
+   anything. That evaluation is the standing answer to "how do we know this
+   change is impactful."
 
 Known prices and metered usage can support a monetary estimate; unknown rates
 or delayed billing cannot support a claimed dollar cap. Use available workload,
@@ -42,7 +49,10 @@ spending still follows `workflows/references/work-item-first.md`.
 
 Run the correctness check before every benchmark and discard the edit if it
 fails. Edit and commit only the files in scope. Do not change test expectations
-or add features. Discard by reverting those tracked files by name; never `git checkout -- .`. Next to the metric, record
+or add features. Discard by reverting those tracked files by name; never
+`git checkout -- .`. Append each run's hypothesis, result and keep/discard
+decision to the experiment record; on resume, reload that record and continue
+from it. Next to the metric, record
 the run count, the spread, and the limiter taken from a profile or counters
 during the run. Say what else the number might be measuring and rule each one
 out. A guess from reading the code is not a limiter.
@@ -61,4 +71,5 @@ Vet every reported number against three sanity checks:
 the best improvement over baseline by the median absolute deviation of all
 measured values. Below 1.0 the change is within noise: do not claim an
 improvement. From 1.0 to 2.0 it is marginal; at 2.0 or above it is likely real.
-With fewer than three results, report `insufficient_data`.
+With fewer than three results, report `insufficient_data`. When the deviation
+is zero, any improvement clears the floor.

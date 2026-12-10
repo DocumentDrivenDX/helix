@@ -3,7 +3,8 @@
 Use when the user asks to review a target (plan, spec, artifact, or completed
 work), resolve blocking findings, and repeat the review within a stated or
 agreed limit. Defaults: max 2 rounds (initial pass + fix verification), clean
-streak 1 (do not repeat unchanged clean content to manufacture a streak), or
+streak 1 (do not repeat unchanged clean content to manufacture a streak; a
+longer streak needs the user's selection and distinct evidence each round), or
 review-only when edits are not authorized.
 
 Follow `workflows/references/work-item-first.md` spending and review rules;
@@ -15,7 +16,8 @@ convergence shares the execution ceiling and does not get a fresh budget.
    verification; keep recommendations advisory unless a governing requirement,
    user instruction, or quality gate makes them binding.
 2. Unless review-only, resolve genuine blocking findings (a fix may remove
-   rather than add; never dismiss by reclassification) and re-review changed
+   rather than add; never dismiss by reclassification; record the evidence for a finding judged
+   inapplicable) and re-review changed
    material and affected dependencies. Advisory observations alone do not
    trigger another round. **Attack the premise**: when two or more fixes sharing
    one premise fail the same gate, stop patching—write down the shared premise
