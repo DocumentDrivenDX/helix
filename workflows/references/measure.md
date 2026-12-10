@@ -19,14 +19,18 @@ self-reported "complete" as evidence.
 condition (API overload, network, flaky external dependency). If it still cannot
 complete, record `PARTIAL` with the reason, not `FAIL` or `PASS`.
 
-For each criterion in the work item's acceptance text:
+For each acceptance criterion (from the governing plan or named artifact, or from
+the work item when tracking is selected; ask when none can be identified):
 
-- Determine the verification method (test command, file existence, manual check).
+- Determine the verification method (test command, file existence, code
+  inspection, or manual check, which is flagged for a person).
 - Run the verification.
 - Record pass/fail with evidence (command output, file path, test name).
 
 If the work item has a `spec-id`, check for an acceptance manifest (e.g.,
-`TP-SD-010.acceptance.toml`) and verify against it.
+`TP-SD-010.acceptance.toml`) and verify against it. If acceptance scripts exist
+(`scripts/check-acceptance-traceability.sh`,
+`scripts/check-acceptance-coverage.sh`), run them.
 
 ### 2. Claims-vs-Reality Check
 
@@ -71,7 +75,8 @@ If the project has adopted quality ratchets (see `workflows/ratchets.md`):
 ### 5. Concern Propagation Check
 
 Verify that the work item's context digest includes all active concerns for its
-area scope. If the digest is stale (concerns changed since assembly), flag it.
+area scope. If the digest is stale (concerns changed since assembly), flag it. Flag acceptance
+criteria that name tools inconsistent with the declared concerns.
 
 ## Recording Results
 

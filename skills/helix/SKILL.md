@@ -146,7 +146,9 @@ creating or editing instances) and `workflows/modes/_report.md` (load when a
 structured report is requested or required). Load the routed mode file after
 routing and follow it as the active interface. For a mode listed in
 `workflows/references/principles-resolution.md` §When to Apply, load the active
-principles before making judgment calls. `present` names the
+principles, and for a mode listed in `workflows/references/concern-resolution.md`
+§When to Apply, load the active concerns and practices, before making judgment
+calls. `present` names the
 `deliverables/` files it reads.
 
 ## Catalog Resolution
@@ -190,7 +192,9 @@ require option 1).
 Three levels (`low`: ask before each step; `medium` default: pause on ambiguity
 or conflict; `high`: proceed recording assumptions unless a hard stop blocks)
 govern pause threshold, never which activities run. Precedence: per-invocation
-override → `.helix.yml` `autonomy:` → `medium`.
+override → governing artifact frontmatter `autonomy:` → project policy
+(`.helix.yml` `autonomy:`) → `medium`; a value other than the three levels
+counts as unset.
 
 Hard stops apply at every level. Stop and surface to a human when two
 higher-or-equal-authority artifacts have a material conflict that existing

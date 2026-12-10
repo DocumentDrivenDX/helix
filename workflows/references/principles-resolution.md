@@ -108,6 +108,11 @@ When the HELIX skill runs in `frame` mode and no `docs/helix/01-frame/principles
 4. Check for tensions between principles (see Tension Detection below).
 5. Write `docs/helix/01-frame/principles.md`.
 
+At `high` autonomy, do not pause for the questions: apply any values the
+operator already gave, write the file, record the remaining defaults as
+assumptions, and list the unanswered questions in the closeout. Stop only for a
+tension that needs a human decision.
+
 The user owns the file from this point forward. Only the HELIX skill in
 `frame` mode and direct user editing may write to the principles file.
 
