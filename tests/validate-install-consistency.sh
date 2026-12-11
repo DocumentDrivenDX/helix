@@ -3,6 +3,7 @@
 #
 # Asserts:
 #   - Claude and Codex plugin manifests agree on repo/version/skill path
+#   - package.json (Pi package manifest) agrees with plugin.json on name/version/description
 #   - plugin.json repository URL matches marketplace.json plugins[0].source.url
 #   - No easel/helix references in install docs or release installer
 #   - Install docs reference the canonical repo (from marketplace.json)
@@ -187,13 +188,13 @@ if [[ ! -f "$README_MD" ]]; then
 fi
 echo "ok: docs/install/README.md exists"
 
-for host in 'Claude Code' 'OpenAI Codex CLI' 'Google Antigravity' 'GitHub Copilot' 'Grok Build' 'Databricks Genie Code' 'DDx'; do
+for host in 'Claude Code' 'OpenAI Codex CLI' 'Google Antigravity' 'GitHub Copilot' 'Grok Build' 'Databricks Genie Code' 'DDx' 'Pi'; do
   if ! grep -qE "^### ${host}\$" "$README_MD"; then
     echo "FAIL: docs/install/README.md must have a per-host section '### ${host}'" >&2
     exit 1
   fi
 done
-echo "ok: README has a per-host section for all seven hosts"
+echo "ok: README has a per-host section for all eight hosts"
 
 if ! grep -q 'grok plugin install' "$README_MD"; then
   echo "FAIL: docs/install/README.md must document grok plugin install" >&2
@@ -270,6 +271,41 @@ if [[ "$DOCUMENTOR_VERSION" != "$PLUGIN_VERSION" || "$DOCUMENTOR_INIT_VERSION" !
   exit 1
 fi
 echo "ok: documentor version matches plugin.json ($PLUGIN_VERSION)"
+
+# Pi ships the same release as a Pi package: root package.json, kept in sync.
+PI_PACKAGE_JSON="$REPO_ROOT/package.json"
+if [[ ! -f "$PI_PACKAGE_JSON" ]]; then
+  echo "FAIL: Pi package.json not found at $PI_PACKAGE_JSON" >&2
+  exit 1
+fi
+
+uvpy - "$PLUGIN_JSON" "$PI_PACKAGE_JSON" <<'PY'
+import json
+import sys
+
+plugin_path, package_path = sys.argv[1:3]
+with open(plugin_path) as f:
+    plugin = json.load(f)
+with open(package_path) as f:
+    package = json.load(f)
+
+for field in ("name", "version", "description"):
+    if package.get(field) != plugin.get(field):
+        print(f"FAIL: Pi package.json field {field!r} does not match plugin manifest", file=sys.stderr)
+        print(f"  package.json: {package.get(field)!r}", file=sys.stderr)
+        print(f"  plugin.json: {plugin.get(field)!r}", file=sys.stderr)
+        sys.exit(1)
+
+if "pi-package" not in package.get("keywords", []):
+    print("FAIL: Pi package.json must carry the pi-package keyword for gallery discovery", file=sys.stderr)
+    sys.exit(1)
+
+if "./skills" not in package.get("pi", {}).get("skills", []):
+    print("FAIL: Pi package.json pi.skills must list ./skills", file=sys.stderr)
+    sys.exit(1)
+
+print(f"ok: package.json matches plugin.json and declares the Pi skill root ({plugin.get('version')})")
+PY
 
 echo
 echo "validate-install-consistency: PASS"
