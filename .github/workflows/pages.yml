@@ -90,9 +90,18 @@ jobs:
           bun src/cli/install-hugo.ts ../../website
 
       - name: Install DDx
-        run: curl -fsSL https://raw.githubusercontent.com/DocumentDrivenDX/ddx/main/install.sh | bash
         env:
           DDX_INSTALL_DIR: /usr/local/bin
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Authenticated tag resolution; install.sh's unauthenticated
+          # api.github.com lookup gets rate-limited (403) on shared runner IPs.
+          TAG=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            https://api.github.com/repos/DocumentDrivenDX/ddx/releases/latest \
+            | grep '"tag_name"' | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/')
+          [ -n "$TAG" ] || { echo "Could not resolve latest ddx release tag" >&2; exit 1; }
+          DDX_VERSION="${TAG#v}" bash <(curl -fsSL https://raw.githubusercontent.com/DocumentDrivenDX/ddx/main/install.sh)
 
       - name: Install Node.js
         uses: actions/setup-node@v4

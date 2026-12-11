@@ -145,12 +145,15 @@ Engagement is the first tool action of the turn, in one of two shapes:
 - Hosts with a skill tool (Claude Code, Codex CLI) invoke the `helix`
   skill through that tool. Interactively, `/helix <mode>` does this and
   `/helix` alone asks for intent.
+- Pi exposes skills as `/skill:<name>` commands: interactively,
+  `/skill:helix <mode>` does this, and naming the skill in natural language
+  engages it too.
 - Hosts without a skill tool (Google Antigravity, Copilot, Genie Code,
   Grok Build chat) load the `SKILL.md` body first: `/helix`, skill
   auto-load, or a read of the file.
 
-Headless and piped runs (`claude -p`, `codex exec`, `agy -p`, CI) do not expand slash
-commands. Name the skill or describe the work instead:
+Headless and piped runs (`claude -p`, `codex exec`, `agy -p`, `pi -p`,
+CI) do not expand slash commands. Name the skill or describe the work instead:
 
 ```text
 Use the helix skill to align docs/helix/01-frame/prd.md with the designs.
@@ -400,6 +403,34 @@ is also a valid `claude --plugin-dir` target. Invoke through
 DDx commands, tracker conventions, and the adapter boundary are in
 [ddx.md](ddx.md).
 
+### Pi
+
+The repository root is a Pi package (`package.json`, `pi-package` keyword),
+so one command installs it:
+
+```bash
+pi install git:github.com/DocumentDrivenDX/helix
+```
+
+- Lands in the Pi package store as a full-repo copy with `workflows/` at
+  the package root, so the catalog binds at step 3
+  (`../../workflows/`). Confirm with `pi list`; the skill is exposed as
+  `/skill:helix`.
+- Invoke interactively with `/skill:helix <mode>` or by naming the skill in
+  natural language; headless via
+  `pi -p "Use the helix skill to ..."`. All four contract items are
+  satisfied, so every mode runs.
+- Project scope: `pi install git:... --local` writes the declaration to
+  `.pi/settings.json`; Pi loads project packages only after project trust
+  is granted. For one repo without a package install, build with
+  `bash scripts/build-plugin-package.sh --out <dir>` and copy
+  `<dir>/helix/skills/helix/` to `.agents/skills/helix/` — Pi discovers
+  Agent Skills there — so the `references/` floor travels with it; a bare
+  `skills/helix/` copied from a source checkout has no catalog.
+- Update: `pi update --extensions` (or `pi update <source>`); remove:
+  `pi remove <source>`. A skills-only package shows no changelog on
+  update; read the release notes for what changed.
+
 ## No-fork policy
 
 The per-host sections exist so adopters can install HELIX, not to
@@ -435,7 +466,7 @@ Use GitHub **Releases → Draft a new release**, choose a new `vX.Y.Z` tag on
 current `main`, write the notes, and click **Publish release**. GitHub does not
 change source manifests itself. **Prepare UI release** returns a mismatched
 release to draft and opens a `chore(release): vX.Y.Z` PR synchronizing the
-Claude, Codex, marketplace, and documentor versions. Review and merge that PR.
+Claude, Codex, marketplace, Pi, and documentor versions. Review and merge that PR.
 **Release auto-tag** then corrects the draft's tag and dispatches publication,
 install smoke checks, and the site build. The bundle publisher validates all
 versions before building, replaces the assets, and publishes the release.

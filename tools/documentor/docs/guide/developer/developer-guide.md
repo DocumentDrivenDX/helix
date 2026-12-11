@@ -1,8 +1,8 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-08/agent-gemini/6dae5cf2614375a6 -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-11/agent-pi/54e1e7a16939756d -->
 <!-- helix:source pyproject.toml sha256:7bafb056c4c9ab59 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:52985f1cc4fb6f10 -->
-<!-- helix:source ../../scripts/release-version.py sha256:fd5d55acfb899a1c -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:c0098f18f46bcc1b -->
+<!-- helix:source ../../scripts/release-version.py sha256:b00b4f8a12f0551d -->
 <!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
 <!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:3abf5ba9f6f0fddf -->
 <!-- helix:source ../../.github/workflows/release-tag.yml sha256:097ca5ccb292c1f6 -->
@@ -237,9 +237,9 @@ Obtain a separately authorized release scope from the HELIX release owner before
 
 2. In GitHub's Releases UI, create a new `vX.Y.Z` tag on current `main`, write the release notes, and publish. The UI preparation workflow returns the release to draft and opens a version bump PR. GitHub Actions must have permission to create PRs in the repository.
 
-3. Review and merge that `chore(release): vX.Y.Z` PR. The shared version script updates the four plugin manifests and the package versions, runtime versions, and lockfiles for documentor. It refreshes current guide source fingerprints; stale fingerprints still require review.
+3. Review and merge that `chore(release): vX.Y.Z` PR. The shared version script updates the four plugin manifests, the Pi package manifest (`package.json`), and the package versions, runtime versions, and lockfiles for documentor. It refreshes current guide source fingerprints; stale fingerprints still require review.
 
-   The tag workflow checks all seven version fields. It corrects an existing draft's tag only when the intervening changes contain version metadata and guide source fingerprints alone. If unrelated changes land meanwhile, it stops for the release owner to resolve the scope.
+   The tag workflow checks all eight version fields. It corrects an existing draft's tag only when the intervening changes contain version metadata and guide source fingerprints alone. If unrelated changes land meanwhile, it stops for the release owner to resolve the scope.
 
    It dispatches bundle publication, install smoke tests, and the Pages build. Bundle publication validates versions before any build or upload and publishes the draft with new assets and its original notes.
 

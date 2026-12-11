@@ -19,7 +19,8 @@ class ReleaseVersionTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         for name in ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json',
                      '.antigravity-plugin/plugin.json',
-                     '.claude-plugin/marketplace.json', 'tools/documentor/pyproject.toml',
+                     '.claude-plugin/marketplace.json', 'package.json',
+                     'tools/documentor/pyproject.toml',
                      'tools/documentor/src/documentor/__init__.py', 'tools/documentor/uv.lock']:
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)

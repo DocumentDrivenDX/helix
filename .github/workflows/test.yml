@@ -65,9 +65,19 @@ jobs:
       - uses: astral-sh/setup-uv@v6
 
       - name: Install ddx
-        run: curl -fsSL https://raw.githubusercontent.com/DocumentDrivenDX/ddx/main/install.sh | bash
         env:
           DDX_INSTALL_DIR: /usr/local/bin
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Resolve the latest tag with an authenticated call. install.sh's own
+          # unauthenticated api.github.com lookup gets rate-limited (403) on
+          # shared runner IPs; DDX_VERSION skips that lookup.
+          TAG=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            https://api.github.com/repos/DocumentDrivenDX/ddx/releases/latest \
+            | grep '"tag_name"' | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/')
+          [ -n "$TAG" ] || { echo "Could not resolve latest ddx release tag" >&2; exit 1; }
+          DDX_VERSION="${TAG#v}" bash <(curl -fsSL https://raw.githubusercontent.com/DocumentDrivenDX/ddx/main/install.sh)
 
       - name: Configure git identity
         run: |
