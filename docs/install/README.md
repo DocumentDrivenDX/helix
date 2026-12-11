@@ -142,15 +142,18 @@ binds first.
 
 Engagement is the first tool action of the turn, in one of two shapes:
 
-- Hosts with a skill tool (Claude Code, Codex CLI, Pi) invoke the `helix`
+- Hosts with a skill tool (Claude Code, Codex CLI) invoke the `helix`
   skill through that tool. Interactively, `/helix <mode>` does this and
   `/helix` alone asks for intent.
+- Pi exposes skills as `/skill:<name>` commands: interactively,
+  `/skill:helix <mode>` does this, and naming the skill in natural language
+  engages it too.
 - Hosts without a skill tool (Google Antigravity, Copilot, Genie Code,
   Grok Build chat) load the `SKILL.md` body first: `/helix`, skill
   auto-load, or a read of the file.
 
-Headless and piped runs (`claude -p`, `codex exec`, `agy -p`, `pi -p`, CI) do not expand slash
-commands. Name the skill or describe the work instead:
+Headless and piped runs (`claude -p`, `codex exec`, `agy -p`, `pi -p`,
+CI) do not expand slash commands. Name the skill or describe the work instead:
 
 ```text
 Use the helix skill to align docs/helix/01-frame/prd.md with the designs.
