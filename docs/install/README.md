@@ -422,11 +422,11 @@ pi install git:github.com/DocumentDrivenDX/helix
   satisfied, so every mode runs.
 - Project scope: `pi install git:... --local` writes the declaration to
   `.pi/settings.json`; Pi loads project packages only after project trust
-  is granted. For one repo without a package install, place the built skill
-  under `.agents/skills/helix/` — Pi discovers Agent Skills there — using
-  `bash scripts/build-plugin-package.sh --out <dir>` so the `references/`
-  floor travels with it; a bare `skills/helix/` copied from a source
-  checkout has no catalog.
+  is granted. For one repo without a package install, build with
+  `bash scripts/build-plugin-package.sh --out <dir>` and copy
+  `<dir>/helix/skills/helix/` to `.agents/skills/helix/` — Pi discovers
+  Agent Skills there — so the `references/` floor travels with it; a bare
+  `skills/helix/` copied from a source checkout has no catalog.
 - Update: `pi update --extensions` (or `pi update <source>`); remove:
   `pi remove <source>`. A skills-only package shows no changelog on
   update; read the release notes for what changed.
