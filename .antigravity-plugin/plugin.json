@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "helix",
   "displayName": "HELIX",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "HELIX methodology, artifact catalog, and routing skill for AI-assisted development.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
