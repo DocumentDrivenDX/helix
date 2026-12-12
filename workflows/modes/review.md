@@ -56,3 +56,5 @@ Apply selected `o11y-otel` practices and `workflows/references/agent-diagnostics
 ## UX coverage
 
 For affected interactive UI work, apply `workflows/references/ux-evidence.md`.
+For a usability walkthrough of a running app or prototype, apply
+`workflows/references/ux-walkthrough.md`.

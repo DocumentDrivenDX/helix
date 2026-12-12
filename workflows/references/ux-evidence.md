@@ -8,7 +8,9 @@ story test plan. Check, polish, and handoff require that section for readiness.
 A missing section on affected new UI work is an adoption gap. Legacy omission
 stays structurally valid. Pure API or static-content stories need no invented
 interactions. Apply the six categories to the affected scope, not every screen
-or control in the product.
+or control in the product. For an exploratory journey walkthrough and heuristic
+inspection of a running app (including AI journeys), see
+[ux-walkthrough.md](ux-walkthrough.md).
 
 ## Coverage format
 

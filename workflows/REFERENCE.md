@@ -34,6 +34,12 @@ guide; for DDx-specific commands, see [docs/install/ddx.md](../docs/install/ddx.
   [e2e-ladder.md](modes/e2e-ladder.md)
 - [metric-definition.yaml](templates/metric-definition.yaml): shared metric
   definitions
+- [ux-walkthrough.md](references/ux-walkthrough.md): running-app usability
+  walkthrough method, heuristics, and AI journey scenarios
+- [usability-facilitator-script.md](templates/usability-facilitator-script.md),
+  [usability-consent.md](templates/usability-consent.md), and
+  [usability-observation-sheet.md](templates/usability-observation-sheet.md):
+  usability test session templates for a `research-plan` study with people
 
 ## Activity Summary
 

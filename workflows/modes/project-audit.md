@@ -11,7 +11,8 @@ or surface unless comprehensive coverage is requested.
    behavior.
 2. Inspect the implementation and tests that bear on that behavior (check
    acceptance behavior, active security and concern practices, and measurable
-   targets when they apply).
+   targets when they apply). For a running app's user journeys and usability,
+   apply `workflows/references/ux-walkthrough.md`.
 3. Distinguish implemented, incomplete, divergent, and unverified behavior.
    An accepted decision establishes direction, not implementation status.
 4. Report material findings, evidence, scope limits, and the most useful next

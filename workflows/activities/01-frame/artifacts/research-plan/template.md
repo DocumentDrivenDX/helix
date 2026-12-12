@@ -49,9 +49,11 @@ ddx:
 ### Scenarios
 
 <!-- Optional, as are Success Criteria and Screener below: for a study with
-people. Each scenario is a goal in the participant's
-words, with no interface words: "find last week's rejected rows", not "open
-the Rejected tab". -->
+people. Each scenario is a goal in the participant's words, with no interface
+words: "find last week's rejected rows", not "open the Rejected tab". Run
+sessions with workflows/templates/usability-facilitator-script.md,
+workflows/templates/usability-consent.md, and
+workflows/templates/usability-observation-sheet.md (kept outside the repo). -->
 
 | Scenario | Goal |
 |----------|------|
