@@ -29,6 +29,10 @@ the product or a prototype.
   scenario succeeds, citing the `US-<n>-AC<m>` IDs it exercises.
 - **Screener** under Methods: who qualifies, who does not, and the mix of user
   segments.
+- **Session papers** (kept outside the repo with raw material while the study
+  runs): use `workflows/templates/usability-facilitator-script.md`,
+  `workflows/templates/usability-consent.md`, and
+  `workflows/templates/usability-observation-sheet.md`.
 - **Findings**, once the study has run: a Claims table, one row per claim,
   named by what it says.
   - Raw material (recordings, transcripts, session notes) is never copied into

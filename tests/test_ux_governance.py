@@ -211,6 +211,13 @@ class UXGovernanceTests(unittest.TestCase):
             for name in ('ux-interaction-patterns', 'packaged-design-system'):
                 self.assertTrue((target / 'concerns' / name / 'practices.md').is_file())
             self.assertTrue((target / 'references/ux-evidence.md').is_file())
+            self.assertTrue((target / 'references/ux-walkthrough.md').is_file())
+            for template in (
+                'usability-facilitator-script.md',
+                'usability-consent.md',
+                'usability-observation-sheet.md',
+            ):
+                self.assertTrue((target / 'templates' / template).is_file())
 
 
 if __name__ == '__main__':
