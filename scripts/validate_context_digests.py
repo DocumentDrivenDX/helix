@@ -51,7 +51,6 @@ def main() -> int:
     )
     parser.add_argument(
         "--tracker",
-        default=".ddx/beads.jsonl",
         help="Tracker JSONL path (default: .ddx/beads.jsonl).",
     )
     parser.add_argument(
@@ -62,7 +61,17 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    tracker_path = Path(args.tracker)
+    if args.tracker:
+        tracker_path = Path(args.tracker)
+    else:
+        tracker_path = Path(".ddx/beads.jsonl")
+        if not tracker_path.exists():
+            print(
+                "No tracker found at the default path .ddx/beads.jsonl; "
+                "pass --tracker <path> to point at your tracker file.",
+                file=sys.stderr,
+            )
+            return 1
     statuses = set(args.status or ["open"])
     missing_context: list[tuple[int, str, str]] = []
     unauthorized_omission: list[tuple[int, str, str]] = []

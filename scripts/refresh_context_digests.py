@@ -6,7 +6,6 @@ import argparse
 import html
 import json
 import re
-import subprocess
 import sys
 from collections import OrderedDict, defaultdict
 from functools import lru_cache
@@ -609,26 +608,9 @@ def build_digest(
     return rebuilt_description, labels
 
 
-def run_update(bead_id: str, description: str, labels: list[str]) -> None:
-    subprocess.run(
-        [
-            "ddx",
-            "bead",
-            "update",
-            bead_id,
-            "--description",
-            description,
-            "--labels",
-            ",".join(labels),
-        ],
-        check=True,
-    )
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Refresh HELIX bead context digests and area labels.")
-    parser.add_argument("--apply", action="store_true", help="Write updates back to the tracker.")
-    parser.add_argument("--bead", action="append", default=[], help="Restrict updates to specific bead IDs.")
+    parser = argparse.ArgumentParser(description="Report pending HELIX bead context digest and area label updates.")
+    parser.add_argument("--bead", action="append", default=[], help="Restrict the report to specific bead IDs.")
     parser.add_argument("--root", help="Project root containing the target tracker and docs.")
     parser.add_argument(
         "--library-root",
@@ -644,7 +626,17 @@ def main() -> int:
         if args.library_root
         else Path(__file__).resolve().parents[1]
     )
-    tracker = Path(args.tracker).resolve() if args.tracker else root / ".ddx/beads.jsonl"
+    if args.tracker:
+        tracker = Path(args.tracker).resolve()
+    else:
+        tracker = root / ".ddx/beads.jsonl"
+        if not tracker.exists():
+            print(
+                "No tracker found at the default path .ddx/beads.jsonl; "
+                "pass --tracker <path> to point at your tracker file.",
+                file=sys.stderr,
+            )
+            return 1
     concerns_path = root / "docs/helix/01-frame/concerns.md"
     concerns_doc = read_text(concerns_path) if concerns_path.exists() else ""
     active_concerns = parse_active_concerns(concerns_doc)
@@ -674,9 +666,6 @@ def main() -> int:
             continue
         changed += 1
         print(f"{item['id']}: {','.join(old_labels) or '-'} -> {','.join(new_labels) or '-'}")
-        if args.apply:
-            merged_labels = [label for label in item.get("labels", []) if not label.startswith("area:")] + new_labels
-            run_update(item["id"], new_description, merged_labels)
     if not changed:
         print("No bead updates required.")
     return 0

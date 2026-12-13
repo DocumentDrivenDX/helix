@@ -48,7 +48,7 @@ test-surface-leakage:
 test-microsite-doctrine:
     bash tests/validate-microsite-doctrine.sh
 
-# Validate live tracker context-digest coverage
+# Test the context digest rules
 test-context-digests:
     bash tests/validate-context-digests.sh
 

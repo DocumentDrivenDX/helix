@@ -5,7 +5,8 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmpdir="$(mktemp -d)"
-trap 'rm -rf "$tmpdir"' EXIT
+emptydir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir" "$emptydir"' EXIT
 
 PYTHONPATH="$repo_root" uvpy "$repo_root/tests/test_refresh_context_digests.py" >/dev/null
 
@@ -62,4 +63,34 @@ grep -Fq "hx-review-finding-missing-area" "$tmpdir/invalid.err" || {
   exit 1
 }
 
-uvpy "$repo_root/scripts/validate_context_digests.py" --tracker "$repo_root/.ddx/beads.jsonl"
+uvpy "$repo_root/scripts/validate_context_digests.py" --tracker "$repo_root/tests/fixtures/context-digest-tracker.jsonl"
+
+# With no tracker at the default location and no --tracker given, both scripts
+# must exit with a short clear message, not a traceback. Run from an empty
+# temporary folder so the validator's default path (.ddx/beads.jsonl relative
+# to the current folder) is missing even in a normal checkout.
+cd "$emptydir"
+if uvpy "$repo_root/scripts/validate_context_digests.py" >/dev/null 2>"$tmpdir/noTracker.err"; then
+  echo "FAIL: validator should fail when the default tracker file is missing" >&2
+  exit 1
+fi
+grep -Fq "Traceback" "$tmpdir/noTracker.err" && {
+  echo "FAIL: validator should not crash with a traceback when the default tracker is missing" >&2
+  exit 1
+}
+grep -Fq -e "--tracker" "$tmpdir/noTracker.err" || {
+  echo "FAIL: validator message should tell the user to pass --tracker" >&2
+  exit 1
+}
+if uvpy "$repo_root/scripts/refresh_context_digests.py" --root "$emptydir" >/dev/null 2>"$tmpdir/noTracker-refresh.err"; then
+  echo "FAIL: refresher should fail when the default tracker file is missing" >&2
+  exit 1
+fi
+grep -Fq "Traceback" "$tmpdir/noTracker-refresh.err" && {
+  echo "FAIL: refresher should not crash with a traceback when the default tracker is missing" >&2
+  exit 1
+}
+grep -Fq -e "--tracker" "$tmpdir/noTracker-refresh.err" || {
+  echo "FAIL: refresher message should tell the user to pass --tracker" >&2
+  exit 1
+}
