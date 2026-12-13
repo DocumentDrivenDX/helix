@@ -644,7 +644,17 @@ def main() -> int:
         if args.library_root
         else Path(__file__).resolve().parents[1]
     )
-    tracker = Path(args.tracker).resolve() if args.tracker else root / ".ddx/beads.jsonl"
+    if args.tracker:
+        tracker = Path(args.tracker).resolve()
+    else:
+        tracker = root / ".ddx/beads.jsonl"
+        if not tracker.exists():
+            print(
+                "No tracker found at the default path .ddx/beads.jsonl; "
+                "pass --tracker <path> to point at your tracker file.",
+                file=sys.stderr,
+            )
+            return 1
     concerns_path = root / "docs/helix/01-frame/concerns.md"
     concerns_doc = read_text(concerns_path) if concerns_path.exists() else ""
     active_concerns = parse_active_concerns(concerns_doc)

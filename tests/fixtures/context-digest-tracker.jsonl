@@ -1,0 +1,2 @@
+{"id":"hx-demo-open","title":"demo open work item carrying a digest","status":"open","labels":["helix","activity:build"],"description":"<context-digest>\n<principles>Validate Your Work</principles>\n</context-digest>\n\nInvented demo row owned by the HELIX test suite; no real project data."}
+{"id":"hx-demo-closed","title":"demo closed work item","status":"closed","labels":["helix","activity:build"],"description":"Invented demo row owned by the HELIX test suite; closed rows are out of scope for digest validation."}
