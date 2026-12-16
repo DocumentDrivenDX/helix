@@ -1,7 +1,7 @@
 # Service offering: define, package, price, pilot, and launch a service a provider
 # delivers to clients on a recurring basis. Discover documents are evidence; the Offering
 # Definition governs what the service is, and every later document follows it.
-# `types` is in writing order.
+# `types` is in writing order. A `runbook` here covers one procedure (`ddx.scope: procedure`).
 profile:
   id: service-offering
   description: Service offering graph; from market evidence to a packaged, piloted, and launched service.
@@ -39,6 +39,8 @@ locations:
   deliverable: launch/deliverables/DEL-{number}-{slug}.md
 edge_kinds: [supported_by, contradicts, addresses]
 authority:
+  # Except the Discover documents, which are evidence and do not govern
+  # (workflows/artifact-hierarchy.md, Service-Offering Authority).
   within_graph: positional
   cross_graph: advisory
 validation:

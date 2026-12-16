@@ -22,9 +22,10 @@ flows:
     root: docs/offering/
 ```
 
-A profile selects which artifact types a flow uses and where they live. A flow
-with no profile is a software-delivery flow and does not change. One flow holds
-one offering. For a second offering, add another entry with its own `id` and
+A profile selects which artifact types a flow uses and where they live. Your
+existing flows need no edit. A flow with no profile uses `software-delivery`,
+which selects every artifact type, so the ten service types are available there
+too, under `docs/helix/`. One flow holds one offering. For a second offering, add another entry with its own `id` and
 `root`.
 
 ## Ask for the documents in order
@@ -69,9 +70,12 @@ the offering definition, correct the definition first, then the documents below
 it. Expect to loop, because pilot results often change scope and price.
 
 The scope catalog numbers each item of work `SVC-01`, `SVC-02`, and so on.
-Packages, access, effort, and contracts cite those numbers. The `runbook` type
-is shared with software delivery and does not ask for one, so name the item in
-your request: "write the runbook for SVC-01".
+Packages, access, effort, runbooks, and contracts cite those numbers.
+
+Runbooks in this flow cover one procedure each, such as a monthly restore test.
+They set `scope: procedure` in the frontmatter, which replaces the alert and
+incident sections of a system runbook with steps, checks, and what to do when a
+step fails.
 
 ## Keep sensitive content apart
 

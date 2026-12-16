@@ -13,8 +13,8 @@ description: |
   specs behind code, and pruning work items against specs. Engage on "grill
   me" or stress-testing a plan one question at a time. Engage on decks,
   briefs, and client-ready documents from governed artifacts (present), and on
-  a repository's docs, guide, or site (guide). Product, web, infra, and data
-  are domain lanes that shape context and stop rules, not sibling skills.
+  a repository's docs, guide, or site (guide). Engage on defining, packaging,
+  pricing, piloting, or launching a service for clients.
 argument-hint: "[mode] [intent or scope]"
 ---
 
@@ -33,7 +33,8 @@ attached), triggers a domain lane (§Routing Axes), or matches a route below:
 "what's next", "plan the change", or cross-flow query → `check`; "grill me" or
 stress-testing decisions one question at a time → `grill`; deck, slides, brief,
 memo, one-pager, or client-ready document → `present`; repo docs, guide,
-onboarding, what's new, or documentation site → `guide`. Resolve missing
+onboarding, what's new, or documentation site → `guide`; defining, packaging,
+pricing, piloting, or launching a service for clients → `frame`. Resolve missing
 artifact paths from the marker and catalog.
 
 ## Routing Axes

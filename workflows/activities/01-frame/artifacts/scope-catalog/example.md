@@ -24,7 +24,7 @@ is counted per database instance.
 |----|------|-------|--------------------|--------------|---------------|---------------------|
 | SVC-01 | Restore test | Core | Monthly | Restore the latest backup to an isolated instance and check row counts | Restore record with duration | A restore target in the client's account |
 | SVC-02 | Version upkeep | Core | Minor release, or 12 months before end of support | Plan, rehearse, and apply the upgrade | Change record and version table | A maintenance window |
-| SVC-03 | Query review | Core | Weekly | Rank slow queries and propose or apply index changes | Ranked list with actions | An engineer to review code changes |
+| SVC-03 | Query review | Core | Weekly or every second week, by package | Rank slow queries and propose or apply index changes | Ranked list with actions | An engineer to review code changes |
 | SVC-04 | Incident response | Optional | Alert or client call | Restore service and write the cause | Incident record | A contact who can approve emergency changes |
 | SVC-05 | Major migration | Project | On request | Move a database to a new platform or region | Migration report | A named project owner |
 

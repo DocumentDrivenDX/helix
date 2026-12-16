@@ -234,7 +234,9 @@ root, out = Path(sys.argv[1]), Path(sys.argv[2])
 profile = yaml.safe_load((root / "workflows/profiles/service-offering.yml").read_text())
 assert set(profile["locations"]) == set(profile["types"]), "every selected type needs a location"
 for type_id, location in profile["locations"].items():
-    [example] = (root / "workflows/activities").glob(f"*/artifacts/{type_id}/example.md")
+    # A runbook in this flow covers one procedure, not a deployed system.
+    name = "example-procedure.md" if type_id == "runbook" else "example.md"
+    [example] = (root / "workflows/activities").glob(f"*/artifacts/{type_id}/{name}")
     target = out / re.sub(r"\{[^}]+\}", "1", location)
     assert not target.exists(), f"{type_id}: location collides with another type"
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -263,5 +265,7 @@ $(cat "$tmp/offering.out")"
 offering_case define/offering-definition.md 's/^## Boundaries$/## Edges/' "BLOCKING +required_sections\.boundaries "
 offering_case define/scope-catalog.md 's/SVC-/Item /g' "BLOCKING +pattern_checks\.0 "
 offering_case design/pricing-model.md 's/^## Cost to Serve$/## Cost/' "BLOCKING +required_sections\.cost_to_serve "
+offering_case operate/runbooks/1.md '/^  scope: procedure$/d' "BLOCKING +required_sections\.alert_triage "
+offering_case operate/runbooks/1.md 's/^## If a Step Fails$/## Problems/' "BLOCKING +required_sections\.if_a_step_fails "
 offering_case pilot/pilot-plan.md 's/^# Pilot Plan:.*/# Pilot Plan: TBD/' "BLOCKING +placeholder "
 echo "OK: service offering"

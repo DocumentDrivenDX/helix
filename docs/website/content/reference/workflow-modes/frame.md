@@ -92,7 +92,7 @@ before drafting. It replaces the software-delivery specifics above:
 
 For `service-offering`, the profile's `types:` list is the writing order and
 `offering-definition` is the top authority (`workflows/artifact-hierarchy.md`
-§Service-Offering Authority). Start from the facts the operator supplies. Mark
+§Service-Offering Authority). Write each `runbook` at `ddx.scope: procedure`. Start from the facts the operator supplies. Mark
 each missing figure, rate, or commitment as an assumption or open question, and
 never invent one.
 

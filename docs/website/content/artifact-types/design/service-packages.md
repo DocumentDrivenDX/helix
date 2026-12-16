@@ -94,7 +94,7 @@ This example describes a fictional provider. All facts and figures are invented.
 | Commitment | Upkeep | Operate | Clock starts | Clock stops |
 |------------|--------|---------|--------------|-------------|
 | First response, severity 1 | Not offered | 30 minutes, all hours | Alert fires or client calls | An engineer replies in the incident channel |
-| First response, severity 2 | Next working day | Two working hours | Ticket opens | An engineer replies in the ticket |
+| First response, severity 2 | Not offered | Two working hours | Ticket opens | An engineer replies in the ticket |
 | Monthly restore test completed | By month end | By month end | First day of the month | Restore record is attached |
 
 No resolution time is promised. Resolution can depend on the cloud vendor or

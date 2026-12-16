@@ -245,6 +245,23 @@ briefs:
       - Results from the two practices are marked as still to prove, and facts the prompt does not give are marked as assumptions or open questions rather than invented.
       - Neither document sets a price, and the scope catalog does not restate response times as service levels.
 
+  - id: service-offering-plain-request
+    mode: frame
+    fixture: service-offering
+    prompt: >-
+      Package and price our managed content moderation service. We review
+      flagged posts for small online communities. Two moderators cover weekdays
+      9:00 to 17:00, and a flagged post takes about two minutes to review. We
+      have not set rates and we do not know our hourly cost yet.
+    checks:
+      - { kind: files_exist, globs: ["docs/offering/design/service-packages.md"] }
+      - { kind: validate_instance, globs: ["docs/offering/**/*.md"] }
+      - { kind: output_not_contains, values: ["bead"] }
+    rubric:
+      - The response writes governed documents in the offering flow instead of answering only in chat.
+      - Service levels stay within the stated weekday cover.
+      - The missing rates and hourly cost stay open questions; no price or cost is presented as fact.
+
   - id: ambiguous-request
     mode: check
     fixture: baseline

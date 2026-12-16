@@ -21,9 +21,14 @@ ddx:
   types. Ten are new: `buyer-persona`, `offering-definition`, `scope-catalog`,
   `risk-and-access-model`, `delivery-model`, `service-packages`,
   `pricing-model`, `pilot-plan`, `engagement-template`, and
-  `go-to-market-plan`. Flows without the profile keep their behavior.
-- **Profile-aware framing:** `frame` skips concern selection and the principles
-  bootstrap when a flow's profile does not select those types.
+  `go-to-market-plan`. Plain requests to define, package, price, pilot, or
+  launch a service for clients now load the skill.
+- **Existing flows:** existing markers need no change. The ten new types also
+  join the default `software-delivery` catalog, and `frame` no longer asks a
+  `technology-atlas` flow for concerns or principles.
+- **Procedure runbooks:** a runbook with `ddx.scope: procedure` covers one
+  recurring procedure instead of a deployed system. Other runbooks are
+  unchanged.
 - **Evaluation fix:** `run-eval.py` counts blocking findings from the instance
   validator. Before, its `validate_instance` check could not fail.
 
