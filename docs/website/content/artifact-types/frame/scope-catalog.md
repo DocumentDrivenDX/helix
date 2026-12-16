@@ -97,6 +97,7 @@ is counted per database instance.
 | Condition | Supported | Reason |
 |-----------|-----------|--------|
 | PostgreSQL version with at least 12 months of support left | Yes | Standard upkeep applies |
+| PostgreSQL version with less than 12 months of support left | Yes | SVC-02 schedules the upgrade at onboarding |
 | PostgreSQL version past end of support | After remediation | An upgrade project comes first |
 | Self-hosted on client servers | No | Host access and tooling differ |
 

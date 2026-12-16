@@ -24,8 +24,8 @@ This example describes a fictional provider. All facts and figures are invented.
 | Provider role | Access level | Service items that need it | Why a lower level is not enough | Standing or on request |
 |---------------|--------------|----------------------------|---------------------------------|------------------------|
 | Database engineer | Monitoring role: statistics and settings, no table contents | SVC-03 | Query statistics are hidden from ordinary users | Standing |
-| Database engineer | Instance administrator | SVC-02, SVC-04 | Upgrades and failover need it | On request, four hours |
-| Restore automation | Create an isolated instance from a backup | SVC-01 | A test must restore real backups | Standing, isolated network only |
+| Database engineer | Instance administrator | SVC-02, SVC-03, SVC-04 | Upgrades, index changes, and failover need it | On request, four hours |
+| Restore automation | Create an isolated instance from a backup and count its rows | SVC-01 | A test must restore real backups | Standing, isolated network only |
 
 ## Access Lifecycle
 
