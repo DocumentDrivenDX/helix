@@ -1,0 +1,80 @@
+artifact:
+  name: Risk and Access Model
+  id: risk-and-access-model
+  type: document
+  activity: frame
+
+voice: artifact-signal
+
+description: |
+  What access a provider needs in a client's environment, how it is granted
+  and removed, which actions need approval, and the risks the provider and
+  client each carry. Create it before any delivery design that assumes access.
+
+output:
+  location: docs/helix/01-frame/risk-and-access-model.md
+  format: markdown
+  naming: risk-and-access-model.md
+
+validation:
+  required_sections:
+    - access_principles
+    - access_matrix
+    - access_lifecycle
+    - action_approvals
+    - data_handling
+    - risks
+    - open_questions
+
+  quality_checks:
+    - check: least_privilege_justified
+      description: Each access row names the service items that need it and why a lower level is not enough
+      severity: blocking
+    - check: access_removable
+      description: The lifecycle covers grant, review, emergency use, staff departure, and contract end, each with an owner and time limit
+      severity: blocking
+    - check: destructive_actions_gated
+      description: Every action that can lose data, stop service, or raise cost has an approver and a recovery path
+      severity: blocking
+    - check: risks_owned
+      description: Each risk has one owner and a mitigation
+      severity: blocking
+    - check: no_secrets
+      description: No credential, hostname, account identifier, or client name appears in the document
+      severity: blocking
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "NIST Privacy Framework"
+    file: docs/resources/nist-privacy-framework.md
+    relationship: "Grounds data handling and privacy risk expectations"
+
+workflow:
+  creation_order: 3
+  review_cycles: 2
+
+relationships:
+  informed_by:
+    - offering-definition
+    - scope-catalog
+  informs:
+    - delivery-model
+    - service-packages
+    - pilot-plan
+    - runbook
+    - engagement-template
+    - go-to-market-plan
+
+tags:
+  - frame
+  - service-offering
+  - access
+  - risk

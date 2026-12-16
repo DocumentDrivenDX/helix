@@ -1,0 +1,72 @@
+artifact:
+  name: Buyer Persona
+  id: buyer-persona
+  type: document
+  activity: discover
+
+voice: artifact-signal
+
+description: |
+  The people who buy, champion, use, and can block a service, with the events
+  that start a purchase and the evidence behind each claim. Create it when a
+  service is sold to organizations and the buyer is not the daily user.
+
+output:
+  location: docs/helix/00-discover/buyer-personas.md
+  format: markdown
+  naming: buyer-personas.md
+
+validation:
+  required_sections:
+    - buying_context
+    - personas
+    - buying_triggers
+    - objections
+    - disqualifiers
+    - evidence
+    - open_questions
+
+  quality_checks:
+    - check: buying_roles_covered
+      description: Names who funds, who champions, who uses, and who can block the purchase, or states that a role does not exist
+      severity: blocking
+    - check: personas_are_roles
+      description: Personas are roles; no real person or client is named
+      severity: blocking
+    - check: claims_evidenced
+      description: Every pain, trigger, and objection cites an Evidence row or is marked as an assumption
+      severity: blocking
+    - check: disqualifiers_actionable
+      description: A seller can apply each disqualifier from facts available in a first conversation
+      severity: warning
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "SBA Market Research and Competitive Analysis"
+    file: docs/resources/sba-market-research-competitive-analysis.md
+    relationship: "Grounds demand and customer evidence expectations"
+
+workflow:
+  creation_order: 1.5
+  review_cycles: 1
+
+relationships:
+  informed_by:
+    - market-analysis
+  informs:
+    - offering-definition
+    - service-packages
+    - go-to-market-plan
+
+tags:
+  - discover
+  - service-offering
+  - buyers

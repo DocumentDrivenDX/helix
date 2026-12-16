@@ -27,6 +27,19 @@ ddx:
 
 # Release Notes — HELIX v0.27.0
 
+## Unreleased
+
+- **Service offerings:** a `service-offering` profile for defining a service
+  delivered to clients, from market evidence to launch. It selects 15 artifact
+  types. Ten are new: `buyer-persona`, `offering-definition`, `scope-catalog`,
+  `risk-and-access-model`, `delivery-model`, `service-packages`,
+  `pricing-model`, `pilot-plan`, `engagement-template`, and
+  `go-to-market-plan`. Flows without the profile keep their behavior.
+- **Profile-aware framing:** `frame` skips concern selection and the principles
+  bootstrap when a flow's profile does not select those types.
+- **Evaluation fix:** `run-eval.py` counts blocking findings from the instance
+  validator. Before, its `validate_instance` check could not fail.
+
 ## Release Scope
 
 - Release identifier: `v0.27.0`

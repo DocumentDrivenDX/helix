@@ -65,6 +65,8 @@ workflow:
 
 relationships:
   informs:
+    - buyer-persona
+    - offering-definition
     - competitive-analysis
     - business-case
     - opportunity-canvas

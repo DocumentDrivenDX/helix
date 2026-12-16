@@ -135,6 +135,9 @@ relationships:
     - technology-assessment
     - position-paper
     - component-profile
+    - offering-definition
+    - service-packages
+    - go-to-market-plan
   informs: []
 
 tags:

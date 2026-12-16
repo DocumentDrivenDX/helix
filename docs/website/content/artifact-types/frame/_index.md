@@ -31,6 +31,9 @@ Define what the system should do, for whom, and how success will be measured.
   {{< card link="stakeholder-map/" title="Stakeholder Map" subtitle="Stakeholder and decision-rights map for roles, interests, influence, engagement, RACI ownership, communication cadence, and escalation paths." >}}
   {{< card link="threat-model/" title="Threat Model" subtitle="Structured analysis of assets, data flows, trust boundaries, STRIDE threats, risk, mitigations, owners, and verification hooks." >}}
   {{< card link="validation-checklist/" title="Validation Checklist" subtitle="Frame exit gate that verifies completeness, consistency, traceability, evidence, stakeholder review, and readiness to enter Design." >}}
+  {{< card link="offering-definition/" title="Offering Definition" subtitle="What a service is, who it is for, the outcomes it commits to, how it is positioned, and what it does not do. It governs every later document in a service-offer…" >}}
+  {{< card link="risk-and-access-model/" title="Risk and Access Model" subtitle="What access a provider needs in a client's environment, how it is granted and removed, which actions need approval, and the risks the provider and client each…" >}}
   {{< card link="roadmap/" title="Roadmap" subtitle="Frame-activity sequencing artifact that orders framed capabilities and outcomes across iterations or horizons, with dependencies, confidence, and ordering rati…" >}}
+  {{< card link="scope-catalog/" title="Scope Catalog" subtitle="The numbered list of work a service performs, with the trigger, evidence, and client dependency of each item, plus exclusions and the split of responsibility.…" >}}
   {{< card link="user-journey-map/" title="User Journey Map" subtitle="One person's experience of one task across several stories, laid out in phases with what they do, think and feel in each, the insights the team draws, and the…" >}}
 {{< /cards >}}

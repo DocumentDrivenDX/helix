@@ -21,4 +21,6 @@ Deploy artifacts cover four first-class surfaces in the current HELIX contract: 
 {{< cards >}}
   {{< card link="monitoring-setup/" title="Monitoring Setup" subtitle="Service-specific observability and alerting setup required before or during rollout." >}}
   {{< card link="runbook/" title="Runbook" subtitle="Service-specific operational procedures for on-call response, rollback, recovery, and routine maintenance tied to a deployed system." >}}
+  {{< card link="engagement-template/" title="Engagement Template" subtitle="A reusable document for one moment in a client engagement, such as a statement of work, onboarding checklist, service report, or exit checklist, with the input…" >}}
+  {{< card link="go-to-market-plan/" title="Go-to-Market Plan" subtitle="How a service reaches its first buyers and then more of them: target accounts, message, channels, sales steps, launch materials, and the measures that show whe…" >}}
 {{< /cards >}}

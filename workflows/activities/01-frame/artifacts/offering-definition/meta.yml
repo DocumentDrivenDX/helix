@@ -1,0 +1,86 @@
+artifact:
+  name: Offering Definition
+  id: offering-definition
+  type: document
+  activity: frame
+
+voice: artifact-signal
+
+description: |
+  What a service is, who it is for, the outcomes it commits to, how it is
+  positioned, and what it does not do. It governs every later document in a
+  service-offering flow. Discover documents supply its evidence and do not
+  decide what the service is.
+
+output:
+  location: docs/helix/01-frame/offering-definition.md
+  format: markdown
+  naming: offering-definition.md
+
+validation:
+  required_sections:
+    - offering_statement
+    - client_problem
+    - outcomes
+    - positioning
+    - boundaries
+    - proof
+    - open_questions
+
+  quality_checks:
+    - check: one_sentence_statement
+      description: The offering statement names the buyer, the problem, the service, and the result in one sentence
+      severity: blocking
+    - check: outcomes_observable
+      description: Each outcome names a result the client can observe and how it is shown
+      severity: blocking
+    - check: boundaries_present
+      description: Boundaries names at least two adjacent things the service does not do
+      severity: blocking
+    - check: facts_evidenced
+      description: Each fact in Client Problem and Positioning cites a discover document or is marked as an assumption
+      severity: blocking
+    - check: proof_honest
+      description: Each proof point says whether it is demonstrated or still a claim to prove
+      severity: blocking
+    - check: positioned_against_alternatives
+      description: Positioning names the real alternatives, including hiring and doing nothing
+      severity: warning
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "Geoffrey Moore Positioning Statement"
+    file: docs/resources/geoffrey-moore-positioning.md
+    relationship: "Grounds the positioning statement: buyer, need, category, benefit, and alternative"
+
+workflow:
+  creation_order: 1
+  review_cycles: 2
+
+relationships:
+  informed_by:
+    - market-analysis
+    - competitive-analysis
+    - buyer-persona
+    - business-case
+  informs:
+    - scope-catalog
+    - risk-and-access-model
+    - delivery-model
+    - service-packages
+    - pricing-model
+    - go-to-market-plan
+    - deliverable
+
+tags:
+  - frame
+  - service-offering
+  - positioning

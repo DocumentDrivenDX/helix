@@ -106,6 +106,7 @@ Prefer the first matching route:
 | Convert rough intent into governed HELIX work | input |
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | grill |
 | Create or refine product vision, PRD, feature specs, or user stories | frame |
+| Define, package, price, pilot, or launch a service delivered to clients (`service-offering` profile) | frame |
 | Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | align |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | validate |
 | Bring every artifact instance up to date with the current templates and prompts | refresh |

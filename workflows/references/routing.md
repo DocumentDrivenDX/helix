@@ -36,6 +36,12 @@ profile's `locations:` before `meta.yml` `output.location`. References that
 cross a flow or graph boundary are advisory unless the consuming flow grants
 `governing` (ADR-017, ADR-018).
 
+| Shipped profile | Use it for |
+|---|---|
+| `software-delivery` (default) | Building and operating software |
+| `technology-atlas` | Reusable knowledge about technologies |
+| `service-offering` | A service a provider delivers to clients: what it is, scope, packages, price, pilot, launch |
+
 ```yaml
 flows:
   - id: helix

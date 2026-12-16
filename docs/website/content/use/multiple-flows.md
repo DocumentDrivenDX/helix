@@ -63,7 +63,8 @@ flows:
 
 A flow can also name a `profile`, which selects its artifact types and how
 strictly each validation tier checks them. [Keep a Technology Atlas](/use/technology-atlas/)
-shows the `technology-atlas` profile.
+shows the `technology-atlas` profile, and [Define a Service Offering](/use/service-offering/)
+shows the `service-offering` profile.
 
 The `kind: helix` value says both entries use the same public HELIX skill.
 Use `id` to select the scope. Use `lanes` to tell the skill which domain
