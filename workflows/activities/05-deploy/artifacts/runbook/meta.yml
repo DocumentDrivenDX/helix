@@ -39,10 +39,10 @@ validation:
       description: Procedures must use service-specific checks and commands rather than generic infrastructure filler
       severity: blocking
     - check: signal_to_response_mapping
-      description: Alerts or symptoms must map to first checks, decisions, and next actions
+      description: At the default scope, alerts or symptoms must map to first checks, decisions, and next actions
       severity: blocking
     - check: rollback_recovery_validated
-      description: Rollback and recovery steps must include prerequisites and validation points
+      description: At the default scope, rollback and recovery steps must include prerequisites and validation points
       severity: blocking
     - check: escalation_defined
       description: Escalation ownership and communication paths must be explicit

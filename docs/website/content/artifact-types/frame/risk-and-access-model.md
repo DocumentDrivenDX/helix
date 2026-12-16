@@ -79,7 +79,8 @@ This example describes a fictional provider. All facts and figures are invented.
 |---------------|--------------|----------------------------|---------------------------------|------------------------|
 | Database engineer | Monitoring role: statistics and settings, no table contents | SVC-03 | Query statistics are hidden from ordinary users | Standing |
 | Database engineer | Instance administrator | SVC-02, SVC-03, SVC-04 | Upgrades, index changes, and failover need it | On request, four hours |
-| Restore automation | Create an isolated instance from a backup and count its rows | SVC-01 | A test must restore real backups | Standing, isolated network only |
+| Database engineer | Administrator of a restored test instance | SVC-01, SVC-02 | Investigating a failed restore and rehearsing an upgrade need it | On request, four hours, isolated network only |
+| Restore automation | Create an isolated instance from a backup, count its rows, and delete it | SVC-01, SVC-02 | Restore tests and upgrade rehearsals need a real backup | Standing, isolated network only |
 
 ## Access Lifecycle
 
@@ -96,6 +97,7 @@ This example describes a fictional provider. All facts and figures are invented.
 | Action class | Examples | Who approves | Recovery path |
 |--------------|----------|--------------|---------------|
 | Read | Query statistics, settings | Standing approval in the contract | Not needed |
+| Restored test instance | Create it, count its rows, delete it | Standing approval in the contract | Restore the backup again |
 | Reversible change | Add an index, change a setting | Client platform lead, per change or by agreed list | Drop the index or restore the setting |
 | Destructive, service-stopping, or cost-raising | Major upgrade, failover, larger instance | Client platform lead, each time | Restore from the latest backup; SVC-01 tests restores monthly, and SVC-02 rehearses each upgrade |
 
@@ -103,7 +105,7 @@ This example describes a fictional provider. All facts and figures are invented.
 
 | Data | Seen | Copied out of the client environment | Kept for | Protection |
 |------|------|--------------------------------------|----------|------------|
-| Table contents | Only during approved incident work | No | Not kept | Time-limited access, logged |
+| Table contents | Only during approved incident, failed-restore, or rehearsal work | No | Not kept | Time-limited access, logged |
 | Query text and statistics | Yes | Yes, with literal values removed | 13 months | Encrypted store, named readers |
 
 ## Risks

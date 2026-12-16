@@ -1,7 +1,7 @@
 ---
 ddx:
   id: runbook
-  # type: runbook, scope: procedure   # one recurring procedure; see Scope kinds
+  # scope: procedure   # one recurring procedure; see Scope kinds
   authoring:
     home: repo
 ---
