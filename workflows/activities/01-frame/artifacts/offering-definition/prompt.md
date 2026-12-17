@@ -40,7 +40,8 @@ this document, or ask the owner when the correction changes a commitment.
   each fact in Client Problem and Positioning. If none supports it yet, write
   `(Assumption)` beside it and add how to check it under Open Questions.
 - **Say what is proven.** Mark each proof point `Demonstrated` or `To prove`,
-  and name the pilot measure that would prove it.
+  and name the pilot measure that would prove it. Change that mark only after
+  the Pilot Plan records the result and the final decision.
 - **Use the buyer's words.** Avoid internal delivery terms.
 
 ## Quality Checklist

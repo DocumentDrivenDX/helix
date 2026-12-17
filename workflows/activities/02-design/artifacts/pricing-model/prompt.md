@@ -9,8 +9,8 @@ Answers: **What do we charge, does it make money, and where do we walk away?**
 
 Business Case owns whether to invest in the service at all. Service Packages
 owns what each package contains. This artifact owns price, cost to serve, and
-margin. Confirm where it may be stored before writing: cost and margin are
-usually more restricted than the rest of the offering.
+margin. Write it in the flow root with the other offering documents. Buyers
+receive Service Packages, not this document.
 
 ## Reference Anchors
 

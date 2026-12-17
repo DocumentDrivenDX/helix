@@ -10,6 +10,7 @@ ddx:
     - {id: example.buyer-persona.database-care, kind: informed_by}
     - {id: example.scope-catalog.database-care, kind: informed_by}
     - {id: example.risk-and-access-model.database-care, kind: informed_by}
+    - {id: example.delivery-model.database-care, kind: informed_by}
     - {id: example.pilot-plan.database-care, kind: informed_by}
 ---
 
@@ -19,8 +20,26 @@ This example describes a fictional provider. All facts and figures are invented.
 
 ## Launch Goal
 
-Sign six clients in the first two quarters after the pilot. The team can onboard
-two clients a month and serve 20, so six leaves room for pilot conversions.
+Sign and start six clients in the first two quarters after the pilot.
+
+## Onboarding Capacity
+
+Month 1 starts when the pilot ends. The plan assumes all three participants
+convert. They are already onboarded, so they take no slot.
+
+| Month | Planned client starts | Available onboarding slots | Active clients at month end | Client limit | Fits |
+|-------|-----------------------|----------------------------|-----------------------------|--------------|------|
+| 1 | 0 | 2 | 3 | 18 | Yes |
+| 2 | 1 | 2 | 4 | 18 | Yes |
+| 3 | 1 | 2 | 5 | 18 | Yes |
+| 4 | 2 | 2 | 7 | 18 | Yes, no slot left |
+| 5 | 1 | 2 | 8 | 18 | Yes |
+| 6 | 1 | 2 | 9 | 18 | Yes |
+
+A third buyer ready in month 4 gets a month 5 start date.
+
+**Source**: delivery-model, Capacity. Onboarding stops at 18 clients until
+another engineer is trained.
 
 ## Target Accounts
 
@@ -37,7 +56,8 @@ two clients a month and serve 20, so six leaves room for pilot conversions.
 | Platform lead | Upgrades have an owner and a date | Commitment | scope-catalog, SVC-02 |
 | Security lead | Routine work cannot read your table contents | Commitment | risk-and-access-model, Access Matrix |
 
-The time-saving claim is left out until pilot measure M2 passes.
+The time-saving claim is left out until pilot measure M2 passes and the pilot's
+final decision is recorded.
 
 ## Channels
 

@@ -19,6 +19,7 @@ output:
 validation:
   required_sections:
     - launch_goal
+    - onboarding_capacity
     - target_accounts
     - message
     - channels
@@ -30,10 +31,10 @@ validation:
 
   quality_checks:
     - check: message_within_definition
-      description: Every message cites its source and state. Demonstrated is a claim the Offering Definition marks that way; Commitment is work promised in the Scope Catalog, Service Packages, or Risk and Access Model. No message uses a claim marked To prove
+      description: Every message cites its source and state. Demonstrated is a claim the Offering Definition marks that way; Commitment is work promised in the Scope Catalog, Service Packages, or Risk and Access Model. No message uses a claim marked To prove, and a pilot claim is used only after the Pilot Plan records the final decision
       severity: blocking
     - check: demand_fits_capacity
-      description: The launch goal fits the Delivery Model's capacity limit and onboarding rate
+      description: Each month's planned client starts are compared with the onboarding slots available under the Delivery Model and do not exceed them, and the total stays within its client limit
       severity: blocking
     - check: steps_have_owners
       description: Each sequence step has one owner and a date or condition
@@ -69,6 +70,7 @@ relationships:
     - offering-definition
     - scope-catalog
     - risk-and-access-model
+    - delivery-model
     - service-packages
     - pricing-model
     - pilot-plan

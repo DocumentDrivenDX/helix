@@ -89,3 +89,24 @@ access using the exit checklist.
 |------|------------|----------------------|
 | An upgrade harms a participant's product | Rehearse on a restored copy | Any severity 1 incident is caused by the provider |
 | Engineers work unrecorded hours | Weekly review of time records | Not applicable |
+
+## Results and Decision
+
+This example is at week 4, so only M3 has been read.
+
+| ID | Pass threshold | Actual result | Pass or fail | Evidence | Read on |
+|----|----------------|---------------|--------------|----------|---------|
+| M1 | 21 hours or fewer | Not yet measured | Not yet measured | Time records | Due week 11 |
+| M2 | At least four days fewer per quarter | Not yet measured | Not yet measured | Client tickets | Due week 11 |
+| M3 | 10 working days or fewer | 6, 9, and 13 working days | Pass, two of three participants | Onboarding checklists, access approval dates | Week 3 |
+
+- **Final decision**: Not yet decided
+- **Decided by**: Head of services, at the week 12 review
+- **Decided on**: Not yet decided
+- **Reason**: Not yet decided
+
+Sales claims change only after the final decision is recorded.
+
+| Claim | State before | State after | Measure | Updated in |
+|-------|--------------|-------------|---------|------------|
+| Clients recover four engineer-days a quarter | To prove | Not yet decided | M2 | offering-definition, Proof, after the decision |

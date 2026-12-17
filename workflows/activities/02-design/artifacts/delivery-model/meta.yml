@@ -68,6 +68,7 @@ relationships:
     - pilot-plan
     - runbook
     - engagement-template
+    - go-to-market-plan
 
 tags:
   - design

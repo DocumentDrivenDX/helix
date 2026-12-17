@@ -25,10 +25,13 @@ with the `present` mode.
   `Demonstrated` is a result the Offering Definition marks that way.
   `Commitment` is work the provider promises in the Scope Catalog, Service
   Packages, or Risk and Access Model; it says what the provider will do, never
-  what the client will gain. A claim marked `To prove` stays out until the pilot
-  proves it.
-- **Match demand to capacity.** Do not plan more onboardings than the Delivery
-  Model can absorb.
+  what the client will gain. A claim marked `To prove` stays out until the Pilot
+  Plan records the final decision and the Offering Definition marks the claim
+  `Demonstrated`.
+- **Match demand to capacity.** For each month, compare planned client starts with
+  the onboarding slots the Delivery Model allows, less any already taken. When
+  starts exceed slots, move the start or add capacity first. Do not promise a
+  start date in a month with no open slot.
 - **Make each sales step a decision.** State what the buyer decides and what
   disqualifies them.
 - **Keep names out.** Describe account profiles. Named lists stay in the sales
@@ -37,7 +40,8 @@ with the `present` mode.
 ## Quality Checklist
 
 - [ ] Every message is `Demonstrated` or `Commitment` and cites its source
-- [ ] The goal fits the capacity limit and onboarding rate
+- [ ] Every month's planned starts fit its available onboarding slots
+- [ ] Active clients stay within the Delivery Model's client limit
 - [ ] Every sales step has a buyer decision
 - [ ] Every sequence step has one owner and a date or condition
 - [ ] No client or prospect is named

@@ -267,6 +267,8 @@ offering_case define/scope-catalog.md 's/SVC-/Item /g' "BLOCKING +pattern_checks
 offering_case design/pricing-model.md 's/^## Cost to Serve$/## Cost/' "BLOCKING +required_sections\.cost_to_serve "
 offering_case operate/runbooks/1.md '/^  scope: procedure$/d' "BLOCKING +required_sections\.alert_triage "
 offering_case operate/runbooks/1.md 's/^## If a Step Fails$/## Problems/' "BLOCKING +required_sections\.if_a_step_fails "
+offering_case pilot/pilot-plan.md 's/^## Results and Decision$/## Outcome/' "BLOCKING +required_sections\.results_and_decision "
+offering_case launch/go-to-market-plan.md 's/^## Onboarding Capacity$/## Capacity/' "BLOCKING +required_sections\.onboarding_capacity "
 # Uncommenting the template's scope line must give frontmatter the validator can read.
 sed 's/^  # scope: procedure/  scope: procedure/' "$repo_root/workflows/activities/05-deploy/artifacts/runbook/template.md" >"$offering/docs/offering/case.md"
 grep -q '^  scope: procedure' "$offering/docs/offering/case.md" || fail "the runbook template should offer the procedure scope"

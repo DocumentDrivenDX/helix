@@ -9,7 +9,8 @@ voice: artifact-signal
 description: |
   How a service is tested with a small number of real clients before it is
   sold widely: the assumptions under test, measures with thresholds set in
-  advance, and the rule that decides whether to launch, revise, or stop.
+  advance, the rule that decides whether to launch, revise, or stop, and the
+  record of what the pilot showed and who decided.
 
 output:
   location: docs/helix/03-test/pilot-plan.md
@@ -27,6 +28,7 @@ validation:
     - decision_rule
     - exit_and_transition
     - risks
+    - results_and_decision
 
   pattern_checks:
     - pattern: "\\bM[0-9]+\\b"
@@ -48,6 +50,13 @@ validation:
       severity: blocking
     - check: no_client_named
       description: Participants are described by profile, not by name
+      severity: blocking
+
+    - check: results_recorded
+      description: After a measure's read date, its row has the actual result, pass or fail against the threshold, and a link to the evidence. Until then the row says Not yet measured
+      severity: blocking
+    - check: decision_recorded_before_claims
+      description: The final decision names the result, who made it, and the date. No sales claim changes before that decision is recorded
       severity: blocking
 
 prompts:

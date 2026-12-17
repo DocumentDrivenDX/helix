@@ -228,6 +228,10 @@ edges:
   to: engagement-template
   kind: informs
   required: false
+- from: delivery-model
+  to: go-to-market-plan
+  kind: informs
+  required: false
 - from: pricing-model
   to: pilot-plan
   kind: informs

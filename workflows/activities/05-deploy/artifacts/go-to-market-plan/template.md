@@ -11,7 +11,15 @@ ddx:
 
 ## Launch Goal
 
-[Signed clients by a date, and how that fits the capacity limit.]
+[Signed clients by a date.]
+
+## Onboarding Capacity
+
+| Month | Planned client starts | Available onboarding slots | Active clients at month end | Client limit | Fits |
+|-------|-----------------------|----------------------------|-----------------------------|--------------|------|
+| [month] | [count] | [slots from the Delivery Model, less those taken] | [count] | [limit] | [yes, or what changes] |
+
+**Source**: [delivery-model, Capacity]
 
 ## Target Accounts
 

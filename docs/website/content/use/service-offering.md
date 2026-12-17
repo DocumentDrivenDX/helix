@@ -77,12 +77,22 @@ They set `scope: procedure` in the frontmatter, which replaces the alert and
 incident sections of a system runbook with steps, checks, and what to do when a
 step fails.
 
-## Keep sensitive content apart
+## Share packages, not cost
 
-Packages and price are separate documents so that you can share packages with a
-buyer. The pricing model, business case, and go-to-market plan can hold cost and
-margin. Decide where those may be stored before you write them. The types also
-ask for roles and account profiles instead of client names.
+Keep all the offering documents together under the flow root, including the
+business case, pricing model, and go-to-market plan. Packages and price are
+separate documents so that you can send a buyer the packages without cost and
+margin. The types also ask for roles and account profiles instead of client names.
+
+## Record the pilot result before you change a claim
+
+When the pilot ends, enter the actual result for each measure in the pilot plan,
+with its evidence. Then record the decision, who made it, and when. Change sales
+claims only after that: the offering definition first, then the go-to-market plan.
+
+The go-to-market plan compares the clients you plan to start each month with the
+onboarding slots in the delivery model. Check that table before you promise a
+start date.
 
 ## Check a document
 

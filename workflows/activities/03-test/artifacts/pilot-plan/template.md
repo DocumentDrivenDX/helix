@@ -68,3 +68,20 @@ ddx:
 | Risk | Mitigation | Pause the pilot when |
 |------|------------|----------------------|
 | [risk] | [control] | [condition] |
+
+## Results and Decision
+
+| ID | Pass threshold | Actual result | Pass or fail | Evidence | Read on |
+|----|----------------|---------------|--------------|----------|---------|
+| M1 | [value from Measures] | [value, or Not yet measured] | [pass, fail, or Not yet measured] | [link to the record] | [date] |
+
+- **Final decision**: [Launch, Revise, or Stop, or Not yet decided]
+- **Decided by**: [name or role of the person who decided]
+- **Decided on**: [date]
+- **Reason**: [how the results meet the decision rule, and any exception]
+
+Sales claims change only after the final decision is recorded.
+
+| Claim | State before | State after | Measure | Updated in |
+|-------|--------------|-------------|---------|------------|
+| [claim from the Offering Definition] | To prove | [Demonstrated, still To prove, or withdrawn] | [M1] | [artifact and date] |

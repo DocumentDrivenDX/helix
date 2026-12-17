@@ -8,8 +8,9 @@ voice: artifact-signal
 
 description: |
   How a service is priced and why: the unit, the cost to serve, the price of
-  each package, worked scenarios, and the limits a seller may not cross. It is
-  internal; keep it where only people who may see cost and margin can read it.
+  each package, worked scenarios, and the limits a seller may not cross. It
+  lives in the flow root with the other offering documents. Share the service
+  packages with a buyer, not this document.
 
 output:
   location: docs/helix/02-design/pricing-model.md
