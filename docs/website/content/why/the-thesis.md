@@ -5,7 +5,7 @@ weight: 3
 
 AI agents can take on substantial engineering work only when the project itself preserves the intent, decisions, standards, and evidence they need.
 
-HELIX templatizes that knowledge into a structure through seven activities, reusable document patterns called artifact types, project-wide standards called concerns, and one `helix` skill that keeps the resulting documents aligned.
+HELIX is a document method for AI-assisted software development. It templatizes that knowledge into a structure through seven activities, reusable document patterns called artifact types, project-wide standards called concerns, and one `helix` skill that keeps the resulting documents aligned.
 
 Agent sessions, file edits, trackers, queues, and validation remain the responsibility of the runtime. DDx serves as the reference runtime, while Claude Code, Codex, Databricks Genie, and manual workflows can also use HELIX as long as they can read and update the project artifacts.
 
