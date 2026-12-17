@@ -44,6 +44,10 @@ service launches.
 | Operate | Weeks 4 to 11 | SVC-01, SVC-02, SVC-03, SVC-04 | Two monthly reports |
 | Review | Week 12 | None | Launch, revise, or stop |
 
+All three participants onboard together, one more than the delivery model's
+limit of two a month. The head of services approved this exception because no
+other client is onboarding.
+
 ## Readiness
 
 | Needed before the pilot starts | Owner | Artifact |

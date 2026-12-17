@@ -53,7 +53,7 @@ validation:
       severity: blocking
 
     - check: results_recorded
-      description: After a measure's read date, its row has the actual result, pass or fail against the threshold, and a link to the evidence. Until then the row says Not yet measured
+      description: After a measure's read date, its row has the actual result, pass or fail against the threshold, and the evidence, as a link or the name of the record. Until then the row says Not yet measured
       severity: blocking
     - check: decision_recorded_before_claims
       description: The final decision names the result, who made it, and the date. No sales claim changes before that decision is recorded

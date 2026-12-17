@@ -73,7 +73,7 @@ ddx:
 
 | ID | Pass threshold | Actual result | Pass or fail | Evidence | Read on |
 |----|----------------|---------------|--------------|----------|---------|
-| M1 | [value from Measures] | [value, or Not yet measured] | [pass, fail, or Not yet measured] | [link to the record] | [date] |
+| M1 | [value from Measures] | [value, or Not yet measured] | [pass, fail, or Not yet measured] | [link to the record, or its name] | [date] |
 
 - **Final decision**: [Launch, Revise, or Stop, or Not yet decided]
 - **Decided by**: [name or role of the person who decided]
