@@ -1,0 +1,80 @@
+artifact:
+  name: Scope Catalog
+  id: scope-catalog
+  type: document
+  activity: frame
+
+voice: artifact-signal
+
+description: |
+  The numbered list of work a service performs, with the trigger, evidence,
+  and client dependency of each item, plus exclusions and the split of
+  responsibility. Packages, runbooks, contracts, and price refer to its items.
+
+output:
+  location: docs/helix/01-frame/scope-catalog.md
+  format: markdown
+  naming: scope-catalog.md
+
+validation:
+  required_sections:
+    - scope_summary
+    - service_items
+    - exclusions
+    - responsibility_split
+    - supported_environments
+    - scope_changes
+
+  pattern_checks:
+    - pattern: "\\bSVC-[0-9]{2}\\b"
+      expected: ">=1"
+      message: "Number each service item SVC-01, SVC-02, and so on, so packages, runbooks, and contracts can cite it"
+
+  quality_checks:
+    - check: items_verifiable
+      description: Each service item names its trigger or cadence and the evidence that it was done
+      severity: blocking
+    - check: one_owner_per_activity
+      description: The responsibility split gives each activity exactly one accountable party
+      severity: blocking
+    - check: exclusions_explicit
+      description: Exclusions covers the adjacent work named in the Offering Definition's Boundaries
+      severity: blocking
+    - check: items_within_definition
+      description: Every service item supports an outcome in the Offering Definition
+      severity: warning
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "Atlassian RACI Chart"
+    file: docs/resources/atlassian-raci-chart.md
+    relationship: "Grounds the responsibility split: one accountable party per activity"
+
+workflow:
+  creation_order: 2
+  review_cycles: 2
+
+relationships:
+  informed_by:
+    - offering-definition
+  informs:
+    - risk-and-access-model
+    - delivery-model
+    - service-packages
+    - pricing-model
+    - runbook
+    - engagement-template
+    - go-to-market-plan
+
+tags:
+  - frame
+  - service-offering
+  - scope

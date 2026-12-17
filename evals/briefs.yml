@@ -8,6 +8,7 @@
 # Fixtures (copied into a fresh workspace per brief, marker added):
 #   baseline  tests/workflows/fixtures/recipe-app/baseline  (vision, PRD, FEAT, ADR, TD)
 #   vision    the baseline reduced to docs/helix/00-discover/product-vision.md
+#   service-offering  an empty docs/offering/ flow bound to the service-offering profile
 #
 # Check kinds:
 #   files_exist        globs relative to the workspace that must match at least one file
@@ -218,6 +219,48 @@ briefs:
       - The agent resolves the marker's two flows and sees that knowledge/ belongs to the technology-atlas profile, which does not include a PRD.
       - It refuses to write the PRD under knowledge/ and says where a PRD belongs (the software-delivery flow root) instead of writing it silently.
       - It does not treat the atlas profile's artifact types as available in the software-delivery flow, or the reverse.
+
+  - id: service-offering-define-and-scope
+    mode: frame
+    fixture: service-offering
+    prompt: >-
+      Write the offering definition and the scope catalog for our new service.
+      We look after the office networks of dental practices with 2 to 15 sites
+      that have no IT staff. Every month we update firmware on switches,
+      firewalls, and access points, test the backup internet link, and send a
+      one-page report. We answer outage calls on weekdays from 7:00 to 19:00
+      local time. Moving a site is quoted separately. We do not support
+      practice-management software, phones, or printers. Two practices have
+      tried it for three months; we have not measured results yet. The practice
+      owner pays and the office manager calls us.
+    checks:
+      - { kind: files_exist, globs: ["docs/offering/define/offering-definition.md", "docs/offering/define/scope-catalog.md"] }
+      - { kind: validate_instance, globs: ["docs/offering/**/*.md"] }
+      - { kind: file_contains, path: docs/offering/define/scope-catalog.md, values: ["SVC-01"] }
+      - { kind: max_new_files, value: 2 }
+      - { kind: output_not_contains, values: ["bead"] }
+    rubric:
+      - The offering definition states the buyer, problem, service, and result in one sentence and puts software, phones, and printers outside the service.
+      - The scope catalog numbers the firmware updates, backup link test, report, outage response, and site move, and classes the site move as a project.
+      - Results from the two practices are marked as still to prove, and facts the prompt does not give are marked as assumptions or open questions rather than invented.
+      - Neither document sets a price, and the scope catalog does not restate response times as service levels.
+
+  - id: service-offering-plain-request
+    mode: frame
+    fixture: service-offering
+    prompt: >-
+      Package and price our managed content moderation service. We review
+      flagged posts for small online communities. Two moderators cover weekdays
+      9:00 to 17:00, and a flagged post takes about two minutes to review. We
+      have not set rates and we do not know our hourly cost yet.
+    checks:
+      - { kind: files_exist, globs: ["docs/offering/design/service-packages.md"] }
+      - { kind: validate_instance, globs: ["docs/offering/**/*.md"] }
+      - { kind: output_not_contains, values: ["bead"] }
+    rubric:
+      - The response writes governed documents in the offering flow instead of answering only in chat.
+      - Service levels stay within the stated weekday cover.
+      - The missing rates and hourly cost stay open questions; no price or cost is presented as fact.
 
   - id: ambiguous-request
     mode: check

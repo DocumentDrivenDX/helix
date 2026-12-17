@@ -83,6 +83,22 @@ HELIX artifacts disagree, this is the canonical authority hierarchy:
 - Issues are not part of the canonical authority hierarchy. They are
   execution records derived from authoritative artifacts.
 
+### Service-Offering Authority
+
+A flow with `profile: service-offering` has its own order:
+
+1. **Offering Definition**
+2. **Scope Catalog**, then **Risk and Access Model**
+3. **Delivery Model**, then **Service Packages**, then **Pricing Model**
+4. **Pilot Plan**
+5. **Runbooks and Engagement Templates**
+6. **Go-to-Market Plan and Deliverables**
+
+Market Analysis, Competitive Analysis, Buyer Persona, and Business Case are
+evidence. They establish facts and whether to invest; they do not set scope or
+commitments. When one contradicts the Offering Definition, correct the
+definition first, then the documents below it.
+
 ## Artifact Types and Relationships
 
 ### Canonical Artifacts Plus Execution Issues

@@ -1,11 +1,17 @@
 ---
 ddx:
   id: runbook
+  # scope: procedure   # one recurring procedure; see Scope kinds
   authoring:
     home: repo
 ---
 
 # Runbook - [Service / System]
+
+> Scope kinds: by default a runbook covers one deployed system, and the sections
+> marked "Procedure scope only" are left out. At `scope: procedure` it covers one
+> recurring procedure: keep Service Summary, the sections so marked, and
+> Escalation and Communications, and leave out the rest. Delete this note.
 
 ## Service Summary
 
@@ -15,6 +21,44 @@ ddx:
 - Ownership team: [team]
 - On-call rotation: [link or contact]
 - Environments covered: [production, staging, regional variants]
+
+At procedure scope, use these lines instead:
+
+- Service item: [SVC-01, name]
+- Purpose: [what the procedure proves or keeps working]
+- Trigger or cadence: [monthly, or the event that starts it]
+- Performed by: [role], backup [role]
+- Expected duration: [time]
+
+## Before You Start
+
+Procedure scope only.
+
+| Needed | Where it comes from | Check |
+|--------|---------------------|-------|
+| [access, window, input, or tool] | [source] | [how to confirm it is ready] |
+
+## Procedure Steps
+
+Procedure scope only.
+
+1. [One action] - [the result that shows it worked]
+2. [One action] - [the result, and when to stop]
+
+## Verification
+
+Procedure scope only.
+
+- [Check that proves the procedure succeeded]
+- [Record left as evidence, and where it is kept]
+
+## If a Step Fails
+
+Procedure scope only.
+
+| Failure | What to do | Safe state to leave |
+|---------|------------|---------------------|
+| [step and symptom] | [retry, undo, or stop] | [state] |
 
 ## Operator Entry Points
 

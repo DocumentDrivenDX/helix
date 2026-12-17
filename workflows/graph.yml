@@ -27,6 +27,10 @@ nodes:
   type: library:business-case
   activity: 00-discover
   cardinality: many
+- id: buyer-persona
+  type: library:buyer-persona
+  activity: 00-discover
+  cardinality: many
 - id: competitive-analysis
   type: library:competitive-analysis
   activity: 00-discover
@@ -87,6 +91,10 @@ nodes:
   type: library:feature-specification
   activity: 01-frame
   cardinality: many
+- id: offering-definition
+  type: library:offering-definition
+  activity: 01-frame
+  cardinality: many
 - id: parking-lot
   type: library:parking-lot
   activity: 01-frame
@@ -107,12 +115,20 @@ nodes:
   type: library:research-plan
   activity: 01-frame
   cardinality: many
+- id: risk-and-access-model
+  type: library:risk-and-access-model
+  activity: 01-frame
+  cardinality: many
 - id: risk-register
   type: library:risk-register
   activity: 01-frame
   cardinality: many
 - id: roadmap
   type: library:roadmap
+  activity: 01-frame
+  cardinality: many
+- id: scope-catalog
+  type: library:scope-catalog
   activity: 01-frame
   cardinality: many
 - id: security-requirements
@@ -163,8 +179,16 @@ nodes:
   type: library:decision-brief
   activity: 02-design
   cardinality: many
+- id: delivery-model
+  type: library:delivery-model
+  activity: 02-design
+  cardinality: many
 - id: design-system
   type: library:design-system
+  activity: 02-design
+  cardinality: many
+- id: pricing-model
+  type: library:pricing-model
   activity: 02-design
   cardinality: many
 - id: proof-of-concept
@@ -173,6 +197,10 @@ nodes:
   cardinality: many
 - id: security-architecture
   type: library:security-architecture
+  activity: 02-design
+  cardinality: many
+- id: service-packages
+  type: library:service-packages
   activity: 02-design
   cardinality: many
 - id: solution-design
@@ -203,6 +231,10 @@ nodes:
   type: library:data-quality-expectations
   activity: 03-test
   cardinality: many
+- id: pilot-plan
+  type: library:pilot-plan
+  activity: 03-test
+  cardinality: many
 - id: security-tests
   type: library:security-tests
   activity: 03-test
@@ -229,6 +261,14 @@ nodes:
   cardinality: many
 - id: deployment-checklist
   type: library:deployment-checklist
+  activity: 05-deploy
+  cardinality: many
+- id: engagement-template
+  type: library:engagement-template
+  activity: 05-deploy
+  cardinality: many
+- id: go-to-market-plan
+  type: library:go-to-market-plan
   activity: 05-deploy
   cardinality: many
 - id: monitoring-setup
@@ -273,6 +313,10 @@ nodes:
   cardinality: many
 edges:
 - from: business-case
+  to: offering-definition
+  kind: informs
+  required: false
+- from: business-case
   to: opportunity-canvas
   kind: informs
   required: false
@@ -282,6 +326,26 @@ edges:
   required: false
 - from: business-case
   to: resource-summary
+  kind: informs
+  required: false
+- from: buyer-persona
+  to: offering-definition
+  kind: informs
+  required: false
+- from: buyer-persona
+  to: service-packages
+  kind: informs
+  required: false
+- from: buyer-persona
+  to: go-to-market-plan
+  kind: informs
+  required: false
+- from: competitive-analysis
+  to: offering-definition
+  kind: informs
+  required: false
+- from: competitive-analysis
+  to: pricing-model
   kind: informs
   required: false
 - from: competitive-analysis
@@ -346,6 +410,14 @@ edges:
   required: false
 - from: data-flow-analysis
   to: prd
+  kind: informs
+  required: false
+- from: market-analysis
+  to: buyer-persona
+  kind: informs
+  required: false
+- from: market-analysis
+  to: offering-definition
   kind: informs
   required: false
 - from: market-analysis
@@ -468,6 +540,34 @@ edges:
   to: user-journey-map
   kind: informs
   required: false
+- from: offering-definition
+  to: scope-catalog
+  kind: informs
+  required: false
+- from: offering-definition
+  to: risk-and-access-model
+  kind: informs
+  required: false
+- from: offering-definition
+  to: delivery-model
+  kind: informs
+  required: false
+- from: offering-definition
+  to: service-packages
+  kind: informs
+  required: false
+- from: offering-definition
+  to: pricing-model
+  kind: informs
+  required: false
+- from: offering-definition
+  to: go-to-market-plan
+  kind: informs
+  required: false
+- from: offering-definition
+  to: deliverable
+  kind: informs
+  required: false
 - from: pr-faq
   to: prd
   kind: informs
@@ -524,8 +624,60 @@ edges:
   to: risk-register
   kind: informs
   required: false
+- from: risk-and-access-model
+  to: delivery-model
+  kind: informs
+  required: false
+- from: risk-and-access-model
+  to: service-packages
+  kind: informs
+  required: false
+- from: risk-and-access-model
+  to: pilot-plan
+  kind: informs
+  required: false
+- from: risk-and-access-model
+  to: runbook
+  kind: informs
+  required: false
+- from: risk-and-access-model
+  to: engagement-template
+  kind: informs
+  required: false
+- from: risk-and-access-model
+  to: go-to-market-plan
+  kind: informs
+  required: false
 - from: roadmap
   to: iteration-plan
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: risk-and-access-model
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: delivery-model
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: service-packages
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: pricing-model
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: runbook
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: engagement-template
+  kind: informs
+  required: false
+- from: scope-catalog
+  to: go-to-market-plan
   kind: informs
   required: false
 - from: security-requirements
@@ -672,6 +824,30 @@ edges:
   to: deliverable
   kind: informs
   required: false
+- from: delivery-model
+  to: service-packages
+  kind: informs
+  required: false
+- from: delivery-model
+  to: pricing-model
+  kind: informs
+  required: false
+- from: delivery-model
+  to: pilot-plan
+  kind: informs
+  required: false
+- from: delivery-model
+  to: runbook
+  kind: informs
+  required: false
+- from: delivery-model
+  to: engagement-template
+  kind: informs
+  required: false
+- from: delivery-model
+  to: go-to-market-plan
+  kind: informs
+  required: false
 - from: design-system
   to: solution-design
   kind: informs
@@ -686,6 +862,18 @@ edges:
   required: false
 - from: design-system
   to: wireframe
+  kind: informs
+  required: false
+- from: pricing-model
+  to: pilot-plan
+  kind: informs
+  required: false
+- from: pricing-model
+  to: engagement-template
+  kind: informs
+  required: false
+- from: pricing-model
+  to: go-to-market-plan
   kind: informs
   required: false
 - from: proof-of-concept
@@ -720,6 +908,26 @@ edges:
   to: security-tests
   kind: informs
   required: false
+- from: service-packages
+  to: pricing-model
+  kind: informs
+  required: false
+- from: service-packages
+  to: pilot-plan
+  kind: informs
+  required: false
+- from: service-packages
+  to: engagement-template
+  kind: informs
+  required: false
+- from: service-packages
+  to: go-to-market-plan
+  kind: informs
+  required: false
+- from: service-packages
+  to: deliverable
+  kind: informs
+  required: false
 - from: solution-design
   to: technical-design
   kind: informs
@@ -786,6 +994,10 @@ edges:
   required: false
 - from: data-quality-expectations
   to: implementation-plan
+  kind: informs
+  required: false
+- from: pilot-plan
+  to: go-to-market-plan
   kind: informs
   required: false
 - from: security-tests
@@ -826,6 +1038,10 @@ edges:
   required: false
 - from: deployment-checklist
   to: monitoring-setup
+  kind: informs
+  required: false
+- from: go-to-market-plan
+  to: deliverable
   kind: informs
   required: false
 - from: improvement-backlog

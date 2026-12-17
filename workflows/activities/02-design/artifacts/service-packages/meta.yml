@@ -1,0 +1,82 @@
+artifact:
+  name: Service Packages
+  id: service-packages
+  type: document
+  activity: design
+
+voice: artifact-signal
+
+description: |
+  How a service is sold: the packages, the service items each includes, and
+  the service levels each commits to, with how they are measured and what
+  happens when one is missed. It holds no prices.
+
+output:
+  location: docs/helix/02-design/service-packages.md
+  format: markdown
+  naming: service-packages.md
+
+validation:
+  required_sections:
+    - package_summary
+    - package_contents
+    - severity_definitions
+    - service_levels
+    - measurement_and_exclusions
+    - remedies
+    - changing_packages
+
+  quality_checks:
+    - check: contents_cite_catalog
+      description: Every package row cites a Scope Catalog item
+      severity: blocking
+    - check: levels_measurable
+      description: Each service level names the clock, the start and stop events, and the data source
+      severity: blocking
+    - check: levels_deliverable
+      description: No service level exceeds the coverage and capacity in the Delivery Model
+      severity: blocking
+    - check: response_not_resolution
+      description: Response and resolution targets are separate, and resolution is committed only where the provider controls it
+      severity: blocking
+    - check: packages_distinct
+      description: Each package names the buyer it suits and the reason to move up
+      severity: warning
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "Google SRE Incident Management Guide"
+    file: docs/resources/google-sre-incident-management-guide.md
+    relationship: "Grounds severity, response, and escalation definitions"
+
+workflow:
+  creation_order: 2
+  review_cycles: 2
+
+relationships:
+  informed_by:
+    - buyer-persona
+    - offering-definition
+    - scope-catalog
+    - risk-and-access-model
+    - delivery-model
+  informs:
+    - pricing-model
+    - pilot-plan
+    - engagement-template
+    - go-to-market-plan
+    - deliverable
+
+tags:
+  - design
+  - service-offering
+  - packaging
+  - service-levels

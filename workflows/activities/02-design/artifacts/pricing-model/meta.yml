@@ -1,0 +1,80 @@
+artifact:
+  name: Pricing Model
+  id: pricing-model
+  type: document
+  activity: design
+
+voice: artifact-signal
+
+description: |
+  How a service is priced and why: the unit, the cost to serve, the price of
+  each package, worked scenarios, and the limits a seller may not cross. It
+  lives in the flow root with the other offering documents. Share the service
+  packages with a buyer, not this document.
+
+output:
+  location: docs/helix/02-design/pricing-model.md
+  format: markdown
+  naming: pricing-model.md
+
+validation:
+  required_sections:
+    - pricing_basis
+    - cost_to_serve
+    - price_structure
+    - scenarios
+    - guardrails
+    - sensitivity
+    - open_questions
+
+  quality_checks:
+    - check: cost_traces_to_delivery
+      description: Cost to serve uses the Delivery Model's effort figures and shows the arithmetic
+      severity: blocking
+    - check: scenarios_span_range
+      description: Scenarios price at least a small, a typical, and an unprofitable or declined client
+      severity: blocking
+    - check: guardrails_enforceable
+      description: Each guardrail is a number or rule with a named approver for exceptions
+      severity: blocking
+    - check: assumptions_marked
+      description: Every figure that is not measured or sourced is marked as an assumption
+      severity: blocking
+    - check: market_compared
+      description: The price is compared with the alternatives in the Competitive Analysis
+      severity: warning
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "SBA Market Research and Competitive Analysis"
+    file: docs/resources/sba-market-research-competitive-analysis.md
+    relationship: "Grounds pricing evidence and comparison with alternatives"
+
+workflow:
+  creation_order: 3
+  review_cycles: 2
+
+relationships:
+  informed_by:
+    - competitive-analysis
+    - offering-definition
+    - scope-catalog
+    - delivery-model
+    - service-packages
+  informs:
+    - pilot-plan
+    - engagement-template
+    - go-to-market-plan
+
+tags:
+  - design
+  - service-offering
+  - pricing

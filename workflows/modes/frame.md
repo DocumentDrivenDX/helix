@@ -69,6 +69,26 @@ stories.
 7. Create follow-up design or implementation work only after the framing
    artifact can govern it.
 
+## Flows with another profile
+
+When the flow's `profile:` is not `software-delivery`, read the profile file
+before drafting. It replaces the software-delivery specifics above:
+
+- Author only the types it selects, at its `locations:`. Use the same steps for
+  a selected type from any activity, not only Frame.
+- Each type's `prompt.md` sets that artifact's lane in place of step 4. Step 5
+  applies only to the software-delivery types it names.
+- If the profile does not select `concerns`, skip concern selection (step 2);
+  the profile already records that none apply. If it does not select
+  `principles`, do not create a `principles.md` (step 6). Do not create either
+  file under the flow root.
+
+For `service-offering`, the profile's `types:` list is the writing order and
+`offering-definition` is the top authority (`workflows/artifact-hierarchy.md`
+§Service-Offering Authority). Write each `runbook` at `ddx.scope: procedure`. Start from the facts the operator supplies. Mark
+each missing figure, rate, or commitment as an assumption or open question, and
+never invent one.
+
 ## Concern slot resolution
 
 A **slot** is an exclusive functional position a project must fill exactly

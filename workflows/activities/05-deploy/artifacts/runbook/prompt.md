@@ -46,6 +46,24 @@ release coordination plan.
 
 Use the template at `workflows/activities/05-deploy/artifacts/runbook/template.md`.
 
+## Procedure scope
+
+For `ddx.scope: procedure`, document one recurring procedure a person performs,
+such as a restore test or a site visit. A service-offering flow uses this scope
+and keeps one file per procedure at the path its profile sets. Required Inputs
+are the scope catalog item, the access it is granted, and who performs it.
+
+- Write only these sections: Service Summary, Before You Start, Procedure Steps,
+  Verification, If a Step Fails, and Escalation and Communications. Leave out
+  the system sections; do not fill them with "Not applicable".
+- Put the scope catalog number, such as `SVC-01`, in the title and in Service
+  Summary when the service has one.
+- Write each step as one action with the result that shows it worked. Say where
+  to stop, and what state to leave behind.
+- Use no access that the risk and access model does not grant.
+- Name the record the procedure leaves as evidence.
+- Keep client names, hosts, and credentials out. Say where they are kept.
+
 ## Diagnostic Retrieval
 
 For applicable `o11y-otel` practices, include the template's Diagnostic Retrieval

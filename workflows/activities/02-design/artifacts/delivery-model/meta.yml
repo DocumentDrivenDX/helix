@@ -1,0 +1,80 @@
+artifact:
+  name: Delivery Model
+  id: delivery-model
+  type: document
+  activity: design
+
+voice: artifact-signal
+
+description: |
+  How a service is staffed and run: roles and coverage, the client lifecycle
+  from onboarding to exit, how work flows, the capacity each client uses, and
+  which tools and automation do the work.
+
+output:
+  location: docs/helix/02-design/delivery-model.md
+  format: markdown
+  naming: delivery-model.md
+
+validation:
+  required_sections:
+    - operating_shape
+    - roles_and_coverage
+    - client_lifecycle
+    - work_flow
+    - capacity
+    - tooling_and_automation
+    - quality_and_reporting
+    - limits_and_open_questions
+
+  quality_checks:
+    - check: every_item_staffed
+      description: Every Core and Optional service item has a role that performs it
+      severity: blocking
+    - check: coverage_survives_absence
+      description: Coverage shows who acts when the primary person is away
+      severity: blocking
+    - check: capacity_basis_stated
+      description: Effort figures state whether they are measured or estimated, and from what
+      severity: blocking
+    - check: exit_designed
+      description: The client lifecycle ends with an exit stage that returns the client to independence
+      severity: warning
+    - check: access_respected
+      description: No step assumes access the Risk and Access Model does not grant
+      severity: blocking
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+workflow:
+  creation_order: 1
+  review_cycles: 2
+
+relationships:
+  informed_by:
+    - offering-definition
+    - scope-catalog
+    - risk-and-access-model
+  informs:
+    - service-packages
+    - pricing-model
+    - pilot-plan
+    - runbook
+    - engagement-template
+    - go-to-market-plan
+
+tags:
+  - design
+  - service-offering
+  - delivery
+  - operations
+
+visuals:
+  - {kind: flow, form: lanes, question: "Who acts at each step from request to closed work?", source: "the Work Flow section"}

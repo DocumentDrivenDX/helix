@@ -48,6 +48,7 @@ DEFAULT_RUNNER = (
     "Bash(grep:*),Bash(python3 {repo}/skills/helix/scripts/:*)'"   # the skill's own scripts only; the runner snapshots and diffs the workspace itself
 )
 JUDGE_RUNNER = "claude -p {prompt} --output-format json --max-turns 1"
+OFFERING_MARKER = "flows:\n  - id: offering\n    profile: service-offering\n    root: docs/offering/\nautonomy:\n  level: high\n"
 TWO_FLOW_MARKER = "flows:\n  - id: helix\n    root: docs/helix/\n  - id: atlas\n    profile: technology-atlas\n    root: knowledge/\nautonomy:\n  level: high\n"
 MARKER = "flows:\n  - id: helix\n    root: docs/helix/\nautonomy:\n  level: high\n"
 
@@ -79,6 +80,9 @@ def make_workspace(fixture: str, keep_dir: Path | None) -> Path:
         shutil.copytree(FIXTURE_BASELINE, ws, dirs_exist_ok=True)
         (ws / "knowledge").mkdir(exist_ok=True)
         (ws / ".helix.yml").write_text(TWO_FLOW_MARKER, encoding="utf-8")
+    elif fixture == "service-offering":
+        (ws / "docs" / "offering").mkdir(parents=True, exist_ok=True)
+        (ws / ".helix.yml").write_text(OFFERING_MARKER, encoding="utf-8")
     elif re.fullmatch(r"session-[a-z-]+", fixture):
         overlay = REPO / "evals" / "fixtures" / fixture
         if not overlay.is_dir():
@@ -138,7 +142,7 @@ def instance_findings(path: Path) -> Counter:
     r = subprocess.run([sys.executable, str(VALIDATE), str(path), "--catalog", str(REPO / "workflows"), "--format", "json"], capture_output=True, text=True)
     try:
         data = json.loads(r.stdout)
-        return Counter(f"{x['check']}: {x['message']}" for x in data["findings"] if x["severity"] == "BLOCKING")
+        return Counter(f"{x['check']}: {x['message']}" for x in data["findings"] if x["severity"] == "blocking")
     except (json.JSONDecodeError, KeyError):
         return Counter({f"validator error: {r.stderr.strip()[-200:]}": 1})
 

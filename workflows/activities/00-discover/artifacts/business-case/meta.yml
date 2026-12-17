@@ -65,6 +65,7 @@ relationships:
     - product-vision
 
   informs:
+    - offering-definition
     - opportunity-canvas
     - prd
     - resource-summary

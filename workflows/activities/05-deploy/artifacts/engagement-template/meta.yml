@@ -1,0 +1,70 @@
+artifact:
+  name: Engagement Template
+  id: engagement-template
+  type: document
+  activity: deploy
+
+voice: artifact-signal
+
+description: |
+  A reusable document for one moment in a client engagement, such as a
+  statement of work, onboarding checklist, service report, or exit checklist,
+  with the inputs it needs and the checks to run before it is sent.
+
+output:
+  location: docs/helix/05-deploy/engagement/{template-name}.md
+  format: markdown
+  naming: "{template-name}.md"
+  examples:
+    - statement-of-work.md
+    - onboarding-checklist.md
+    - monthly-service-report.md
+    - exit-checklist.md
+
+validation:
+  required_sections:
+    - use
+    - inputs
+    - template_body
+    - checks_before_sending
+
+  quality_checks:
+    - check: inputs_complete
+      description: Every blank in the template body appears in Inputs with its source
+      severity: blocking
+    - check: commitments_cited
+      description: Each commitment in the body matches its governing artifact, and Checks Before Sending names that artifact and section
+      severity: blocking
+    - check: template_stays_blank
+      description: The template holds no client name, price agreed with a client, or other client data
+      severity: blocking
+    - check: approver_named
+      description: A document that binds the provider names the role that approves it before it is sent
+      severity: blocking
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+workflow:
+  creation_order: 4
+  review_cycles: 1
+
+relationships:
+  informed_by:
+    - scope-catalog
+    - risk-and-access-model
+    - delivery-model
+    - service-packages
+    - pricing-model
+  informs: []
+
+tags:
+  - deploy
+  - service-offering
+  - engagement

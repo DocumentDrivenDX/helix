@@ -64,6 +64,17 @@ class SessionChecksTests(unittest.TestCase):
             findings = runner.instance_findings(ws / "docs/helix/01-frame/concerns.md")
             self.assertFalse(findings, findings)
 
+    def test_invalid_artifact_is_reported(self):
+        findings = runner.instance_findings(ROOT / "tests/fixtures/validate-instance/broken-prd.md")
+        self.assertTrue(any(key.startswith("placeholder:") for key in findings), findings)
+
+    def test_profile_fixtures_write_their_marker(self):
+        for fixture, profile in (("two-flow", "technology-atlas"), ("service-offering", "service-offering")):
+            with self.subTest(fixture=fixture), tempfile.TemporaryDirectory() as td:
+                with patch.object(runner.subprocess, "run"):
+                    ws = runner.make_workspace(fixture, Path(td))
+                self.assertIn(f"profile: {profile}", (ws / ".helix.yml").read_text())
+
     def test_overlay_preserves_low_autonomy_marker(self):
         with tempfile.TemporaryDirectory() as td, patch.object(runner.subprocess, "run"):
             ws = runner.make_workspace("session-low-autonomy", Path(td))

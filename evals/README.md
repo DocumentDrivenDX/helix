@@ -8,9 +8,9 @@ fixed corpus and scores what came back.
 
 ## What is here
 
-- `briefs.yml`: nine briefs, one per mode that matters (frame, align,
-  evolve, a contradiction, two present decks, check, an ambiguous request,
-  validate). Each names its fixture, its prompt, deterministic checks, and
+- `briefs.yml`: 15 briefs for the frame, align, evolve, review, project-audit,
+  present, check, and validate modes, including an ambiguous request and
+  service offerings. Each names its fixture, its prompt, deterministic checks, and
   a rubric.
 - `results/<stamp>/`: one JSON per brief (checks, judge scores, the final
   response, the workspace diff stat) plus `summary.md`. Commit the summary

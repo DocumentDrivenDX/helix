@@ -10,6 +10,11 @@ description: |
   Service-specific operational procedures for on-call response, rollback,
   recovery, and routine maintenance tied to a deployed system.
 
+  Two scopes, set in frontmatter as `ddx.scope`. The default covers one deployed
+  system. `procedure` covers one recurring procedure a person performs, such as
+  a restore test or a site visit, with no alert triage or incident sections. A
+  service-offering flow uses it, one runbook per procedure.
+
 output:
   location: docs/helix/05-deploy/runbook.md
   format: markdown
@@ -34,10 +39,10 @@ validation:
       description: Procedures must use service-specific checks and commands rather than generic infrastructure filler
       severity: blocking
     - check: signal_to_response_mapping
-      description: Alerts or symptoms must map to first checks, decisions, and next actions
+      description: At the default scope, alerts or symptoms must map to first checks, decisions, and next actions
       severity: blocking
     - check: rollback_recovery_validated
-      description: Rollback and recovery steps must include prerequisites and validation points
+      description: At the default scope, rollback and recovery steps must include prerequisites and validation points
       severity: blocking
     - check: escalation_defined
       description: Escalation ownership and communication paths must be explicit
@@ -45,6 +50,19 @@ validation:
     - check: bounded_operational_scope
       description: Routine operations should stay limited to recurring procedures the service owner actually performs
       severity: warning
+    - check: procedure_runnable
+      description: At `procedure` scope a qualified person who has not done the procedure can follow it, and each step that can fail says when to stop
+      severity: blocking
+
+  by_scope:
+    procedure:
+      required_sections:
+        - service_summary
+        - before_you_start
+        - procedure_steps
+        - verification
+        - if_a_step_fails
+        - escalation_and_communications
 
 prompts:
   generation: prompt.md

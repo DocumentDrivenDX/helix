@@ -1,0 +1,48 @@
+# Service offering: define, package, price, pilot, and launch a service a provider
+# delivers to clients on a recurring basis. Discover documents are evidence; the Offering
+# Definition governs what the service is, and every later document follows it.
+# `types` is in writing order. A `runbook` here covers one procedure (`ddx.scope: procedure`).
+profile:
+  id: service-offering
+  description: Service offering graph; from market evidence to a packaged, piloted, and launched service.
+types:
+  - market-analysis
+  - competitive-analysis
+  - buyer-persona
+  - business-case
+  - offering-definition
+  - scope-catalog
+  - risk-and-access-model
+  - delivery-model
+  - service-packages
+  - pricing-model
+  - pilot-plan
+  - runbook
+  - engagement-template
+  - go-to-market-plan
+  - deliverable
+locations:
+  market-analysis: discover/market-analysis.md
+  competitive-analysis: discover/competitive-analysis.md
+  buyer-persona: discover/buyer-personas.md
+  business-case: discover/business-case.md
+  offering-definition: define/offering-definition.md
+  scope-catalog: define/scope-catalog.md
+  risk-and-access-model: define/risk-and-access-model.md
+  delivery-model: design/delivery-model.md
+  service-packages: design/service-packages.md
+  pricing-model: design/pricing-model.md
+  pilot-plan: pilot/pilot-plan.md
+  runbook: operate/runbooks/{procedure-name}.md
+  engagement-template: operate/engagement/{template-name}.md
+  go-to-market-plan: launch/go-to-market-plan.md
+  deliverable: launch/deliverables/DEL-{number}-{slug}.md
+edge_kinds: [supported_by, contradicts, addresses]
+authority:
+  # Except the Discover documents, which are evidence and do not govern
+  # (workflows/artifact-hierarchy.md, Service-Offering Authority).
+  within_graph: positional
+  cross_graph: advisory
+validation:
+  default: [all]
+  publish: [all]

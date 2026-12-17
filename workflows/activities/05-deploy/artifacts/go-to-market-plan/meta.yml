@@ -1,0 +1,83 @@
+artifact:
+  name: Go-to-Market Plan
+  id: go-to-market-plan
+  type: document
+  activity: deploy
+
+voice: artifact-signal
+
+description: |
+  How a service reaches its first buyers and then more of them: target
+  accounts, message, channels, sales steps, launch materials, and the measures
+  that show whether it is working.
+
+output:
+  location: docs/helix/05-deploy/go-to-market-plan.md
+  format: markdown
+  naming: go-to-market-plan.md
+
+validation:
+  required_sections:
+    - launch_goal
+    - onboarding_capacity
+    - target_accounts
+    - message
+    - channels
+    - sales_steps
+    - launch_materials
+    - sequence
+    - measures
+    - open_questions
+
+  quality_checks:
+    - check: message_within_definition
+      description: Every message cites its source and state. Demonstrated is a claim the Offering Definition marks that way; Commitment is work promised in the Scope Catalog, Service Packages, or Risk and Access Model. No message uses a claim marked To prove, and a pilot claim is used only after the Pilot Plan records the final decision
+      severity: blocking
+    - check: demand_fits_capacity
+      description: Each month's planned client starts are compared with the onboarding slots available under the Delivery Model and do not exceed them, and the total stays within its client limit
+      severity: blocking
+    - check: steps_have_owners
+      description: Each sequence step has one owner and a date or condition
+      severity: blocking
+    - check: measures_lead_to_action
+      description: Each measure names what changes when it misses
+      severity: warning
+    - check: no_client_named
+      description: Target accounts are described by profile; named lists stay in the sales system
+      severity: blocking
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+references:
+  - title: "Geoffrey Moore Positioning Statement"
+    file: docs/resources/geoffrey-moore-positioning.md
+    relationship: "Grounds message consistency with the positioning statement"
+
+workflow:
+  creation_order: 5
+  review_cycles: 1
+
+relationships:
+  informed_by:
+    - buyer-persona
+    - offering-definition
+    - scope-catalog
+    - risk-and-access-model
+    - delivery-model
+    - service-packages
+    - pricing-model
+    - pilot-plan
+  informs:
+    - deliverable
+
+tags:
+  - deploy
+  - service-offering
+  - go-to-market

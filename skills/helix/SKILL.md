@@ -13,8 +13,8 @@ description: |
   specs behind code, and pruning work items against specs. Engage on "grill
   me" or stress-testing a plan one question at a time. Engage on decks,
   briefs, and client-ready documents from governed artifacts (present), and on
-  a repository's docs, guide, or site (guide). Product, web, infra, and data
-  are domain lanes that shape context and stop rules, not sibling skills.
+  a repository's docs, guide, or site (guide). Engage on defining, packaging,
+  pricing, piloting, or launching a service for clients.
 argument-hint: "[mode] [intent or scope]"
 ---
 
@@ -33,7 +33,8 @@ attached), triggers a domain lane (§Routing Axes), or matches a route below:
 "what's next", "plan the change", or cross-flow query → `check`; "grill me" or
 stress-testing decisions one question at a time → `grill`; deck, slides, brief,
 memo, one-pager, or client-ready document → `present`; repo docs, guide,
-onboarding, what's new, or documentation site → `guide`. Resolve missing
+onboarding, what's new, or documentation site → `guide`; defining, packaging,
+pricing, piloting, or launching a service for clients → `frame`. Resolve missing
 artifact paths from the marker and catalog.
 
 ## Routing Axes
@@ -106,6 +107,7 @@ Prefer the first matching route:
 | Convert rough intent into governed HELIX work | input |
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | grill |
 | Create or refine product vision, PRD, feature specs, or user stories | frame |
+| Define, package, price, pilot, or launch a service delivered to clients (`service-offering` profile) | frame |
 | Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | align |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | validate |
 | Bring every artifact instance up to date with the current templates and prompts | refresh |

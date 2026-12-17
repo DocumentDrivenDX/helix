@@ -1,0 +1,87 @@
+artifact:
+  name: Pilot Plan
+  id: pilot-plan
+  type: document
+  activity: test
+
+voice: artifact-signal
+
+description: |
+  How a service is tested with a small number of real clients before it is
+  sold widely: the assumptions under test, measures with thresholds set in
+  advance, the rule that decides whether to launch, revise, or stop, and the
+  record of what the pilot showed and who decided.
+
+output:
+  location: docs/helix/03-test/pilot-plan.md
+  format: markdown
+  naming: pilot-plan.md
+
+validation:
+  required_sections:
+    - pilot_question
+    - assumptions_under_test
+    - participants
+    - scope_and_timeline
+    - readiness
+    - measures
+    - decision_rule
+    - exit_and_transition
+    - risks
+    - results_and_decision
+
+  pattern_checks:
+    - pattern: "\\bM[0-9]+\\b"
+      expected: ">=1"
+      message: "Number each measure M1, M2, and so on, so the decision rule can cite it"
+
+  quality_checks:
+    - check: thresholds_set_in_advance
+      description: Each measure has a baseline or a plan to take one, and a pass threshold written before the pilot starts
+      severity: blocking
+    - check: decision_rule_complete
+      description: The decision rule covers launch, revise, and stop, and names who decides and when
+      severity: blocking
+    - check: assumptions_traced
+      description: Each assumption cites the artifact that depends on it
+      severity: blocking
+    - check: participant_protected
+      description: A participant knows it is a pilot and has a defined way out
+      severity: blocking
+    - check: no_client_named
+      description: Participants are described by profile, not by name
+      severity: blocking
+
+    - check: results_recorded
+      description: After a measure's read date, its row has the actual result, pass or fail against the threshold, and the evidence, as a link or the name of the record. Until then the row says Not yet measured
+      severity: blocking
+    - check: decision_recorded_before_claims
+      description: The final decision names the result, who made it, and the date. No sales claim changes before that decision is recorded
+      severity: blocking
+
+prompts:
+  generation: prompt.md
+
+template:
+  file: template.md
+
+example:
+  file: example.md
+
+workflow:
+  creation_order: 1
+  review_cycles: 1
+
+relationships:
+  informed_by:
+    - risk-and-access-model
+    - delivery-model
+    - service-packages
+    - pricing-model
+  informs:
+    - go-to-market-plan
+
+tags:
+  - test
+  - service-offering
+  - pilot

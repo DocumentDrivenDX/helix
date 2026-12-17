@@ -61,6 +61,8 @@ assert resolve(yaml.safe_load((root / ".helix.yml").read_text())) == [], "repo m
 two = {"flows": [{"id": "helix", "root": "docs/helix/"}, {"id": "atlas", "profile": "technology-atlas", "root": "knowledge/"}]}
 assert resolve(two) == [], "two-profile marker must resolve"
 assert resolve({"flows": [{"id": "x", "profile": "nope", "root": "x/"}]}) == ["unknown profile nope"]
+offering = {"flows": [{"id": "offering", "profile": "service-offering", "root": "docs/offering/"}]}
+assert resolve(offering) == [], "service-offering marker must resolve"
 print("OK: profiles")
 PYEOF
 
@@ -218,3 +220,59 @@ if uvpy "$validator" "$tmp/knowledge/governing.md" --catalog "$repo_root/workflo
 { uvpy "$validator" "$tmp/docs/helix/governing-in-flow.md" --catalog "$repo_root/workflows" --format json || true; } | uvpy -c 'import json,sys; d=json.load(sys.stdin); sys.exit(1 if any(f["check"].startswith("links.") and f["severity"]=="blocking" for f in d["findings"]) else 0)' \
   || fail "positional authority inside a software-delivery flow must be unchanged"
 echo "OK: authority and contradictions"
+
+# Service offering: each selected type's example, at the path the profile gives it, is clean at both
+# tiers. Unlike an atlas flow, incomplete content blocks at the default tier too.
+offering="$tmp/offering"
+mkdir -p "$offering"
+printf 'flows:\n  - id: offering\n    profile: service-offering\n    root: docs/offering/\n' > "$offering/.helix.yml"
+uvpy - "$repo_root" "$offering/docs/offering" <<'PY' || fail "the service-offering profile should place every type it selects"
+import re, shutil, sys
+from pathlib import Path
+import yaml
+root, out = Path(sys.argv[1]), Path(sys.argv[2])
+profile = yaml.safe_load((root / "workflows/profiles/service-offering.yml").read_text())
+assert set(profile["locations"]) == set(profile["types"]), "every selected type needs a location"
+for type_id, location in profile["locations"].items():
+    # A runbook in this flow covers one procedure, not a deployed system.
+    name = "example-procedure.md" if type_id == "runbook" else "example.md"
+    [example] = (root / "workflows/activities").glob(f"*/artifacts/{type_id}/{name}")
+    target = out / re.sub(r"\{[^}]+\}", "1", location)
+    assert not target.exists(), f"{type_id}: location collides with another type"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(example, target)
+PY
+placed=0
+while IFS= read -r doc; do
+  for tier in default publish; do
+    # Publishing a deliverable needs pinned sources, which the example does not have.
+    case "$tier:$doc" in publish:*/deliverables/*) continue ;; esac
+    uvpy "$validator" "$doc" --catalog "$repo_root/workflows" --tier "$tier" >"$tmp/offering.out" 2>&1 \
+      || fail "${doc#"$offering"/} should validate at the $tier tier:
+$(cat "$tmp/offering.out")"
+    grep -q "links\." "$tmp/offering.out" && fail "${doc#"$offering"/} uses a link kind the profile does not accept:
+$(cat "$tmp/offering.out")"
+  done
+  placed=$((placed + 1))
+done < <(find "$offering/docs/offering" -name '*.md' | sort)
+[ "$placed" -eq 15 ] || fail "expected 15 service-offering documents, validated $placed"
+offering_case() {  # document, sed expression, expected finding regex
+  sed "$2" "$offering/docs/offering/$1" >"$offering/docs/offering/case.md"
+  if uvpy "$validator" "$offering/docs/offering/case.md" --catalog "$repo_root/workflows" >"$tmp/offering.out" 2>&1; then fail "$1 case /$2/ should block"; fi
+  grep -Eq "$3" "$tmp/offering.out" || fail "$1 case /$2/ should report /$3/:
+$(cat "$tmp/offering.out")"
+}
+offering_case define/offering-definition.md 's/^## Boundaries$/## Edges/' "BLOCKING +required_sections\.boundaries "
+offering_case define/scope-catalog.md 's/SVC-/Item /g' "BLOCKING +pattern_checks\.0 "
+offering_case design/pricing-model.md 's/^## Cost to Serve$/## Cost/' "BLOCKING +required_sections\.cost_to_serve "
+offering_case operate/runbooks/1.md '/^  scope: procedure$/d' "BLOCKING +required_sections\.alert_triage "
+offering_case operate/runbooks/1.md 's/^## If a Step Fails$/## Problems/' "BLOCKING +required_sections\.if_a_step_fails "
+offering_case pilot/pilot-plan.md 's/^## Results and Decision$/## Outcome/' "BLOCKING +required_sections\.results_and_decision "
+offering_case launch/go-to-market-plan.md 's/^## Onboarding Capacity$/## Capacity/' "BLOCKING +required_sections\.onboarding_capacity "
+# Uncommenting the template's scope line must give frontmatter the validator can read.
+sed 's/^  # scope: procedure/  scope: procedure/' "$repo_root/workflows/activities/05-deploy/artifacts/runbook/template.md" >"$offering/docs/offering/case.md"
+grep -q '^  scope: procedure' "$offering/docs/offering/case.md" || fail "the runbook template should offer the procedure scope"
+uvpy "$validator" "$offering/docs/offering/case.md" --catalog "$repo_root/workflows" --type runbook >"$tmp/offering.out" 2>&1 || fail "the runbook template at procedure scope should be readable and have its sections:
+$(cat "$tmp/offering.out")"
+offering_case pilot/pilot-plan.md 's/^# Pilot Plan:.*/# Pilot Plan: TBD/' "BLOCKING +placeholder "
+echo "OK: service offering"
