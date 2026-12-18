@@ -9,7 +9,7 @@ ddx:
     - {id: component-profile-python-reusable, graph: example-atlas, kind: evaluates}
 ---
 
-# DB-001: Which runtime for the tooling scripts?
+# Which runtime for the tooling scripts?
 
 Synthetic test data for the HELIX scenario test. Not a real recommendation.
 
@@ -27,8 +27,8 @@ choose between Node.js and Python. The test owner decides.
 
 ## Options
 
-- **Node.js.** Stub. Evidence: component-profile-nodejs-reusable
-- **Python.** Stub. Evidence: component-profile-python-reusable
+- Node.js is a stub option. Evidence: Node.js technology brief.
+- Python is a stub option. Evidence: Python technology brief.
 
 ## Evaluation
 
@@ -50,6 +50,7 @@ What would change it: a stub finding.
 
 ## Evidence
 
-| Reference | Kind | Revision | Used for |
-|-----------|------|----------|----------|
-| component-profile-nodejs-reusable | Technology brief | pinned at approval | Stub |
+| Reference | Kind | Used for |
+|-----------|------|----------|
+| Node.js technology brief | Technology brief | Stub |
+| Python technology brief | Technology brief | Stub |

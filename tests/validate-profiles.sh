@@ -80,7 +80,7 @@ flows:
     root: knowledge/
 YAML
 brief() {
-  printf -- '---\nddx:\n  id: DB-001\n  type: decision-brief\n  authoring:\n    home: repo\n---\n\n# DB-001: Incomplete\n\n## Context\n\nOnly context so far.\n'
+  printf -- '---\nddx:\n  id: DB-001\n  type: decision-brief\n  authoring:\n    home: repo\n---\n\n# Incomplete\n\n## Context\n\nOnly context so far.\n'
 }
 validator="$repo_root/skills/helix/scripts/validate-instance.py"
 brief > "$tmp/knowledge/incomplete.md"
@@ -363,7 +363,7 @@ echo "OK: scenario (Node.js vs Python)"
 # Authority and contradictions (ADR-018, T5/T7): a profile that grants only
 # advisory authority rejects a governing link; `contradicts` is informational.
 authdoc() { # links-yaml
-  printf -- '---\nddx:\n  id: DB-009\n  type: decision-brief\n  authoring:\n    home: repo\n  links:\n%s\n---\n\n# DB-009: Links\n' "$1"
+  printf -- '---\nddx:\n  id: DB-009\n  type: decision-brief\n  authoring:\n    home: repo\n  links:\n%s\n---\n\n# Links\n' "$1"
 }
 authdoc '    - {id: A-1, kind: contradicts}' > "$tmp/knowledge/contradicts.md"
 authdoc '    - {id: B-1, graph: other-atlas, kind: evaluates, authority: governing}' > "$tmp/knowledge/governing.md"

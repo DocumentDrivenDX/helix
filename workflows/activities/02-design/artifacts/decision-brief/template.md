@@ -5,23 +5,29 @@ ddx:
   authoring:
     home: repo
   links:
-    # - {id: <technology brief or component profile id>, kind: evaluates, rev: <pinned revision>}
-    # - {id: <concern id>, kind: addresses}
-    # - {id: <source id>, kind: supported_by, rev: <pinned revision>}
+    # `pin-sources.py pin` fills `rev:` (git:<commit> or sha256:<hex>) before publishing.
+    # - id: <technology brief or component profile id>
+    #   kind: evaluates
+    #   rev: git:<commit>
+    # - id: <concern id>
+    #   kind: addresses
+    # - id: <source id>
+    #   kind: supported_by
+    #   rev: git:<commit>
 ---
 
-# DB-[number]: [Decision as a question]
+# [Decision as a question]
 
 ## Context
 
 The situation the decision is made in, and what bounds it. Name the
-requirements, approved decisions, and concerns that apply, each by id or
-path, and the constraints that are fixed. Say what is out of scope,
-including any decision that can vary independently of this one.
+requirements, approved decisions, and concerns that apply by what they say,
+and the constraints that are fixed; link each in `ddx.links`. Say what is out
+of scope, including any decision that can vary independently of this one.
 
 | Bound | Source | Effect on the choice |
 |-------|--------|----------------------|
-| [Requirement, decision, concern, or constraint] | [id or path] | [How it narrows the options] |
+| [Requirement, decision, concern, or constraint] | [Document it comes from, by title] | [How it narrows the options] |
 
 ## Decision
 
@@ -30,11 +36,11 @@ to or choose among options for, and who decides.
 
 ## Options
 
-Every option, including the status quo. One paragraph each: what it is and
-the briefs or profiles it rests on.
+Every option, including the status quo. One item each: what it is and the
+briefs or profiles it rests on.
 
-- **[Option A]**: [what it is]. Evidence: [reference, pinned revision]
-- **[Option B]**: [what it is]. Evidence: [reference, pinned revision]
+- [Option A] is [what it is]. Evidence: [brief or profile, by title].
+- [Option B] is [what it is]. Evidence: [brief or profile, by title].
 
 ## Evaluation
 
@@ -64,8 +70,10 @@ the recommendation].
 
 ## Evidence
 
-Each reference this brief relies on, with the revision it was read at.
+The appendix: one row per evidence entry in `ddx.links` (`evaluates` and
+`supported_by`), in the same order, by title. The id and pinned revision stay
+in the link.
 
-| Reference | Kind | Revision | Used for |
-|-----------|------|----------|----------|
-| [Technology brief, profile, source] | [kind] | [revision or digest] | [criterion or option] |
+| Reference | Kind | Used for |
+|-----------|------|----------|
+| [Technology brief, profile, source] | [kind] | [criterion or option] |

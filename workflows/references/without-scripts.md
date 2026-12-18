@@ -29,7 +29,7 @@ Read the instance, its type's `meta.yml` and `template.md`, and the flow's profi
 **Content.**
 
 - `required_sections`: each id matches an H2. To make the id from a heading, lower-case it, turn each run of other characters into `_`, and trim `_`. For a YAML artifact, each id is a key.
-- `pattern_checks`: count the regular expression's matches and compare with `expected` (a number means exactly that many; `>=N`, `>N`, `<=N`, `<N`, and `==N` compare).
+- `pattern_checks`: count the regular expression's matches in the body and compare with `expected` (a number means exactly that many; `>=N`, `>N`, `<=N`, `<N`, and `==N` compare). An entry with `in: ddx.<field>` searches that front-matter value instead, and is skipped when the file has no `ddx:` block; a malformed `ddx:` block or a missing field still fails it, and a match in the body never stands in for it. `pattern: id_format` means the type's `id_format.pattern`, matched against the whole value.
 - `placeholder`: outside code fences, `[TODO]`, `TBD`, `<placeholder>`, `[Fill in]`, and `[NEEDS CLARIFICATION` block. A bracketed capitalized phrase that is not a link, such as `[Name]`, is a warning.
 - A citation of repository history (a pull request number, a pull request or commit URL, or a commit hash) is a warning.
 

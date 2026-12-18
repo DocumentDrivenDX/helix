@@ -8,7 +8,7 @@ artifact:
   level: project
   optional: true
 
-voice: artifact-signal
+voice: human-facing
 
 id_format:
   prefix: DB
@@ -31,7 +31,7 @@ description: |
   ADR; an ADR records the decision once taken.
 
 output:
-  location: docs/helix/02-design/decision-brief-DB-{number}-{decision-name}.md
+  location: docs/helix/02-design/DB-{number}-{decision-name}.md
   format: markdown
   naming: "DB-{number}-{decision-name}.md"
   examples:
@@ -58,9 +58,10 @@ validation:
     - evidence
 
   pattern_checks:
-    - pattern: "DB-[0-9]{3}"
+    - pattern: id_format
+      in: ddx.id
       expected: ">=1"
-      message: Must carry a valid Decision Brief identifier
+      message: ddx.id must be a valid Decision Brief identifier
 
     - pattern: "\\*\\*Recommendation\\*\\*:"
       expected: ">=1"
@@ -72,7 +73,7 @@ validation:
       severity: blocking
 
     - check: context_cites_governing_inputs
-      description: Context names the requirements, approved decisions, and concerns that bound the choice, each by id or path; none is restated as if the brief could change it
+      description: Context names the requirements, approved decisions, and concerns that bound the choice by what they say, with each one's id in ddx.links rather than the prose; none is restated as if the brief could change it
       severity: blocking
 
     - check: options_evaluated_on_the_same_criteria
@@ -81,10 +82,6 @@ validation:
 
     - check: advisory_not_governing
       description: The brief recommends and states what would change the recommendation; it does not claim authority over requirements or approved decisions, and cited external knowledge is treated as advisory
-      severity: blocking
-
-    - check: evidence_pinned_at_publish
-      description: At the publish tier, every cited brief, profile, and source carries the revision it was read at
       severity: blocking
 
     - check: separable_decisions
@@ -121,5 +118,9 @@ tags:
   - recommendation
   - evidence
 
-version: 1.0.0
-last_updated: 2026-11-06
+# The person deciding reads the brief: the prose audit and the human-facing avoid list apply.
+prose:
+  audience: human
+
+version: 1.1.0
+last_updated: 2026-12-18

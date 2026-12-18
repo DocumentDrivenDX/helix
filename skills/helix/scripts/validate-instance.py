@@ -11,8 +11,11 @@ Usage:
 Checks run, in order:
   frontmatter        ddx.id, ddx.type/ddx.activity, ddx.authoring.home
   required_sections  each catalog section id must be an H2 in the instance
-  pattern_checks     regex entries {pattern, expected, message[, severity]}
-                     where expected is 0 (must not match) or >=N
+  pattern_checks     regex entries {pattern, expected, message[, severity, in]}
+                     where expected is 0 (must not match) or >=N; `in: ddx.<field>`
+                     searches that front-matter value instead of the body (skipped
+                     when there is no ddx block), and `pattern: id_format` is the
+                     type's id_format.pattern as a full match
   automated_checks   rule entries {check, type, field[, severity, message]}
                      with type unique_constraint, module_boundaries, ux_coverage, findings_sources,
                      reader_views, limits_table, or not_equals plus `value`;
@@ -690,7 +693,25 @@ def check_limits_table(body: str, base: int, severity: str, report: Report) -> N
         report.add(severity, "limits_table", "the Limits of the Position table needs at least one row", base + start)
 
 
-def check_rule_entries(key: str, entries: list, body: str, base: int, report: Report) -> None:
+def pattern_text(where: object, body: str, fm: dict | None) -> str | None:
+    """The text a pattern check searches: the body, or one `ddx.<field>` value.
+
+    None means skip the check: the document has no `ddx:` block, and graph
+    membership is optional. A missing or null field reads as "".
+    """
+    where = str(where)
+    if where == "body":
+        return body
+    if not where.startswith("ddx.") or len(where) == 4:
+        raise ValueError(f"unknown pattern_checks `in: {where}`; use `body` or `ddx.<field>`")
+    if (fm or {}).get("ddx") is None:  # absent or empty `ddx:`, as in check_frontmatter
+        return None
+    value = ddx_of(fm).get(where[4:])
+    return "" if value is None else str(value)
+
+
+def check_rule_entries(key: str, entries: list, body: str, base: int, report: Report,
+                       fm: dict | None = None, id_pattern: str | None = None) -> None:
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
             continue
@@ -698,11 +719,24 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
         severity = normalize_severity(entry.get("severity"), report, check)
         message = str(entry.get("message") or entry.get("description") or check)
         if "pattern" in entry:
-            matches = list(re.finditer(str(entry["pattern"]), body))
+            pattern = str(entry["pattern"])
+            if pattern == "id_format":  # the type's own id_format.pattern, as a full match
+                if not id_pattern:
+                    report.add("blocking", f"catalog.{check}", "`pattern: id_format` needs id_format.pattern in meta.yml")
+                    continue
+                pattern = f"^(?:{id_pattern})$"
+            try:
+                text = pattern_text(entry.get("in", "body"), body, fm)
+            except ValueError as err:
+                report.add("blocking", f"catalog.{check}", str(err))
+                continue
+            if text is None:
+                continue
+            matches = list(re.finditer(pattern, text))
             expected = entry.get("expected", ">0")
             if not expected_ok(len(matches), expected):
-                line = line_of(body, matches[0].start(), base) if matches else None
-                report.add(severity, check, f"{message} (pattern /{entry['pattern']}/ matched {len(matches)}, expected {expected})", line)
+                line = line_of(body, matches[0].start(), base) if matches and text is body else None
+                report.add(severity, check, f"{message} (pattern /{pattern}/ matched {len(matches)}, expected {expected})", line)
             continue
         field = entry.get("field")
         rule = entry.get("type")
@@ -910,7 +944,8 @@ def main() -> int:
     structural = len(report.findings)
     markdown = str((entry["meta"].get("output") or {}).get("format") or "markdown").lower() == "markdown"
     check_required_sections(validation.get("required_sections") or [], template, body, markdown, report)
-    check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report)
+    check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report, fm,
+                       (entry["meta"].get("id_format") or {}).get("pattern"))
     check_rule_entries("automated_checks", validation.get("automated_checks") or [], body, base, report)
     check_placeholders(body, base, report)
     check_delivery_history(text, 1, report)
