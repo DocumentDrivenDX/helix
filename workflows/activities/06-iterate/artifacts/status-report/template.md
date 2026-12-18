@@ -9,7 +9,7 @@ ddx:
 
 | | |
 |---|---|
-| **Iteration** | [id — matches the iteration plan] |
+| **Iteration** | [id, matching the iteration plan] |
 | **As Of** | [date] |
 | **Kind** | [mid-iteration checkpoint / iteration review] |
 | **Audience** | [team / client / stakeholders] |
@@ -23,7 +23,7 @@ ddx:
 ## Outcome Status
 
 Tier labels carry over from the plan: emoji plus a non-breaking space
-(U+00A0) — 🟢 Good · 🔵 Better · 🟣 Best.
+(U+00A0): 🟢 Good · 🔵 Better · 🟣 Best.
 
 | ID | Workstream | Tier | Outcome | Status | Evidence |
 |----|------------|------|---------|--------|----------|
@@ -32,7 +32,7 @@ Tier labels carry over from the plan: emoji plus a non-breaking space
 ## Changes and Trades
 
 - [Trade executed per the plan's trade rules, or scope change with who
-  approved it — "none" is a valid entry]
+  approved it. "None" is a valid entry.]
 
 ## Blockers and Risks
 

@@ -5,7 +5,7 @@ generated: true
 description: "Every deterministic rule the deliverable gate, the prose lint, and the visual gate enforce, generated from the scripts that enforce them."
 ---
 
-This page is generated from the code that enforces the rules, so it cannot drift from them: `skills/helix/scripts/check-deliverable.py` (the script gate), the vendored sloptimizer fixture, `workflows/deliverables/slide-patterns.yml` (limits), the Vale styles under `.vale/styles/Helix`, `tools/documentor/src/documentor/deliverable/deck-qa.py` (the visual gate), and `tools/documentor/src/documentor/deliverable/render-deck.js`. The narrative on [Anti-slop](../../use/anti-slop/) says why each rule exists and how the passes are sequenced.
+This page is generated from the code that enforces the rules, so it cannot drift from them: `skills/helix/scripts/style_rules.py` (the style rules, which `validate-instance.py` also applies to human-read records), `skills/helix/scripts/check-deliverable.py` (the script gate), the vendored sloptimizer fixture, `workflows/deliverables/slide-patterns.yml` (limits), the Vale styles under `.vale/styles/Helix`, `tools/documentor/src/documentor/deliverable/deck-qa.py` (the visual gate), and `tools/documentor/src/documentor/deliverable/render-deck.js`. The narrative on [Anti-slop](../../use/anti-slop/) says why each rule exists and how the passes are sequenced.
 
 Severities: **blocking** stops the deliverable at the gate; **warning** is reported and left to judgment. Every title check is a suggestion in sloptimizer and a block here, because a deck title is read aloud in sequence and cannot carry a footnote.
 
@@ -547,7 +547,7 @@ Every check `check-deliverable.py` can report, with its severity. A title that i
 
 Patterns the vocabulary, number, placeholder, and visual checks use:
 
-- HELIX vocabulary (blocking in a title, body, or notes): `\b(?:FR|US|FEAT|ADR|TD|SD|TP|PRD|DEL|CONTRACT|WS)-\d+|\bbeads?\b|\bratchets?\b|\bwork items?\b|\bacceptance criteri(?:a|on)\b|\bAC\d+\b|\bartifact graph\b|\b(?:discover|frame|build|deploy|iterate) activity\b|\bddx\b|\bstoryboard beats?\b|\bflow beats?\b|\bcandidate-briefing\b|\bkeep_when_short\b`
+- HELIX vocabulary (blocking in a title, body, or notes): `(?-i:\b(?:(?:ADR|API|CONTRACT|DEL|FEAT|NFR|POC|PRD|RISK|SPIKE|STP|UJM)-\d+|(?:DB|FR|PP|SD|TA|TD|TP|TS|UF|US)-\d{3})(?:-AC\d+)?\b|\bWS-\d+\b)|\bbeads?\b|\bratchets?\b|\bwork items?\b|\bacceptance criteri(?:a|on)\b|\bAC\d+\b|\bartifact graph\b|\b(?:discover|frame|build|deploy|iterate) activity\b|\bddx\b|\bstoryboard beats?\b|\bflow beats?\b|\bcandidate-briefing\b|\bkeep_when_short\b`
 - Jargon (warning): `\b(?:concerns?|stop triggers?|autonomy levels?|quality floors?|ratchets?|framing|[\w-]+ modes?|the record|the profile|spikes?|project artifacts?|sibling profiles?)\b`
 - Placeholder (blocking): `\[NEEDS CLARIFICATION|\[TODO\]|\bTBD\b|\[Fill in\]|<placeholder>|\[\.\.\.\]`; bracketed phrase (warning): `(?<!\[)\[(?:[A-Z][a-z]+)(?:[ /][A-Za-z]+)*\](?!\()`
 - A number in a body that must appear in the Sources table: `(?<![\w.])(?:\$?\d[\d,]*(?:\.\d+)?\s?(?:%|k|K|M|B|x)?)(?![\w.])` (single digits excepted)

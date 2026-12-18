@@ -576,6 +576,56 @@ for links in '' '  links:\n'; do
   db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db-no-links.md" 1 "^BLOCKING +pattern_checks.0 " \
     "a pattern check requiring links should block when links are ${links:+null}${links:-absent}"
 done
+# A decision brief is read by the person deciding: the human-facing avoid list applies to the units the prose
+# audit reads. Hidden regions, skipped lines, quoted mentions and a dash meaning "none" are not reported.
+uvpy - "$db_src" "$tmpdir/db-slop.md" <<'PYEOF'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read().replace("## Context\n", "## Context\n\nThis brief weighs ADR-009 — a choice that boasts a gate and serves as one. Not a guess, but a record.\n", 1)
+open(sys.argv[2], "w", encoding="utf-8").write(text + """
+- **Option**: a bold label.
+- **Choice:** a bold label with the colon inside.
+- **Skipped**: a machine-read line.
+<!--
+- **Private**: note
+-->
+<!-- auto: start -->
+- **Generated**: row
+<!-- /auto -->
+
+| Item | Note |
+|------|------|
+| Cache | — |
+| Store | Per SPIKE-002 |
+| Quoted | "ADR-010" |
+""")
+PYEOF
+mkdir -p "$tmpdir/stylecat/activities/02-design/artifacts"
+cp -R "$repo_root/workflows/activities/02-design/artifacts/decision-brief" "$tmpdir/stylecat/activities/02-design/artifacts/"
+cp "$repo_root/workflows/voice.yml" "$tmpdir/stylecat/"
+perl -0pi -e 's/^  audience: human\n/$&  skip_lines: ["^- \\\\*\\\\*Skipped"]\n/m' "$tmpdir/stylecat/activities/02-design/artifacts/decision-brief/meta.yml"
+style_case() {  # extra flags; prints findings to case.out, returns the exit status
+  local rc=0
+  uvpy "$validator" "$tmpdir/db-slop.md" --catalog "$tmpdir/stylecat" --type decision-brief "$@" >"$tmpdir/case.out" 2>&1 || rc=$?
+  return $rc
+}
+style_case || fail "style findings are warnings by default:
+$(cat "$tmpdir/case.out")"
+for rule in "record identifier 'ADR-009'" "record identifier 'SPIKE-002'" "narration 'This brief'" "em dash" \
+            "copula avoidance 'boasts'" "contrastive reversal" "bold-label bullet '\*\*Option\*\*:'" "bold-label bullet '\*\*Choice:\*\*'"; do
+  grep -Eq "^WARNING +prose.style +$rule" "$tmpdir/case.out" || fail "the decision-brief prose audit should report $rule:
+$(cat "$tmpdir/case.out")"
+done
+grep -Eq "^WARNING +prose.avoid .*serves as" "$tmpdir/case.out" || fail "serves as is a voice-profile phrase:
+$(cat "$tmpdir/case.out")"
+for quiet in "Private" "Generated" "Skipped" "ADR-010" "'serves as'"; do
+  grep -E "prose.style" "$tmpdir/case.out" | grep -Fq "$quiet" && fail "prose.style should not report $quiet:
+$(cat "$tmpdir/case.out")"
+done
+[ "$(grep -Ec "prose.style +em dash" "$tmpdir/case.out")" = 1 ] || fail "a cell holding only a dash means none, not an em dash:
+$(cat "$tmpdir/case.out")"
+rc=0; style_case --strict-prose || rc=$?
+[ "$rc" = 1 ] && grep -Eq "^BLOCKING +prose.style " "$tmpdir/case.out" || fail "--strict-prose should make the style findings blocking (exit $rc):
+$(cat "$tmpdir/case.out")"
 
 # The guard docsync runs on a shared draft's edits. docsync hands it a copy outside the project.
 guard="$repo_root/skills/helix/scripts/assessment-tables-guard"

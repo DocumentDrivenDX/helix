@@ -36,6 +36,7 @@ class Unit:
     text: str
     kind: str  # paragraph or cell
     counted: bool  # counts toward a word budget
+    item: str = ""  # a list item's raw text, emphasis kept (for the bold-label rule)
 
 
 @dataclass(frozen=True)
@@ -75,11 +76,12 @@ class _Scanner:
         self.units: list[Unit] = []
         self.current: list[str] = []
         self.start = 0
+        self.item = False
 
     def close(self) -> None:
         if self.current:
-            text = plain(" ".join(self.current))
-            self.units.append(Unit(self.start, text, "paragraph", not self.details))
+            raw = " ".join(self.current)
+            self.units.append(Unit(self.start, plain(raw), "paragraph", not self.details, raw if self.item else ""))
             self.current = []
 
     def skipped(self, stripped: str) -> bool:
@@ -123,6 +125,7 @@ class _Scanner:
         if LIST_ITEM.match(line) or not self.current:
             self.close()
             self.start = number
+            self.item = bool(LIST_ITEM.match(line))
         self.current.append(LIST_ITEM.sub("", stripped))
 
 

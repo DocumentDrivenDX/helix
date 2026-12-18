@@ -22,13 +22,14 @@ you can read a gate report and know which finding means what.
 
 ## The voice the rules protect
 
-`workflows/voice.yml` defines two profiles that matter here. Governed
+`workflows/voice.yml` defines two profiles that matter here. Most governed
 documents use `artifact-signal`: lead with the decision, use exact IDs and
-paths, name assumptions and non-goals. Decks and briefs use `human-facing`:
-open with what it means for the reader, then the evidence, then the ask; make
-every title a claim; define or drop every HELIX and engineering term, with
-provenance in an appendix; a source for every number. Its `avoid` list seeds
-the rules below: em dashes and filler tokens, rhetorical reversals,
+paths, name assumptions and non-goals. Decks, decision briefs, release notes
+and status reports use `human-facing`: open with what it means for the
+reader, then the evidence, then the ask; make every title a claim; define or
+drop every HELIX and engineering term, with record ids in the frontmatter
+and sources listed by title; a source for every number. Its `avoid` list
+seeds the rules below: em dashes and filler tokens, rhetorical reversals,
 rule-of-three padding, bold-label bullets, reader-steering tics, hedges,
 placeholders, internal shorthand.
 

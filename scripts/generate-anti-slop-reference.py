@@ -3,9 +3,9 @@
 
 Output: docs/website/content/reference/anti-slop-rules/_index.md
 
-Sources (read, never restated by hand): skills/helix/scripts/check-deliverable.py (title, shape, restatement,
-vocabulary, number, placeholder, visual, coverage, and ordering checks with their patterns, phrase lists, and
-severities), tests/fixtures/validate-deliverable/headline-cases.{json,SOURCE} (examples and the upstream commit),
+Sources (read, never restated by hand): skills/helix/scripts/style_rules.py (title, shape and restatement rules
+with their patterns and phrase lists), skills/helix/scripts/check-deliverable.py (vocabulary, number, placeholder,
+visual, coverage, and ordering checks and every severity), tests/fixtures/validate-deliverable/headline-cases.{json,SOURCE} (examples and the upstream commit),
 workflows/deliverables/slide-patterns.yml (limits and density), .vale/styles/Helix/*.yml (prose lint),
 tools/documentor/src/documentor/deliverable/deck-qa.py (visual gate ids, severities, thresholds), and tools/documentor/src/documentor/deliverable/render-deck.js
 (what the renderer refuses to hide). Run by scripts/generate-reference.py; tests/validate-website-generated.sh
@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "skills/helix/scripts/check-deliverable.py"
+STYLE_RULES = ROOT / "skills/helix/scripts/style_rules.py"
 DECK_QA = ROOT / "tools/documentor/src/documentor/deliverable/deck-qa.py"
 RENDERER = ROOT / "tools/documentor/src/documentor/deliverable/render-deck.js"
 FIXTURE = ROOT / "tests/fixtures/validate-deliverable/headline-cases.json"
@@ -55,8 +56,8 @@ RULES = [
 ]
 
 
-def load_checker():
-    spec = importlib.util.spec_from_file_location("cd", CHECKER)
+def load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -178,7 +179,7 @@ def pattern_limits() -> tuple[list[tuple[str, str]], dict]:
 
 
 def main() -> int:
-    cd = load_checker()
+    cd, sr = load("cd", CHECKER), load("sr", STYLE_RULES)
     ex = fixture_examples()
     src = source_note()
     limits, density = pattern_limits()
@@ -197,6 +198,7 @@ def main() -> int:
     w("---")
     w("")
     w("This page is generated from the code that enforces the rules, so it cannot drift from them: "
+      f"{code('skills/helix/scripts/style_rules.py')} (the style rules, which {code('validate-instance.py')} also applies to human-read records), "
       f"{code('skills/helix/scripts/check-deliverable.py')} (the script gate), the vendored sloptimizer fixture, "
       f"{code('workflows/deliverables/slide-patterns.yml')} (limits), the Vale styles under {code('.vale/styles/Helix')}, "
       f"{code('tools/documentor/src/documentor/deliverable/deck-qa.py')} (the visual gate), and {code('tools/documentor/src/documentor/deliverable/render-deck.js')}. "
@@ -210,32 +212,32 @@ def main() -> int:
     w("## Title and shape rules")
     w("")
     w(f"Titles run through every rule marked *title*; a deck title is a slide title for an audience outside the team, so the *slide title* rules apply too. "
-      f"Bullets, card labels, captions, and verdicts run through the *shape* rules. Titles fail above {cd._TITLE_MAX_WORDS} words and aim for {cd._TITLE_TARGET_WORDS} or fewer.")
+      f"Bullets, card labels, captions, and verdicts run through the *shape* rules. Titles fail above {sr._TITLE_MAX_WORDS} words and aim for {sr._TITLE_TARGET_WORDS} or fewer.")
     w("")
     w("| Rule | Applies to | Trigger | Flagged example (from the upstream fixture) |")
     w("| --- | --- | --- | --- |")
     triggers = {
-        "ContrastiveReversal": "any of: " + "; ".join(code(pattern_text(p)) for p in cd._REVERSAL),
+        "ContrastiveReversal": "any of: " + "; ".join(code(pattern_text(p)) for p in sr._REVERSAL),
         "ColonList": code(r"(?<!\d):(?!\d|//)") + " followed by two or more items split on commas or `and`/`or` (clock times, ratios, and URLs are exempt)",
         "ColonReveal": "the same colon followed by one item",
         "ImperativeChain": "three or more clauses (split on `,` `;` `.`) that open with an imperative verb from the list below",
-        "Listicle": code(r"\b" + cd._COUNT if False else r"(two|three|…|ten|\d+)") + " then up to two words then a listicle noun (list below)",
+        "Listicle": code(r"\b" + sr._COUNT if False else r"(two|three|…|ten|\d+)") + " then up to two words then a listicle noun (list below)",
         "StackedNegation": "two or more of " + code(r"no|not|never|nothing|none|nor|without|n't"),
         "Triplet": code(r"A, B, and C") + " where each item is one to four words (`or` too)",
         "Flattery": "any phrase in the flattery list below",
         "Aphorism": "any phrase in the aphorism list below",
         "UniversalClaim": "a group noun opening the title followed by a behavior verb, or `every`/`all`/`any` plus a group noun (lists below)",
-        "Mannered": f"any of the {len(cd._MANNERED)} mannered phrases below (the same list Vale applies to body prose upstream)",
+        "Mannered": f"any of the {len(sr._MANNERED)} mannered phrases below (the same list Vale applies to body prose upstream)",
         "InventoryCount": "an inventory verb (list below), an optional `over`/`about`/`up to`, a count (digits or a number word), up to two words, then a plural noun",
-        "Hedge": code(pattern_text(cd._HEDGES)),
-        "Length": f"more than {cd._TITLE_MAX_WORDS} words",
+        "Hedge": code(pattern_text(sr._HEDGES)),
+        "Length": f"more than {sr._TITLE_MAX_WORDS} words",
         "ContainerTitle": "four words or fewer, ending in a container noun (list below); off for headings inside a team's own documents",
-        "SelfJustifying": "any of: " + "; ".join(code(pattern_text(p)) for p in cd._SELF_JUSTIFYING),
+        "SelfJustifying": "any of: " + "; ".join(code(pattern_text(p)) for p in sr._SELF_JUSTIFYING),
         "ShoutingLabel": "all caps with six or more letters and either four or more words (twelve or more letters) or two or more words opening with WHAT, WHY, HOW, WHERE, WHEN, or WHO",
-        "StatusJargon": f"any of the {len(cd._STATUS_JARGON)} invented-status phrases below (case-insensitive)",
-        "Taxonomy": f"any of the {len(cd._TAXONOMY)} taxonomy-code shapes below",
-        "Marketing": f"any of the {len(cd._MARKETING)} marketing-register phrases below (case-insensitive)",
-        "TrailingCommentary": code(pattern_text(cd._TRAILING_COMMENTARY)),
+        "StatusJargon": f"any of the {len(sr._STATUS_JARGON)} invented-status phrases below (case-insensitive)",
+        "Taxonomy": f"any of the {len(sr._TAXONOMY)} taxonomy-code shapes below",
+        "Marketing": f"any of the {len(sr._MARKETING)} marketing-register phrases below (case-insensitive)",
+        "TrailingCommentary": code(pattern_text(sr._TRAILING_COMMENTARY)),
     }
     for prefix, name, scope in RULES:
         exs = ex.get(name, [])
@@ -254,19 +256,19 @@ def main() -> int:
       f"{code('tests/validate-headline-sync.sh')} fails when any list or the fixture differs from upstream.")
     w("")
     for title, items in [
-        ("Mannered phrases (regular expressions)", cd._MANNERED),
-        ("Invented status (regular expressions)", cd._STATUS_JARGON),
-        ("Internal taxonomy codes (regular expressions)", cd._TAXONOMY),
-        ("Marketing register (regular expressions)", cd._MARKETING),
-        ("Flattery (regular expressions)", [pattern_text(p) for p in cd._FLATTERY]),
-        ("Aphorism (regular expressions)", [pattern_text(p) for p in cd._APHORISM]),
-        ("Container nouns", alternation(cd._CONTAINER_NOUNS)),
-        ("Listicle nouns", alternation(cd._LISTICLE_NOUNS)),
-        ("Group nouns (universal claim)", alternation(cd._GROUP_NOUNS)),
-        ("Group verbs (universal claim)", alternation(cd._GROUP_VERBS)),
-        ("Inventory verbs", alternation(cd._INVENTORY_VERBS)),
-        ("Number words counted as a count", alternation(cd._COUNT)),
-        ("Imperative verbs (imperative chain)", sorted(cd._IMPERATIVES)),
+        ("Mannered phrases (regular expressions)", sr._MANNERED),
+        ("Invented status (regular expressions)", sr._STATUS_JARGON),
+        ("Internal taxonomy codes (regular expressions)", sr._TAXONOMY),
+        ("Marketing register (regular expressions)", sr._MARKETING),
+        ("Flattery (regular expressions)", [pattern_text(p) for p in sr._FLATTERY]),
+        ("Aphorism (regular expressions)", [pattern_text(p) for p in sr._APHORISM]),
+        ("Container nouns", alternation(sr._CONTAINER_NOUNS)),
+        ("Listicle nouns", alternation(sr._LISTICLE_NOUNS)),
+        ("Group nouns (universal claim)", alternation(sr._GROUP_NOUNS)),
+        ("Group verbs (universal claim)", alternation(sr._GROUP_VERBS)),
+        ("Inventory verbs", alternation(sr._INVENTORY_VERBS)),
+        ("Number words counted as a count", alternation(sr._COUNT)),
+        ("Imperative verbs (imperative chain)", sorted(sr._IMPERATIVES)),
     ]:
         w(f"### {title}")
         w("")
@@ -277,12 +279,12 @@ def main() -> int:
     w("## Restatement")
     w("")
     w(f"Within one slide, the title and every shape the layout draws are compared pairwise on content words "
-      f"(lowercase words of three or more letters, minus {len(cd._SHAPE_STOPWORDS)} stopwords). Two units with at least "
-      f"{cd._RESTATEMENT_MIN_WORDS} content words each whose Jaccard overlap is {cd._RESTATEMENT_THRESHOLD} or higher are a "
+      f"(lowercase words of three or more letters, minus {len(sr._SHAPE_STOPWORDS)} stopwords). Two units with at least "
+      f"{sr._RESTATEMENT_MIN_WORDS} content words each whose Jaccard overlap is {sr._RESTATEMENT_THRESHOLD} or higher are a "
       f"`restatement` (warning). Bullets count only on patterns whose layout draws them ({', '.join(sorted(cd.BODY_ON_SLIDE))}); "
       f"node labels in a figure ({', '.join(sorted(cd.NODE_FIELDS))} and the first cell of {', '.join(sorted(cd.NODE_FIRST_CELL))}) skip the container-title rule.")
     w("")
-    w("Stopwords: " + ", ".join(code(s) for s in sorted(cd._SHAPE_STOPWORDS)))
+    w("Stopwords: " + ", ".join(code(s) for s in sorted(sr._SHAPE_STOPWORDS)))
     w("")
     w("## Horizontal logic")
     w("")
@@ -291,7 +293,7 @@ def main() -> int:
       "(`-es` after `s`, `x`, `z`, `ch`, `sh`), then a trailing `-e` over four letters; words under three letters and the title stopwords are ignored. "
       "A pair with no shared word is a `horizontal_logic` warning. The same stems decide whether a must-cover concept matches a covered group.")
     w("")
-    w("Title stopwords: " + ", ".join(code(s) for s in sorted(cd._TITLE_STOPWORDS)))
+    w("Title stopwords: " + ", ".join(code(s) for s in sorted(sr._TITLE_STOPWORDS)))
     w("")
 
     # ---- script gate checks
