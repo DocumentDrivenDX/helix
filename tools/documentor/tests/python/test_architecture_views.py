@@ -173,6 +173,28 @@ def test_a_view_past_the_ceiling_or_a_group_outside_its_view_is_reported(tmp_pat
     assert "view stray: group app holds e1, not in the view" in problems
 
 
+@pytest.mark.parametrize(
+    ("view_type", "plate", "count", "rejected_at"),
+    [
+        ("deployment", "", 16, None),
+        ("deployment", "", 40, None),
+        ("deployment", "", 41, 40),
+        ("deployment", "plate.svg", 16, 15),
+        ("flowchart", "", 15, None),
+        ("flowchart", "", 16, 15),
+        ("field-guide", "", 16, 15),
+    ],
+)
+def test_view_ceiling_depends_on_type(
+    tmp_path: Path, view_type: str, plate: str, count: int, rejected_at: int | None
+) -> None:
+    elements = [_element(f"e{n}", tier=n // 5 + 1, zone=f"Zone {n // 5 + 1}") for n in range(count)]
+    view = View("map", "LR", tuple(e.id for e in elements), type=view_type, plate=plate)
+    problems = model_problems(_model(*elements, views=(view,)), _root(tmp_path))
+    expected = [] if rejected_at is None else [f"view map: {count} elements, ceiling {rejected_at}"]
+    assert problems == expected
+
+
 def test_a_declared_fact_needs_an_element_and_a_claim_needs_a_declaration() -> None:
     model = _model(_element("prebill", facts=("mcp-server:prebill", "mcp-server:retired")))
     assert fact_problems(model, {"mcp-server:prebill", "app-resource:postgres"}) == [
