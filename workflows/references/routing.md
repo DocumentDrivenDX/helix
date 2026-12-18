@@ -64,7 +64,9 @@ write outside scope: refuse, surface the scoping marker entry and the offending
 path, and ask whether to (a) broaden the marker, (b) redirect under scope, or
 (c) cancel. With several flows, the flow whose root contains cwd wins;
 otherwise follow `workflows/modes/check.md` §Flow disambiguation. Never invent a
-selector outside the marker.
+selector outside the marker. Reading or citing a file outside every root, such
+as a report another tool builds (§Research and Reports), is not a write and
+needs no broadening.
 
 ### Frontmatter Round-Trip
 
@@ -72,6 +74,24 @@ Never rewrite unknown frontmatter keys. When editing a body, keep `ddx.id`,
 `ddx.review`, `ddx.links`, vendor-namespaced (`x-*`), and legacy
 (`relationships:`, `depends_on:`) keys byte-equivalent and in order. Legacy →
 new key translation is explicit migration work, never a side effect.
+
+## Research and Reports
+
+A request to research a question, report on a subject, or compare options for
+a decision routes to `frame`. Write or update the research plan
+(`research-plan`) before any sourcing. There is no separate mode; the path is:
+
+1. `frame`: the research plan (questions, methods, completion criteria).
+2. Sourcing and the report: the project's research or citation tool does this;
+   HELIX names no tool commands.
+3. `design`: a decision brief for each decision the findings bear on.
+4. `present`: a deliverable for the person deciding, when one is asked for.
+5. `runtime-handoff`: source control and the pull request.
+
+A report a tool builds can live outside the flow root, in the tool's own
+project folder. HELIX does not write there. The plan's Findings cite the
+report by repository path as each claim's Source, and decision briefs cite the
+plan.
 
 ## Autonomy and Stop Triggers
 
