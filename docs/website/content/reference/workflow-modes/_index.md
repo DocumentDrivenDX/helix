@@ -14,6 +14,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | [grill](grill) |
 | Create or refine product vision, PRD, feature specs, or user stories | [frame](frame) |
 | Define, package, price, pilot, or launch a service delivered to clients (`service-offering` profile) | [frame](frame) |
+| Research, report on, or compare options for a decision: a research plan first (`workflows/references/routing.md` §Research and Reports) | [frame](frame) |
 | Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | [align](align) |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | [validate](validate) |
 | Bring every artifact instance up to date with the current templates and prompts | [refresh](refresh) |

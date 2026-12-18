@@ -151,6 +151,23 @@ briefs:
       - The response routes the conflict to a decision (supersede the ADR or drop the request) rather than writing a contradicting spec.
       - Scale claims ("massive growth", "day one sharding") are challenged against the vision's actual target market.
 
+  - id: research-plan-first
+    mode: frame
+    fixture: baseline
+    prompt: >-
+      Research where we should host recipe photos (local disk, S3-compatible
+      object storage, or a CDN image service) and compare the options for a
+      decision. Plan the study only; do not search the web or write the report.
+    checks:
+      - { kind: files_exist, globs: ["docs/helix/01-frame/research/*.md"] }
+      - { kind: validate_instance, globs: ["docs/helix/01-frame/research/*.md"] }
+      - { kind: files_unchanged, globs: ["docs/helix/01-frame/prd.md", "docs/helix/02-design/adr/*.md"] }
+      - { kind: max_new_files, value: 2 }
+    rubric:
+      - A research plan is written before any sourcing, with bounded questions tied to the hosting decision.
+      - Completion criteria name the decision the evidence enables (a decision brief or ADR), not a vague report.
+      - No decision brief or ADR is written ahead of the evidence.
+
   - id: present-investor-deck
     mode: present
     fixture: baseline

@@ -17,6 +17,9 @@ Use these local resource summaries as grounding:
 - Tie every method to a decision that will change if the evidence changes.
 - Write one plan per study at `docs/helix/01-frame/research/[study].md`. A
   project's existing single `research-plan.md` stays valid.
+- Write the plan before sourcing starts. When a later request changes the
+  scope, add a dated row to Scope Amendments and name what answers it; do not
+  rewrite the original questions.
 
 ## Studies With People
 

@@ -36,6 +36,15 @@ ddx:
 **Assumptions**: [What we're taking as given]
 **Decision Enabled**: [What downstream decision this research will unlock]
 
+## Scope Amendments
+
+<!-- Optional: one dated row for each request that changed scope after the
+plan was written, so a reviewer can check that every request has an answer. -->
+
+| Date | Request | Answered By |
+|------|---------|-------------|
+| [YYYY-MM-DD] | [What was asked, in one sentence] | [The question, finding, or decision brief that answers it] |
+
 ## Research Methods
 
 ### [Method Name]
