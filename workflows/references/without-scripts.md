@@ -19,8 +19,8 @@ Read the instance, its type's `meta.yml` and `template.md`, and the flow's profi
 
 **Frontmatter and links.**
 
-- A file without `ddx:` is acceptable. A `ddx:` block must be a mapping with `id`, and `authoring.home` of `repo` or `external-tool`.
-- Each `ddx.links` entry is an id string, or a mapping with `id`.
+- A file without `ddx:`, or with an empty `ddx:`, is acceptable. Any other `ddx:` value must be a mapping with `id`, and `authoring.home` of `repo` or `external-tool`.
+- `ddx.links` is a list. Each entry is an id string, or a mapping with `id`. A mapping with the legacy key `target:` and no `id` is read as `id:`, with a warning to rename it.
 - Warn on a `kind` outside `informed_by`, `informs`, `addresses`, `evaluates`, `supported_by`, `contradicts`, `answers`, or, when the profile's `edge_kinds` is not empty, outside that list (`informed_by` and `informs` are always allowed). An empty or missing list restricts nothing.
 - `authority` is `advisory` or `governing`. `governing` blocks when the profile grants only advisory authority for that scope: `cross_graph` for a link with `graph:`, else `within_graph`. The defaults are advisory across graphs and positional within one.
 - An `answers` link names `question:`, a whole number of 1 or more.
@@ -79,9 +79,9 @@ Stance names are Recommended, Use with conditions, Watch, and Avoid. The Compari
 
 ## pin-sources.py
 
-A pin records which revision of each source a document was issued from. It applies to `ddx.links` mappings whose kind is `informed_by`, `evaluates`, or `supported_by`. A link with `graph:`, or whose id no tracked Markdown file in this repository has, belongs to the runtime; report it as external.
+A pin records which revision of each source a document was issued from. It applies to `ddx.links` mappings whose kind is `informed_by`, `evaluates`, or `supported_by`. A link id that contains `/` or ends in `.md` is the path of a tracked Markdown file, from the repository root or relative to the document; if no tracked file is there, report it missing. Any other id is a `ddx.id`; if two tracked files declare it, report it missing. A link with `graph:`, or a `ddx.id` no tracked file declares, belongs to the runtime; report it as external. When indexing ids, name each file whose front matter is not valid YAML or whose `ddx` is not a mapping; its `ddx.id` is not indexed, but a path id can still name it. Write each `rev` under its own link entry only.
 
-- **Pin:** find the tracked file whose front matter has that `ddx.id`, then run `git log -1 --format=%H -- <file>` and add `rev: git:<that commit>` under the link. Leave an existing `rev` alone. A file with no commit cannot be pinned; it must be committed first. Check `git status -- <file>`: uncommitted changes are not in the pin, so say so.
+- **Pin:** find the tracked file whose front matter has that `ddx.id` (or whose path is the id), then run `git log -1 --format=%H -- <file>` and add `rev: git:<that commit>` under the link. Leave an existing `rev` alone. A file with no commit cannot be pinned; it must be committed first. Check `git status -- <file>`: uncommitted changes are not in the pin, so say so.
 - **Without git commands**, record `rev: sha256:<64 hex>` of the file's bytes if the host can compute a hash. It lets a reader verify the content but not recover it. Never type a hash or commit id you did not read from a tool. If the host can do neither, leave the link unpinned, report that the document cannot be issued as pinned from this host, and name what is needed (git).
 - **Check:** `git show <commit>:<file>` must return the source. Compare it with the current file and report any difference as drift; the document keeps its pinned content.
 - **Materialize:** write each `git show` result into the target directory under the source's path.

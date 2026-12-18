@@ -50,7 +50,8 @@ def main(argv: list[str]) -> int:
             continue
         raw, body = text[4:end], text[end + 5:]
         fm = yaml.safe_load(raw) or {}
-        type_id = (fm.get("ddx") or {}).get("type")
+        ddx = fm.get("ddx") if isinstance(fm, dict) else None
+        type_id = ddx.get("type") if isinstance(ddx, dict) else None
         if not any(key in fm for key in BLOCKS.get(type_id, ())):
             print(f"skip  {path}: no structured block")
             continue

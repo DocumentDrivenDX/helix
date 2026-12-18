@@ -450,7 +450,7 @@ is an id string (read as `informed_by`) or a mapping:
 
 | Key | Meaning |
 | --- | --- |
-| `id` | Target `ddx.id`. Required. |
+| `id` | Target `ddx.id`, or the path of a tracked Markdown file (from the repository root, or relative to this document; an id containing `/` or ending in `.md` is read as a path). Required. A legacy `target:` key in a mapping without `id` is read as `id:`, with a warning to rename it. |
 | `kind` | `informed_by`, `informs`, `addresses`, `evaluates`, `supported_by`, `contradicts`, or `answers`. Read from this document to the target. |
 | `question` | `answers` only, and required there: the number of the open question in the target's Open Questions table that this document answers. |
 | `authority` | `advisory` or `governing`. Absent means advisory for a reference that leaves its flow or graph. |

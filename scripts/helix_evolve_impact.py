@@ -73,7 +73,7 @@ def target_from_link(value: Any) -> tuple[str | None, str]:
     if isinstance(value, str):
         return value, "depends_on"
     if isinstance(value, dict):
-        target = value.get("to") or value.get("target") or value.get("id")
+        target = value.get("id") or value.get("target") or value.get("to")
         kind = value.get("kind") or "depends_on"
         if isinstance(target, str):
             return target, str(kind)
