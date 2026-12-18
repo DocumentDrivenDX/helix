@@ -5,8 +5,8 @@ ddx:
   authoring:
     home: repo
   links:
-    - {id: component-profile-nodejs-reusable, graph: synaptiq-atlas, kind: evaluates}
-    - {id: component-profile-python-reusable, graph: synaptiq-atlas, kind: evaluates}
+    - {id: component-profile-nodejs-reusable, graph: example-atlas, kind: evaluates}
+    - {id: component-profile-python-reusable, graph: example-atlas, kind: evaluates}
 ---
 
 # DB-001: Which runtime for the tooling scripts?

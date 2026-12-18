@@ -11,7 +11,7 @@ ddx:
     - id: DB-001
       kind: informed_by
     - id: component-profile-nodejs-reusable
-      graph: synaptiq-atlas
+      graph: example-atlas
       kind: informed_by
       authority: advisory
 ---
