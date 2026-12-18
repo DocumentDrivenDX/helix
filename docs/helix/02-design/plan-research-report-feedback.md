@@ -95,9 +95,16 @@ Point 9 belongs to the runtime. Point 15 is a local fix.
   tracked file whose front matter is not valid YAML or whose `ddx` is not a
   mapping.
 
-## Not done here
+## Status of the proposals
 
-Proposals A to C change routing and artifact prompts, so they need owner
-approval and, for A, a routing eval. A and B edit the research-plan template
-and the decision-brief prompt that #160 and #161 rewrite, so they are
-written after those land, each as its own small change.
+Each proposal is its own pull request and needs owner approval.
+
+| Proposal | PR | Files | Waits on |
+| --- | --- | --- | --- |
+| A: route research to a research plan | #164 | `SKILL.md` routing, `routing.md`, research-plan meta, prompt and template, a routing eval | Nothing in #160 or #161; rebase onto #158 for the shared validator and by-hand page |
+| B: derived figures name inputs and method | #165 | decision-brief prompt and meta, component-profile template, figure attributes | #160 and #161, which rewrite the decision-brief prompt |
+| C: research-to-report path | #166 (implements C) | `routing.md` | #158 and #159, which add path-form ids and content pins |
+
+This note is named without the date that `workflows/modes/design.md:36`
+asks of plan files, as is `plan-tempo-documentor-gaps.md`; renaming both is
+left for a separate change.
