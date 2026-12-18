@@ -226,11 +226,10 @@ bash tests/workflows/genie/run-scenarios.sh
 
 ## Known limitations
 
-- Bead `helix-96f7dd34` (open): Genie's filesystem tool does not
-  auto-resolve bundle-relative paths outside the inline Catalog
-  Resolution table, so reads of a template body at
-  `references/activities/.../template.md` may fail until the bead
-  resolves; the inline index covers the common queries.
+- Genie's filesystem tool does not auto-resolve bundle-relative paths
+  outside the inline Catalog Resolution table, so reads of a template
+  body at `references/activities/.../template.md` may fail; the inline
+  index covers the common queries.
 - User-level custom instructions can shadow HELIX behavior. If Genie
   reasons about a `datahelix/`-like local path, your workspace has a
   user custom instruction biasing path lookups. Clear or scope those
