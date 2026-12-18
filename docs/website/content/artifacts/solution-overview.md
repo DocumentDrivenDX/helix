@@ -1,7 +1,7 @@
 ---
 title: "HELIX solution overview"
 slug: solution-overview
-weight: 580
+weight: 590
 activity: "Design"
 source: "02-design/solution-overview.md"
 generated: true

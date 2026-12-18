@@ -1,7 +1,7 @@
 ---
 title: "Release Notes — HELIX v0.29.0"
 slug: release-notes
-weight: 690
+weight: 700
 activity: "Deploy"
 source: "05-deploy/release-notes.md"
 generated: true
