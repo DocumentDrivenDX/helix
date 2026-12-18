@@ -80,6 +80,10 @@ validation:
       description: Every option is evaluated against the same criteria, each cell citing evidence or marked unknown; the status quo is an option
       severity: blocking
 
+    - check: figures_recomputable
+      description: Every figure computed from other figures names its inputs and the formula or script (basis=derived), and every price or other ageing figure states its currency or unit and the date it was read
+      severity: blocking
+
     - check: advisory_not_governing
       description: The brief recommends and states what would change the recommendation; it does not claim authority over requirements or approved decisions, and cited external knowledge is treated as advisory
       severity: blocking

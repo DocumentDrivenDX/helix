@@ -29,8 +29,9 @@ Checks run, in order:
                      finding for (structured_blocks.py); `assessment-tables.py` keeps the
                      Markdown tables equal to them
   figures            `{basis=... accessed=... source=...}` attribute lists on figures: basis is
-                     published, third-party, or not-published; the first two need source and a
-                     YYYY-MM-DD accessed date (figure_attributes.py)
+                     published, third-party, not-published, or derived; the first two need source
+                     and a YYYY-MM-DD accessed date, derived needs inputs and method
+                     (figure_attributes.py)
   visuals            each fenced `visual` block (and each Mermaid block naming `%% id:`): an id that
                      is present, well formed, and unique; a body naming a `source`, or a `kind`,
                      `form`, and `question`; a form of its kind (umf.visual 1.5.0). A kind and form

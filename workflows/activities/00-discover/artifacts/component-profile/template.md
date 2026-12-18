@@ -72,9 +72,10 @@ The vocabularies used below, in one place.
 
 A figure can carry its provenance as an attribute list after it:
 `{basis=published accessed=2026-11-06 source="vendor.example/pricing"}`, with
-`basis` one of `published`, `third-party`, or `not-published`. Unless the
-basis is `not-published`, `source` and `accessed` (YYYY-MM-DD) are required,
-and `validate-instance.py` enforces that wherever the attribute appears.
+`basis` one of `published`, `third-party`, `not-published`, or `derived`.
+`published` and `third-party` need `source` and `accessed` (YYYY-MM-DD);
+`derived` needs `inputs` and `method`. `validate-instance.py` enforces that
+wherever the attribute appears.
 
 ## Need
 

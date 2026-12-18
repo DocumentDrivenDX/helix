@@ -185,10 +185,18 @@ A figure can end with an attribute list that says where it came from:
 ```
 
 `basis` is `published` when the maker states it, `third-party` when someone else
-estimated it, or `not-published` when the record was searched and the figure is
-absent. Unless the basis is `not-published`, the attribute list needs a `source`
-and an `accessed` date in `YYYY-MM-DD` form. `validate-instance.py` checks every
-attribute list that names one of these fields, and skips code and comments.
+estimated it, `not-published` when the record was searched and the figure is
+absent, or `derived` when a calculation on other figures produces it. A `published` or
+`third-party` figure needs a `source` and an `accessed` date in `YYYY-MM-DD`
+form. A `derived` figure needs `inputs`, the figures it uses, and
+`method`, the formula or script, so a reader can recompute it:
+
+```markdown
+| Cost per million tokens | 0.42 USD | {basis=derived inputs="GPU price; tokens per day" method="analysis/cost_model.py"} |
+```
+
+`validate-instance.py` checks every attribute list that names one of these
+fields, and skips code and comments.
 
 This notation is HELIX's own. It is not part of DITA or its Markdown profiles,
 and a DITA processor drops it.
