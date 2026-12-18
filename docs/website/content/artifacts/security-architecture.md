@@ -39,8 +39,8 @@ local user account. Secrets (model-provider API keys) are loaded from the
 operator's environment, never persisted by the service, and never echoed
 into bead bodies, execution evidence, or git-tracked logs. Authority is
 governed by the operator's filesystem permissions and the
-`CONTRACT-001`-defined boundary between HELIX (supervisory prompts) and DDx
-(managed execution + tracker writes).
+`CONTRACT-003` boundary between HELIX content and the runtime (execution and
+any tracker writes).
 
 The primary controls are:
 

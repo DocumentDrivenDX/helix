@@ -189,8 +189,8 @@ HELIX_REAL_EXAMPLES = {
     "architecture":          "docs/helix/02-design/architecture.md",
     "data-design":           "docs/helix/02-design/data-design.md",
     "security-architecture": "docs/helix/02-design/security-architecture.md",
-    # CONTRACT-001 defines the DDx/HELIX boundary — most-cited downstream.
-    "contract":              "docs/helix/02-design/contracts/CONTRACT-001-ddx-helix-boundary.md",
+    # CONTRACT-003 defines the boundary between HELIX content and a runtime.
+    "contract":              "docs/helix/02-design/contracts/CONTRACT-003-ddx-adapter-boundary.md",
     "adr":                   "docs/helix/02-design/adr/ADR-002-tracker-write-safety-model.md",
     "solution-design":       "docs/helix/02-design/solution-designs/SD-002-first-class-principles.md",
     "technical-design":      "docs/helix/02-design/technical-designs/TD-012-artifact-types-navigation.md",

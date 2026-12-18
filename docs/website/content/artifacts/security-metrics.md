@@ -74,7 +74,7 @@ manual and bound to dependency-update beads.
 
 | Requirement | Status | Open Gaps | Target Resolution |
 |-------------|--------|-----------|-------------------|
-| Boundary contract (CONTRACT-001) honored | Compliant | None — every doc audited 2026-05-01 references the post-DDx-migration substrate after the AR-2026-05-01 follow-ups | Sustained via the `/helix review` discipline |
+| Boundary contract (CONTRACT-003; CONTRACT-001 at audit time) honored | Compliant | None — every doc audited 2026-05-01 references the post-DDx-migration substrate after the AR-2026-05-01 follow-ups | Sustained via the `/helix review` discipline |
 | `security-owasp` concern coverage | Compliant on the developer-local surface; not applicable to hosted-service controls (no hosted service) | None | N/A |
 | No secrets in repo | Compliant | None this period | Sustained via pre-commit secret scan |
 

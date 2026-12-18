@@ -14,7 +14,7 @@ ddx:
 
 **Status:** Draft  
 **Owner:** HELIX maintainers  
-**Related:** [CONTRACT-001](CONTRACT-001-ddx-helix-boundary.md), [FEAT-011](../../01-frame/features/FEAT-011-slider-autonomy.md), [TD-011](../technical-designs/TD-011-slider-autonomy-implementation.md), [Quality Ratchets](../../../workflows/ratchets.md)
+**Related:** [CONTRACT-003](CONTRACT-003-ddx-adapter-boundary.md), [FEAT-011](../../01-frame/features/FEAT-011-slider-autonomy.md), [TD-011](../technical-designs/TD-011-slider-autonomy-implementation.md), [Quality Ratchets](../../../workflows/ratchets.md)
 
 ## Purpose
 
@@ -305,7 +305,7 @@ Before an execution document is considered ready, verify:
 
 ## References
 
-- [CONTRACT-001: DDx / HELIX Boundary Contract](CONTRACT-001-ddx-helix-boundary.md)
+- [CONTRACT-003: DDx Adapter Boundary](CONTRACT-003-ddx-adapter-boundary.md)
 - [FEAT-011: Slider Autonomy Control](../../01-frame/features/FEAT-011-slider-autonomy.md)
 - [TD-011: Slider Autonomy Implementation](../technical-designs/TD-011-slider-autonomy-implementation.md)
 - [Quality Ratchets](../../../workflows/ratchets.md)

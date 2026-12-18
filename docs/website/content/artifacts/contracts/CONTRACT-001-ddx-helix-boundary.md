@@ -15,26 +15,27 @@ collection: contracts
 ```yaml
 ddx:
   id: CONTRACT-001
+  superseded_by: CONTRACT-003
   authoring:
     home: repo
   review:
-    self_hash: a3a48304a395b3d52c41f7b833e639f4a5ae986e62f58284821687306d3049fb
+    self_hash: 138597084ebfa526ce50803a2e0b521f79485f3a8ff71091069be5fac7e90578
     deps: {}
-    reviewed_at: "2026-05-15T04:11:24Z"
+    reviewed_at: "2026-12-18T23:55:16Z"
 ```
 
 # CONTRACT-001: DDx / HELIX Boundary Contract
 
-**Status:** Superseded by [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/)  
+**Status:** Superseded by [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/)
 **Owner:** HELIX maintainers  
 **Related:** [Product Vision](/artifacts/product-vision/), [FEAT-011](/artifacts/features/feat-011-slider-autonomy/), ADR-001
 
-> **Note (2026-Q2 scope collapse):** The "platform substrate" framing in this
-> contract — where DDx is HELIX's substrate and HELIX delegates execution to it
-> — is superseded in part by [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/).
-> After the collapse, DDx is one of three target runtimes rather than the
-> substrate. The shared-object definitions (§Shared Integration Objects) and
-> audit findings remain active and are not invalidated.
+> **Historical record.** This contract is superseded by
+> [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/). After the 2026-Q2 scope
+> collapse, DDx is one of several target runtimes, not HELIX's substrate. The
+> runtime owns its tracker, its `ddx work` result payload and its post-cycle
+> policy; HELIX neither writes tracker fields nor parses that payload. Nothing
+> below is normative.
 
 ## Purpose
 
@@ -487,5 +488,5 @@ The boundary is healthy when all of the following are true:
 - [Product Vision](/artifacts/product-vision/)
 - [FEAT-011: Slider Autonomy Control](/artifacts/features/feat-011-slider-autonomy/)
 - ADR-001: HELIX Supervisory Control Model
-- [API-001: HELIX Tracker Mutation Surface](/artifacts/contracts/api-001-helix-tracker-mutation/)
+- [API-001: HELIX Tracker Mutation Surface](/artifacts/contracts/api-001-helix-tracker-mutation/) (also superseded by CONTRACT-003)
 - [CONTRACT-002: HELIX Execution-Document Conventions](/artifacts/contracts/contract-002-helix-execution-doc-conventions/)

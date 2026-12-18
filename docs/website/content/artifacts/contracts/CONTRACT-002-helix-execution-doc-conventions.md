@@ -28,7 +28,7 @@ ddx:
 
 **Status:** Draft  
 **Owner:** HELIX maintainers  
-**Related:** [CONTRACT-001](/artifacts/contracts/contract-001-ddx-helix-boundary/), [FEAT-011](/artifacts/features/feat-011-slider-autonomy/), [TD-011](/artifacts/technical-designs/td-011-slider-autonomy-implementation/), [Quality Ratchets](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/ratchets.md)
+**Related:** [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/), [FEAT-011](/artifacts/features/feat-011-slider-autonomy/), [TD-011](/artifacts/technical-designs/td-011-slider-autonomy-implementation/), [Quality Ratchets](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/ratchets.md)
 
 ## Purpose
 
@@ -319,7 +319,7 @@ Before an execution document is considered ready, verify:
 
 ## References
 
-- [CONTRACT-001: DDx / HELIX Boundary Contract](/artifacts/contracts/contract-001-ddx-helix-boundary/)
+- [CONTRACT-003: DDx Adapter Boundary](/artifacts/contracts/contract-003-ddx-adapter-boundary/)
 - [FEAT-011: Slider Autonomy Control](/artifacts/features/feat-011-slider-autonomy/)
 - [TD-011: Slider Autonomy Implementation](/artifacts/technical-designs/td-011-slider-autonomy-implementation/)
 - [Quality Ratchets](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/ratchets.md)
