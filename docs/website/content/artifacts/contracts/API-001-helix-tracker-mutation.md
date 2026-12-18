@@ -14,6 +14,9 @@ collection: contracts
 
 **Contract ID**: API-001
 **Type**: CLI | Library
+**Status**: Superseded by [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/).
+HELIX ships content and one skill; it sets no tracker fields. The tracker
+surface below belongs to the runtime.
 
 ## CLI Interface
 

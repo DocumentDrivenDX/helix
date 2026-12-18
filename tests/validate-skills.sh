@@ -485,10 +485,6 @@ assert_file_contains \
   "$repo_root/workflows/modes/polish.md" \
   "Treat \"works\", \"correct\", \"complete\", \"aligned\", or similar adjectives" \
   "polish mode must reject vague non-measurable acceptance wording"
-assert_file_contains \
-  "$repo_root/docs/helix/02-design/contracts/CONTRACT-001-ddx-helix-boundary.md" \
-  "HELIX-authored execution beads must make success machine-auditable." \
-  "CONTRACT-001 must retain machine-auditable bead success criteria"
 
 # Assert every path SKILL.md instructs the runtime to load actually exists in
 # the shipped tree. Catches drift like "SKILL.md references library/foo.yml

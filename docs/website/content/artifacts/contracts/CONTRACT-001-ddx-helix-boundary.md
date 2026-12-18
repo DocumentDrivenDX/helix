@@ -25,7 +25,7 @@ ddx:
 
 # CONTRACT-001: DDx / HELIX Boundary Contract
 
-**Status:** Draft  
+**Status:** Superseded by [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/)  
 **Owner:** HELIX maintainers  
 **Related:** [Product Vision](/artifacts/product-vision/), [FEAT-011](/artifacts/features/feat-011-slider-autonomy/), ADR-001
 

@@ -22,9 +22,9 @@ This artifact is restored rather than retired.
 
 Current HELIX already depends on contract-shaped documents in live repo state:
 
-- `CONTRACT-001` defines the DDx / HELIX ownership boundary
 - `CONTRACT-002` defines HELIX execution-document conventions
-- `API-001` defines the tracker mutation surface
+- `CONTRACT-003` defines the boundary between HELIX content and a runtime
+  (it supersedes `CONTRACT-001` and `API-001`)
 
 Those documents carry a distinct responsibility that is not replaced cleanly by
 ADRs, solution designs, or technical designs.
