@@ -13,9 +13,9 @@ Checks run, in order:
   required_sections  each catalog section id must be an H2 in the instance
   pattern_checks     regex entries {pattern, expected, message[, severity, in]}
                      where expected is 0 (must not match) or >=N; `in: ddx.<field>`
-                     searches that front-matter value instead of the body (skipped
-                     when there is no ddx block), and `pattern: id_format` is the
-                     type's id_format.pattern as a full match
+                     (a top-level field) searches that value instead of the body
+                     (skipped when there is no ddx block), and `pattern: id_format`
+                     is the type's id_format.pattern as a full match, with in: ddx.<field>
   automated_checks   rule entries {check, type, field[, severity, message]}
                      with type unique_constraint, module_boundaries, ux_coverage, findings_sources,
                      reader_views, limits_table, or not_equals plus `value`;
@@ -326,6 +326,11 @@ def ddx_of(fm: dict | None) -> dict:
     return ddx if isinstance(ddx, dict) else {}
 
 
+def has_ddx(fm: dict | None) -> bool:
+    """Whether the document has a `ddx:` block; an absent or empty `ddx:` counts as none."""
+    return (fm or {}).get("ddx") is not None
+
+
 def normalized_links(ddx: dict) -> list:
     """ddx.links with a legacy `target:` read as `id:` when `id` is absent; [] when links is absent, empty
     or not a list (check_links reports a non-list)."""
@@ -339,7 +344,7 @@ def check_frontmatter(fm: dict | None, report: Report) -> None:
     # Prose and unrelated frontmatter remain valid; graph addressability is
     # optional, not a housekeeping warning. Explicit ddx blocks still obey the
     # identity and authoring-home contract so edits cannot silently fork sources.
-    if fm is None or fm.get("ddx") is None:  # absent or empty `ddx:`
+    if not has_ddx(fm):
         return
     ddx = fm.get("ddx")
     if not isinstance(ddx, dict):
@@ -702,11 +707,12 @@ def pattern_text(where: object, body: str, fm: dict | None) -> str | None:
     where = str(where)
     if where == "body":
         return body
-    if not where.startswith("ddx.") or len(where) == 4:
-        raise ValueError(f"unknown pattern_checks `in: {where}`; use `body` or `ddx.<field>`")
-    if (fm or {}).get("ddx") is None:  # absent or empty `ddx:`, as in check_frontmatter
+    field = where[4:] if where.startswith("ddx.") else ""
+    if not field or "." in field:
+        raise ValueError(f"unknown pattern_checks `in: {where}`; use `body` or a top-level `ddx.<field>`")
+    if not has_ddx(fm):
         return None
-    value = ddx_of(fm).get(where[4:])
+    value = ddx_of(fm).get(field)
     return "" if value is None else str(value)
 
 
@@ -719,23 +725,24 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
         severity = normalize_severity(entry.get("severity"), report, check)
         message = str(entry.get("message") or entry.get("description") or check)
         if "pattern" in entry:
-            pattern = str(entry["pattern"])
-            if pattern == "id_format":  # the type's own id_format.pattern, as a full match
-                if not id_pattern:
-                    report.add("blocking", f"catalog.{check}", "`pattern: id_format` needs id_format.pattern in meta.yml")
-                    continue
-                pattern = f"^(?:{id_pattern})$"
+            pattern, where = str(entry["pattern"]), str(entry.get("in", "body"))
+            whole = pattern == "id_format"  # the type's own id_format.pattern, matched against the whole value
+            if whole and (not id_pattern or where == "body"):
+                report.add("blocking", f"catalog.{check}", "`pattern: id_format` needs id_format.pattern in meta.yml and `in: ddx.<field>`")
+                continue
+            if whole:
+                pattern = id_pattern
             try:
-                text = pattern_text(entry.get("in", "body"), body, fm)
+                text = pattern_text(where, body, fm)
             except ValueError as err:
                 report.add("blocking", f"catalog.{check}", str(err))
                 continue
             if text is None:
                 continue
-            matches = list(re.finditer(pattern, text))
+            matches = ([m] if (m := re.fullmatch(pattern, text)) else []) if whole else list(re.finditer(pattern, text))
             expected = entry.get("expected", ">0")
             if not expected_ok(len(matches), expected):
-                line = line_of(body, matches[0].start(), base) if matches and text is body else None
+                line = (line_of(body, matches[0].start(), base) if matches else None) if where == "body" else 1
                 report.add(severity, check, f"{message} (pattern /{pattern}/ matched {len(matches)}, expected {expected})", line)
             continue
         field = entry.get("field")

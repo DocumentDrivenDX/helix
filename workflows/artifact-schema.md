@@ -192,8 +192,8 @@ listed in a required context by a specific artifact type.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `pattern` | string | Regular expression to search for, or `id_format` for the type's `id_format.pattern` as a full match. |
-| `in` | string | Optional; `body` (default) or a front-matter field such as `ddx.id`. A `ddx.<field>` check is skipped when the instance has no `ddx:` block; a missing field reads as empty. Any other value is a catalog error. |
+| `pattern` | string | Regular expression to search for, or `id_format` for the type's `id_format.pattern` matched against the whole value; `id_format` needs `in: ddx.<field>`. |
+| `in` | string | Optional; `body` (default) or a top-level `ddx` field such as `ddx.id`. A `ddx.<field>` check is skipped when the instance has no `ddx:` block or an empty one; a missing field reads as empty. Any other value, including a nested field, is a catalog error. |
 | `expected` | string or number | `0` (the pattern must not match) or `>=N` (at least N matches). |
 | `message` | string | Failure message. |
 | `severity` | string | Optional; `blocking` (default), `warning`, or `informational`. |

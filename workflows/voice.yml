@@ -88,7 +88,7 @@ profiles:
       - reviewers checking traceability and authority
     purpose: Carry durable project signal between humans and LLMs without hiding decisions in prose.
     use_for:
-      - HELIX artifact instances
+      - HELIX artifact instances, except types whose meta.yml sets `prose.audience: human`
       - artifact templates and prompts
       - artifact-type metadata
       - alignment and validation reports
@@ -183,6 +183,7 @@ profiles:
     purpose: Help a reader decide or act, in their own vocabulary, without a HELIX glossary.
     use_for:
       - decks, one-pagers, briefs, and memos projected from governed artifacts
+      - governed types whose meta.yml sets `prose.audience: human` (decision briefs, release notes, status reports)
       - client-facing status and proposal documents
       - any artifact section a meta.yml override marks human-facing
     required_moves:

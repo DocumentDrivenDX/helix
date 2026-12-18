@@ -81,8 +81,8 @@ uvpy "$validator" "$tmpdir/untyped.md" --catalog "$repo_root/workflows" --type p
 grep -q "type=prd " "$tmpdir/typed.out" || fail "--type should select the prd type"
 
 # Prose audit (workflows/voice.yml limits and phrase lists; workflows/references/writing-pass.md).
-# Artifacts are the system of record and are not audited; a deliverable is a projection people read,
-# and its example meets its voice profile. Guide pages are checked by documentor
+# A type people read (`prose.audience: human`: a deliverable, a decision brief, release notes,
+# a status report) is audited, and its example meets its voice profile; other types are not. Guide pages are checked by documentor
 # (tests/validate-publish.sh).
 audited=0
 for path in "$repo_root"/workflows/activities/*/artifacts/*/example*.md; do
@@ -93,7 +93,7 @@ for path in "$repo_root"/workflows/activities/*/artifacts/*/example*.md; do
     || fail "$rel should meet its voice profile's prose rules:
 $(grep 'prose\.' "$tmpdir/strict.out")"
 done
-[ "$audited" -ge 1 ] || fail "expected the deliverable example to be audited, ran $audited"
+[ "$audited" -ge 1 ] || fail "expected the examples of types people read to be audited, ran $audited"
 
 # A breach is a warning by default and blocking with --strict-prose; a quoted phrase and a
 # generated block are not read.
@@ -540,6 +540,9 @@ db_case "$tmpdir/db.md" 0 "" "a pinned decision brief with a DB-nnn ddx.id shoul
 sed 's/^  id: DB-001$/  id: DB-001-extra/' "$tmpdir/db.md" >"$tmpdir/db-bad-id.md"
 db_case "$tmpdir/db-bad-id.md" 1 "^BLOCKING +pattern_checks.0 .*ddx.id must be a valid Decision Brief identifier" \
   "a decision brief whose ddx.id is not exactly DB-nnn should block on pattern_checks.0"
+perl -0pe 's/^  id: DB-001\n/  id: |\n    DB-001\n/m' "$tmpdir/db.md" >"$tmpdir/db-newline-id.md"
+db_case "$tmpdir/db-newline-id.md" 1 "^BLOCKING +pattern_checks.0 " \
+  "a ddx.id with a trailing newline is not exactly DB-nnn (full match, not \$)"
 awk 'f >= 2; /^---$/ {f++}' "$db_src" >"$tmpdir/db-no-fm.md"
 db_case "$tmpdir/db-no-fm.md" 0 "" "a decision brief without a ddx block is valid prose; the ddx.id check is skipped"
 { printf -- '---\ntitle: A brief\n---\n'; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-other-fm.md"
@@ -551,6 +554,12 @@ cp -R "$repo_root/workflows/activities/02-design/artifacts/decision-brief" "$tmp
 sed -i.bak 's/^      in: ddx.id$/      in: frontmatter.id/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
 db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*unknown pattern_checks .in: frontmatter.id." \
   "an unknown pattern_checks in: is a catalog error, not a pass"
+sed -i.bak 's/^      in: frontmatter.id$/      in: ddx.authoring.home/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*top-level" \
+  "a nested in: ddx.a.b is a catalog error, not an empty value"
+sed -i.bak 's/^      in: ddx.authoring.home$/      in: body/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*id_format" \
+  "pattern: id_format against the body is a catalog error"
 
 # The guard docsync runs on a shared draft's edits. docsync hands it a copy outside the project.
 guard="$repo_root/skills/helix/scripts/assessment-tables-guard"
