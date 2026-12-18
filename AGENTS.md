@@ -10,8 +10,8 @@ Methodology specifications and shared templates live under `workflows/`. Both
 are authoritative; the artifact-type catalog (`workflows/activities/*/artifacts/`)
 is the canonical shape, and `docs/helix/` is HELIX applied to itself.
 
-Report bugs and requests in plain messages or pull requests, and run a
-coherent goal from its plan. HELIX content never names `ddx` commands (see
+This repository keeps no issue tracker. Report bugs and requests in a message
+or a pull request; work an approved plan directly. HELIX content never names `ddx` commands (see
 `lefthook.yml` `check-workflow-paths`).
 
 ## Python and scripts
@@ -115,7 +115,7 @@ Rule: do not add separate public `helix-*` skills. Add or refine a route inside
 `skills/helix/SKILL.md` instead.
 Published `SKILL.md` files must declare `name` and `description`; add
 `argument-hint` when the skill accepts a trailing positional argument such as
-a scope, selector, issue ID, or goal.
+a scope, selector, or goal.
 
 The skill body must stay runtime-neutral: no tracker vocabulary, no
 host invocation commands, no test-bench machinery. `tests/validate-skills.sh`
@@ -192,15 +192,7 @@ the skills validation (`bash tests/validate-skills.sh`). It checks packaging,
 frontmatter limits, catalog/graph/table drift, references resolution, and
 the runtime-neutrality gate.
 
-If you change context-digest assembly or validation behavior, also run the
-context-digest validator:
-
-- `scripts/refresh_context_digests.py`
-- `scripts/validate_context_digests.py`
-- `workflows/references/context-digest.md`
-- `workflows/modes/input.md`
-- `workflows/modes/review.md`
-- `workflows/modes/align.md`
+If you change the context-digest rules, run `just test-context-digests`.
 
 If you change demo session records, the renderer, or demo assertions, also
 run the demo validator (`bash tests/validate-demos.sh`; CI runs it in

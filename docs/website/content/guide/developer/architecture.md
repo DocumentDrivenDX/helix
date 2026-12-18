@@ -60,7 +60,7 @@ graph TB
 
 HELIX has no CLI, tracker, queue, or execution loop. Those belong to the runtime. [CONTRACT-003](https://github.com/DocumentDrivenDX/helix/blob/main/docs/helix/02-design/contracts/CONTRACT-003-ddx-adapter-boundary.md) sets the boundary between HELIX content and a runtime.
 
-DDx is the reference runtime for HELIX's own development, not the center of the architecture. HELIX uses DDx for bead tracking, `ddx work` dispatch, and execution evidence, the same way any adopter uses its chosen runtime.
+DDx is an optional reference runtime, not the center of the architecture. This repository runs its own work from plans and pull requests.
 
 ## Containers
 

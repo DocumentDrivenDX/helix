@@ -15,7 +15,7 @@ from pathlib import Path
 import platform
 import time
 
-MODEL_VERSION = "1"
+MODEL_VERSION = "2"
 WORKERS = 2
 MAX_CLAIMS = 2
 PROPERTIES = (

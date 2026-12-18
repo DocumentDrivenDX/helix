@@ -15,6 +15,11 @@ class PlanExecutionTests(unittest.TestCase):
         self.assertIn('Do not search for or invoke a tracker binary', policy)
         self.assertIn('intake alone does not authorize implementation', read('workflows/modes/input.md'))
 
+    def test_repository_agents_are_not_routed_to_the_tracker(self):
+        self.assertNotIn('DDX-AGENTS:START', read('AGENTS.md'))
+        for path in ('.claude/skills/ddx', '.agents/skills/ddx', '.ddx/skills'):
+            self.assertFalse((ROOT / path).exists(), path)
+
     def test_implementation_continues_and_recovers_with_evidence(self):
         policy = read('workflows/references/work-item-first.md')
         self.assertIn('context-window boundary is not a stopping condition', policy)
