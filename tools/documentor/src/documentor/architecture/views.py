@@ -13,6 +13,7 @@ architecture_model.py beside it, unchanged.
 import argparse
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 if __package__:
@@ -31,6 +32,7 @@ if __package__:
         load,
         model_problems,
         shown_relations,
+        unverified_sources,
     )
     from documentor.architecture.pages import render_cast, render_dag, render_journey, render_stack
 else:  # run as a script: the sibling module is on the path
@@ -49,6 +51,7 @@ else:  # run as a script: the sibling module is on the path
         load,
         model_problems,
         shown_relations,
+        unverified_sources,
     )
     from documentor.architecture.pages import render_cast, render_dag, render_journey, render_stack
 
@@ -323,13 +326,22 @@ def _emit(by_document: dict[str, dict[str, str]], emit: Path) -> None:
 
 
 def run(
-    *, check: bool, model_path: Path, directory: Path, emit: Path | None = None, create: bool = False
+    *,
+    check: bool,
+    model_path: Path,
+    directory: Path,
+    emit: Path | None = None,
+    create: bool = False,
+    report_unverified: Callable[[str], None] | None = None,
 ) -> list[str]:
     """Check the model and its documents, and write the views unless checking; return problems.
     `directory` holds the documents the views go into; with `create`, missing ones are made."""
     global FLAT
     FLAT = directory.name == "architecture-views"
     model = load(model_path)
+    if check and report_unverified is not None:
+        for notice in unverified_sources(model):
+            report_unverified(notice)
     root = find_root(model_path.parent)
     problems = model_problems(model, root) + fact_problems(model, declared_facts(model, root))
     if problems:
@@ -376,6 +388,7 @@ def main(argv: list[str] | None = None) -> None:
         directory=arguments.directory or model_path.parent,
         model_path=model_path,
         create=arguments.create,
+        report_unverified=print,
     )
     for problem in problems:
         print(problem)

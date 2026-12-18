@@ -1,7 +1,7 @@
 """A project's architecture model, and the checks that keep it true to the code.
 
 The model is `<helix root>/02-design/architecture-model.toml` (HELIX workflows/references/architecture-model.md): the project's system, its elements and the relations between them, each
-citing a file and a string the file must contain, and the views that draw a subset of them.
+citing file evidence or a plan reference, and the views that draw a subset of them.
 `documentor views` renders the views. A `[theme]` block sets the colors, and `[system] facts`
 names a script whose `declared_facts(root)` lists the external systems the configuration declares,
 so one added without a place in the views fails the check.
@@ -19,6 +19,7 @@ from documentor.lib import config_of, find_root, helix_root
 
 KINDS = frozenset({"person", "system", "container", "store", "external"})
 STATUSES = frozenset({"built", "placeholder", "decided", "unknown"})
+PLAN_STATUSES = frozenset({"decided", "unknown"})
 # A view past this many elements is split, not shrunk (diagram-design.md).
 MAX_VIEW_ELEMENTS = 15
 
@@ -71,6 +72,7 @@ class Element:
     layer: str = ""
     tier: int = 0
     zone: str = ""
+    plan_ref: str | None = None
 
 
 @dataclass(frozen=True)
@@ -90,6 +92,7 @@ class Relation:
     # Data flowing between stages (a table feeding the next), not a call: a dag view draws only
     # these, and a deployment view leaves them out, so architecture and lineage stay apart.
     data: bool = False
+    plan_ref: str | None = None
 
 
 @dataclass(frozen=True)
@@ -168,6 +171,18 @@ def _evidence(entry: dict) -> tuple[Evidence, ...]:
     return tuple(Evidence(e["path"], e["contains"]) for e in entry.get("evidence", []))
 
 
+def _plan_ref(entry: dict) -> str | None:
+    """Return None for an absent source and an empty string for a malformed source."""
+    if "source" not in entry:
+        return None
+    source = entry["source"]
+    if isinstance(source, dict) and source.get("kind") == "plan":
+        ref = source.get("ref")
+        if isinstance(ref, str):
+            return ref.strip()
+    return ""
+
+
 def _element(entry: dict, system: str) -> Element:
     return Element(
         id=entry["id"],
@@ -183,6 +198,7 @@ def _element(entry: dict, system: str) -> Element:
         layer=entry.get("layer", ""),
         tier=entry.get("tier", 0),
         zone=entry.get("zone", ""),
+        plan_ref=_plan_ref(entry),
     )
 
 
@@ -198,6 +214,7 @@ def _relation(entry: dict) -> Relation:
         throughout=entry.get("throughout", False),
         why=entry.get("why", ""),
         data=entry.get("data", False),
+        plan_ref=_plan_ref(entry),
     )
 
 
@@ -285,11 +302,17 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def _evidence_problems(owner: str, evidence: tuple[Evidence, ...], root: Path) -> list[str]:
-    if not evidence:
-        return [f"{owner}: no evidence"]
+def _evidence_problems(owner: str, claim: Element | Relation, root: Path) -> list[str]:
     problems: list[str] = []
-    for item in evidence:
+    plan_ref = claim.plan_ref
+    allows_plan = claim.status in PLAN_STATUSES
+    if plan_ref == "":
+        problems.append(f"{owner}: source must have kind = \"plan\" and a non-empty ref")
+    elif plan_ref and not allows_plan:
+        problems.append(f"{owner}: a plan source requires status decided or unknown")
+    if not claim.evidence and not (plan_ref and allows_plan):
+        problems.append(f"{owner}: no evidence")
+    for item in claim.evidence:
         target = root / item.path
         if not target.is_file():
             problems.append(f"{owner}: evidence file {item.path} does not exist")
@@ -309,7 +332,7 @@ def _element_problems(model: Model, root: Path) -> list[str]:
             problems.append(f"{owner}: unknown status {element.status}")
         if element.owner not in owners:
             problems.append(f"{owner}: unknown owner {element.owner}")
-        problems += _evidence_problems(owner, element.evidence, root)
+        problems += _evidence_problems(owner, element, root)
     return problems
 
 
@@ -321,7 +344,7 @@ def _relation_problems(model: Model, root: Path) -> list[str]:
         problems += [f"{owner}: unknown element {end}" for end in missing]
         if relation.status not in STATUSES:
             problems.append(f"{owner}: unknown status {relation.status}")
-        problems += _evidence_problems(owner, relation.evidence, root)
+        problems += _evidence_problems(owner, relation, root)
     return problems
 
 
@@ -488,4 +511,17 @@ def model_problems(model: Model, root: Path) -> list[str]:
         *_step_problems(model),
         *_page_problems(model),
         *_journey_problems(model),
+    ]
+
+
+def unverified_sources(model: Model) -> list[str]:
+    """Plan references are informational even when the claim also cites a file."""
+    return [
+        f"element {element.id}: unverified plan reference {element.plan_ref!r}"
+        for element in model.elements.values()
+        if element.plan_ref and element.status in PLAN_STATUSES
+    ] + [
+        f"relation {relation.source} -> {relation.target}: unverified plan reference {relation.plan_ref!r}"
+        for relation in model.relations
+        if relation.plan_ref and relation.status in PLAN_STATUSES
     ]

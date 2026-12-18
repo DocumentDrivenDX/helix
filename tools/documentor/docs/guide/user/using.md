@@ -2,7 +2,7 @@
 <!-- helix:gap artifact:feature-specification -->
 <!-- helix:gap artifact:user-stories -->
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
-<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
+<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
 <!-- helix:source src/documentor/site.py sha256:76522ed25af0e104 -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->

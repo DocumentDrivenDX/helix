@@ -53,6 +53,7 @@ import datetime as dt
 import json
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
@@ -137,7 +138,13 @@ def views_dir(root: Path, config: dict, model: Path) -> Path:
     return root / publish_out(config) / "architecture-views"
 
 
-def views(root: Path, config: dict, write: bool) -> tuple[str, list[str]]:
+def views(
+    root: Path,
+    config: dict,
+    write: bool,
+    *,
+    report_unverified: Callable[[str], None] | None = None,
+) -> tuple[str, list[str]]:
     """The architecture model's state: none, current, or the problems the check reports."""
     from documentor.architecture import model as architecture_model
     from documentor.architecture import views as architecture_views
@@ -147,7 +154,10 @@ def views(root: Path, config: dict, write: bool) -> tuple[str, list[str]]:
         return "none", []
     directory = views_dir(root, config, model)
     create = directory != model.parent
-    problems = architecture_views.run(check=not write, directory=directory, model_path=model, create=create)
+    problems = architecture_views.run(
+        check=not write, directory=directory, model_path=model, create=create,
+        report_unverified=report_unverified,
+    )
     if write and not problems:
         problems = architecture_views.run(check=True, directory=directory, model_path=model, create=create)
     from documentor import visuals
@@ -409,13 +419,19 @@ def guide_main(argv: list[str]) -> int:
             written = write.run(root, config, pages, **agent)
             pages = plan(config, root)  # write assessed the pages before it wrote them
     assess(root, config, pages)
-    view_state = views(root, config, write=False)
+    unverified: list[str] = []
+    view_state = views(root, config, write=False, report_unverified=unverified.append)
     if drawn_state[0] == "stale":
         view_state = drawn_state  # a failed draw stays failed, even when its files look current
     if args.format == "json":
-        print(json.dumps({"pages": [asdict(p) for p in pages], "views": view_state[0]}, indent=2))
+        summary = {"pages": [asdict(p) for p in pages], "views": view_state[0]}
+        if unverified:
+            summary["unverified_plan_references"] = unverified
+        print(json.dumps(summary, indent=2))
     else:
         print(report(root, pages, view_state))
+        for notice in unverified:
+            print(f"  {notice}")
     out = root / publish_out(config)
     findings = check.run_check([out], root, False) if out.is_dir() else check.Findings()
     blocking = [f for f in findings.items if f["severity"] == "blocking"]

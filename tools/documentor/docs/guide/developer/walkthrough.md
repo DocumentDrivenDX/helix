@@ -1,12 +1,12 @@
 <!-- helix:publish audience=developer page=walkthrough kind=explanation voice=onboarding budget=1100 written=codex reviewed=2026-11-27/claude-independent-reader/c55e176b4732400e -->
 <!-- helix:gap artifact:architecture -->
-<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
+<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/check.py sha256:2ec5ad360a0f527e -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
 <!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
 <!-- helix:source tests/python/test_visuals.py sha256:57cb84573b68f713 -->
-<!-- helix:source tests/python/test_architecture_views.py sha256:0261fa8f319ee2bc -->
+<!-- helix:source tests/python/test_architecture_views.py sha256:6a89993ad6b211f7 -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
