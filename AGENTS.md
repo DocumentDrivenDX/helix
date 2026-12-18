@@ -10,11 +10,9 @@ Methodology specifications and shared templates live under `workflows/`. Both
 are authoritative; the artifact-type catalog (`workflows/activities/*/artifacts/`)
 is the canonical shape, and `docs/helix/` is HELIX applied to itself.
 
-Do not use the DDx bead tracker for this project's work: do not file, update,
-claim or execute beads, and do not read `.ddx/beads.jsonl` as a backlog. Report
-bugs and requests in plain messages or pull requests, and run a coherent goal
-from its plan. HELIX content never names `ddx` commands (see `lefthook.yml`
-`check-workflow-paths`).
+Report bugs and requests in plain messages or pull requests, and run a
+coherent goal from its plan. HELIX content never names `ddx` commands (see
+`lefthook.yml` `check-workflow-paths`).
 
 ## Python and scripts
 
@@ -119,7 +117,7 @@ Published `SKILL.md` files must declare `name` and `description`; add
 `argument-hint` when the skill accepts a trailing positional argument such as
 a scope, selector, issue ID, or goal.
 
-The skill body must stay runtime-neutral: no tracker vocabulary (`bead`), no
+The skill body must stay runtime-neutral: no tracker vocabulary, no
 host invocation commands, no test-bench machinery. `tests/validate-skills.sh`
 enforces this (PRD R-4).
 
