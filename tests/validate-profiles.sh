@@ -216,13 +216,65 @@ uvpy "$pinner" check "$repo/publications/paths.md" >"$tmp/paths.out" 2>&1 || fai
 $(cat "$tmp/paths.out")"
 echo "OK: pin writes each link's own rev"
 
+# Links pin cannot edit safely are refused, and the file stays byte-identical: a value that is an alias,
+# a last value that is a block list, a blank `rev:`. A `./` root path resolves; a list kind is skipped.
+cat > "$repo/publications/refuse.md" <<'MD'
+---
+kind: &kind evaluates
+ddx:
+  id: DEL-004
+  links:
+    - id: ./knowledge/plain.md
+      kind: *kind
+    - id: pg-brief
+      kind: informed_by
+      sections:
+        - one
+        - two
+    - id: knowledge/café.md
+      kind: evaluates
+      rev:
+    - id: pg-brief
+      kind: [evaluates]
+---
+# Refuse
+MD
+git -C "$repo" add . && git -C "$repo" commit -q -m refuse
+cp "$repo/publications/refuse.md" "$tmp/refuse.before"
+set +e; uvpy "$pinner" pin "$repo/publications/refuse.md" >"$tmp/refuse.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && cmp -s "$repo/publications/refuse.md" "$tmp/refuse.before" \
+  || fail "pin should refuse unsafe edits with exit 1 and leave the file byte-identical (exit $rc):
+$(cat "$tmp/refuse.out")"
+[ "$(grep -c 'add rev by hand' "$tmp/refuse.out")" = 2 ] && grep -q "MISSING   knowledge/café.md: .rev:. is present but blank" "$tmp/refuse.out" \
+  && ! grep -q "MISSING   ./knowledge/plain.md: no tracked" "$tmp/refuse.out" \
+  || fail "pin should name the alias and block-list links (add rev by hand) and the blank rev:
+$(cat "$tmp/refuse.out")"
+git -C "$repo" rm -q publications/refuse.md && git -C "$repo" commit -q -m "drop refuse"
+echo "OK: pin refuses links it cannot edit safely"
+
+# A cited source whose front matter breaks after a git pin is still found at its pinned revision.
+printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$repo/knowledge/brk.md"
+printf -- '---\nddx:\n  id: DEL-005\n  links:\n    - id: brk\n      kind: informed_by\n---\n# Cites brk\n' > "$repo/publications/brk.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m brk
+uvpy "$pinner" pin "$repo/publications/brk.md" >/dev/null 2>&1 && git -C "$repo" commit -qam "pin brk" || fail "pin brk should succeed"
+printf -- '---\nddx: true\n---\n# Brk\n\nedited\n' > "$repo/knowledge/brk.md" && git -C "$repo" commit -qam "break brk"
+uvpy "$pinner" check "$repo/publications/brk.md" 2>/dev/null | grep -q "^ok        brk git:" || fail "check should find a broken source at its pinned revision"
+uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&1 && grep -q original "$tmp/brk/knowledge/brk.md" \
+  || fail "materialize should write the broken source's pinned bytes"
+echo "OK: a source broken after its pin is still found"
+
 # The document's own front matter is an input error (exit 2, no write); a path that is not tracked is missing.
-for bad in 'ddx: true' 'title: [bad' 'date: 2026-02-30' $'ddx:\n  links: true'; do
+for bad in 'ddx: true' 'title: [bad' 'date: 2026-02-30' $'ddx:\n  links: true' $'ddx:\n  links: false' $'ddx:\n  links: {}'; do
   printf -- '---\n%s\n---\n# X\n' "$bad" > "$repo/publications/bad.md"
   cp "$repo/publications/bad.md" "$tmp/bad.before"
   set +e; uvpy "$pinner" pin "$repo/publications/bad.md" >/dev/null 2>"$tmp/bad.err"; rc=$?; set -e
   [ "$rc" = 2 ] && grep -q "error: .*bad.md" "$tmp/bad.err" && cmp -s "$repo/publications/bad.md" "$tmp/bad.before" \
     || fail "pin on a document with front matter '$bad' should exit 2 naming it and write nothing (exit $rc)"
+  case "$bad" in *links:*)
+    uvpy "$validator" "$repo/publications/bad.md" --type deliverable --catalog "$repo_root/workflows" --format json >"$tmp/bad.json" || true
+    uvpy -c 'import json,sys; sys.exit(0 if any(f["check"] == "links" and f["severity"] == "blocking" for f in json.load(sys.stdin)["findings"]) else 1)' <"$tmp/bad.json" \
+      || fail "validate-instance should block on front matter '$bad' (ddx.links must be a list)";;
+  esac
 done
 printf -- '---\nddx:\n  id: DEL-003\n  links:\n    - id: knowledge/missing.md\n      kind: informed_by\n---\n# X\n' > "$repo/publications/bad.md"
 set +e; uvpy "$pinner" check "$repo/publications/bad.md" >"$tmp/bad.out" 2>&1; rc=$?; set -e

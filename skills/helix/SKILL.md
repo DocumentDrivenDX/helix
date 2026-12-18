@@ -197,7 +197,7 @@ govern pause threshold, never which activities run. Precedence: per-invocation
 override → governing artifact frontmatter `autonomy:` → project policy
 (`.helix.yml` `autonomy:` or `autonomy.level:`) → `medium`. A value other
 than the three levels counts as unset: say so in the first text block, naming
-the file, the value, and the level used.
+its source (the file, or the invocation), the value, and the level used.
 
 Hard stops apply at every level. Stop and surface to a human when two
 higher-or-equal-authority artifacts have a material conflict that existing

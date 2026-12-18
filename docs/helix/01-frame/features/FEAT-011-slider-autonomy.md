@@ -164,8 +164,8 @@ seven-activity loop into one generic prompt."
 - **High autonomy with an existing `concerns.md`** — never overwrite it;
   inference only fills an absent selection.
 - **Unknown level token** — treat any value other than `low`/`medium`/`high`
-  as unset and fall through to the next precedence source; report the file,
-  the value, and the level used.
+  as unset and fall through to the next precedence source; report its source
+  (the file, or the invocation), the value, and the level used.
 
 ## Success Metrics
 

@@ -25,6 +25,7 @@ Exit codes: 0 ok, 1 a pinned source is missing or unresolvable, 2 usage error.
 """
 from __future__ import annotations
 
+import posixpath
 import re
 import subprocess
 import sys
@@ -47,9 +48,8 @@ class BadFrontMatter(Exception):
     """Front matter that is not valid YAML, or whose top level, `ddx:` or `ddx.links` has the wrong shape."""
 
 
-def read_ddx(path: Path) -> tuple[str, dict]:
-    """(text, `ddx:` mapping) of a Markdown file; `ddx:` absent or empty reads as {}."""
-    text = path.read_text(encoding="utf-8")
+def read_ddx(text: str) -> tuple[str, dict]:
+    """(text, `ddx:` mapping) of a Markdown file's text; `ddx:` absent or empty reads as {}."""
     m = FM.match(text)
     try:
         fm = (yaml.safe_load(m.group(1)) or {}) if m else {}
@@ -59,7 +59,7 @@ def read_ddx(path: Path) -> tuple[str, dict]:
     if not isinstance(fm, dict) or not isinstance(ddx, (dict, type(None))):
         raise BadFrontMatter("front matter or its `ddx:` is not a mapping")
     ddx = ddx or {}
-    if not isinstance(ddx.get("links") or [], list):
+    if not isinstance(ddx.get("links", []), (list, type(None))):  # absent or empty `links:` is no links
         raise BadFrontMatter("`ddx.links` is not a list")
     return text, ddx
 
@@ -68,19 +68,34 @@ def repo_of(doc: Path) -> Path:
     return Path(git(doc.parent, "rev-parse", "--show-toplevel").strip())
 
 
-def index(repo: Path) -> tuple[set[str], dict[str, str | None]]:
-    """(tracked Markdown paths, ddx.id -> path); an id two files declare maps to None."""
+def index(repo: Path) -> tuple[set[str], dict[str, str | None], list[str]]:
+    """(tracked Markdown paths, ddx.id -> path, paths not indexed); an id two files declare maps to None."""
     tracked = {p for p in git(repo, "ls-files", "-z", "--", "*.md").split("\0") if p}
     ids: dict[str, str | None] = {}
+    skipped: list[str] = []
     for rel in sorted(tracked):
         try:
-            _, ddx = read_ddx(repo / rel)
+            _, ddx = read_ddx((repo / rel).read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, BadFrontMatter) as e:
-            print(f"skipped   {rel}: its ddx.id is not indexed ({e or type(e).__name__})", file=sys.stderr); continue
+            print(f"skipped   {rel}: its ddx.id is not indexed ({e or type(e).__name__})", file=sys.stderr)
+            skipped.append(rel); continue
         if ddx.get("id"):
             ident = str(ddx["id"])
             ids[ident] = None if ident in ids else rel
-    return tracked, ids
+    return tracked, ids, skipped
+
+
+def declared_at(repo: Path, rev: str, skipped: list[str], ident: str) -> str | None:
+    """The not-indexed file that declared `ident` as its ddx.id at a git: rev, so a source whose front
+    matter broke after the pin is still found."""
+    for rel in skipped if rev.startswith("git:") else []:
+        r = subprocess.run(["git", "-C", str(repo), "show", f"{rev[4:]}:{rel}"], capture_output=True)
+        try:
+            if r.returncode == 0 and str(read_ddx(r.stdout.decode("utf-8"))[1].get("id")) == ident:
+                return rel
+        except (UnicodeDecodeError, BadFrontMatter):
+            continue
+    return None
 
 
 def path_shaped(ident: str) -> bool:
@@ -89,11 +104,11 @@ def path_shaped(ident: str) -> bool:
 
 def resolve(tracked: set[str], ids: dict[str, str | None], repo: Path, doc: Path, ident: str) -> str | None:
     """Repo-relative path for a link id. A path-shaped id names a tracked file, from the repository root
-    or the document; any other id is a ddx.id."""
+    first, then from the document; any other id is a ddx.id."""
     if not path_shaped(ident):
         return ids.get(ident)
-    if ident in tracked:
-        return ident
+    if posixpath.normpath(ident) in tracked:
+        return posixpath.normpath(ident)
     try:
         rel = (doc.parent / ident).resolve().relative_to(repo).as_posix()
     except ValueError:
@@ -105,7 +120,7 @@ def links(ddx: dict) -> list[tuple[int, dict]]:
     """(position in ddx.links, link) for pinnable links; a legacy `target:` is read as `id:` when `id` is absent."""
     out = []
     for i, l in enumerate(ddx.get("links") or []):
-        if isinstance(l, dict) and l.get("kind") in PIN_KINDS:
+        if isinstance(l, dict) and isinstance(l.get("kind"), str) and l["kind"] in PIN_KINDS:
             if "id" not in l and "target" in l:
                 print(f"legacy    {l['target']}: uses `target:`; read as `id:`. Rename `target:` to `id:`", file=sys.stderr)
                 l = {**l, "id": l["target"]}
@@ -114,18 +129,22 @@ def links(ddx: dict) -> list[tuple[int, dict]]:
 
 
 def rev_line(text: str, i: int) -> tuple[int, str] | None:
-    """(line number in text, indent) after which `rev:` goes for the i-th ddx.links entry; None unless
-    that entry is a block mapping."""
+    """(line number in text, indent) at which `rev:` goes for the i-th ddx.links entry. None unless that
+    entry is a block mapping whose values are written inside it (no alias) and whose last value is a
+    one-line-ending scalar, so the line after it is still inside the entry."""
     m = FM.match(text)
     root = yaml.compose(m.group(1), Loader=yaml.SafeLoader)
     ddx = next(v for k, v in root.value if k.value == "ddx")
-    seq = next(v for k, v in ddx.value if k.value == "links")
-    item = seq.value[i]
+    item = next(v for k, v in ddx.value if k.value == "links").value[i]
     if not isinstance(item, yaml.MappingNode) or item.flow_style or not item.value:
         return None
-    end = item.value[-1][1].end_mark
+    if any(v.start_mark.index < k.end_mark.index for k, v in item.value):  # an alias points elsewhere
+        return None
+    last = item.value[-1][1]
+    if not isinstance(last, yaml.ScalarNode) or last.style not in (None, "'", '"'):
+        return None
     first_line = text[:m.start(1)].count("\n")
-    return first_line + end.line + (1 if end.column else 0), " " * item.value[0][0].start_mark.column
+    return first_line + last.end_mark.line + 1, " " * item.value[0][0].start_mark.column
 
 
 def pinned_content(repo: Path, rev: str, rel: str) -> bytes | None:
@@ -140,35 +159,42 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr); return 2
     cmd, doc = argv[1], Path(argv[2]).resolve()
     try:
-        text, ddx = read_ddx(doc)
+        text, ddx = read_ddx(doc.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, BadFrontMatter) as e:
         print(f"error: {doc}: {e}", file=sys.stderr); return 2
-    repo = repo_of(doc)
-    tracked, ids = index(repo)
+    try:
+        repo = repo_of(doc)
+    except subprocess.CalledProcessError:
+        print(f"error: {doc}: not inside a git repository", file=sys.stderr); return 2
+    tracked, ids, skipped = index(repo)
     status = 0
-    inserts: list[tuple[int, str]] = []
+    inserts: list[tuple[int, str, tuple[int, str]]] = []
     for i, link in links(ddx):
         ident, rev = str(link.get("id") or ""), str(link.get("rev") or "")
         if not ident:
             print(f"MISSING   links.{i}: has no id"); status = 1; continue
-        rel = None if link.get("graph") else resolve(tracked, ids, repo, doc, ident)
-        if rel is None and not link.get("graph") and (path_shaped(ident) or ident in ids):
-            why = "two tracked files declare this ddx.id" if ident in ids else "no tracked Markdown file at this path"
+        if link.get("graph"):
+            print(f"external  {ident}: graph {link['graph']}; resolved by the runtime"); continue
+        rel = resolve(tracked, ids, repo, doc, ident)
+        if rel is None and not path_shaped(ident) and ident not in ids:
+            rel = declared_at(repo, rev, skipped, ident)
+        if rel is None and (path_shaped(ident) or ident in ids):
+            why = "two tracked files declare this ddx.id" if ident in ids else "no tracked Markdown file at this path (a source outside this repository needs `graph:`)"
             print(f"MISSING   {ident}: {why}"); status = 1; continue
         if rel is None:
-            where = f"graph {link['graph']}" if link.get("graph") else "not in this repository"
-            print(f"external  {ident}: {where}; resolved by the runtime")
-            continue
+            print(f"external  {ident}: not in this repository; resolved by the runtime"); continue
         if cmd == "pin":
             if rev:
                 print(f"pinned    {ident} {rev}"); continue
+            if "rev" in link:
+                print(f"MISSING   {ident}: `rev:` is present but blank; fill it or delete the key"); status = 1; continue
             commit = git(repo, "log", "-1", "--format=%H", "--", rel).strip()
             if not commit:
                 print(f"MISSING   {ident}: {rel} has no commit; commit it before pinning"); status = 1; continue
             at = rev_line(text, i)
             if at is None:
                 print(f"MISSING   {ident}: link not in multi-line form; add rev by hand"); status = 1; continue
-            inserts.append((at[0], f"{at[1]}rev: git:{commit}\n"))
+            inserts.append((at[0], f"{at[1]}rev: git:{commit}\n", (i, f"git:{commit}")))
             print(f"pinned    {ident} git:{commit}")
             if git(repo, "status", "--porcelain", "--", rel).strip():
                 print(f"note      {ident}: {rel} has uncommitted changes; they are not in the pin")
@@ -187,10 +213,25 @@ def main(argv: list[str]) -> int:
                 out.write_bytes(blob)
     if inserts:
         lines = text.splitlines(keepends=True)
-        for n, line in sorted(inserts, reverse=True):
+        for n, line, _ in sorted(inserts, reverse=True):
             lines.insert(n, line)
-        doc.write_text("".join(lines), encoding="utf-8")
+        new = "".join(lines)
+        if not placed(text, new, {i: rev for _, _, (i, rev) in inserts}):
+            print("MISSING   could not place every rev safely; nothing written, add rev by hand"); return 1
+        doc.write_text(new, encoding="utf-8")
     return status
+
+
+def placed(old: str, new: str, revs: dict[int, str]) -> bool:
+    """True when `new` parses to `old` plus exactly the given ddx.links revs, with no duplicate key."""
+    try:
+        before, after = (yaml.safe_load(FM.match(t).group(1)) for t in (old, new))
+    except (yaml.YAMLError, ValueError, TypeError, AttributeError):
+        return False
+    for i, rev in revs.items():
+        before["ddx"]["links"][i]["rev"] = rev
+    keys = sum(1 for _ in re.finditer(r"^\s*(?:- )?rev:", FM.match(new).group(1), re.M))
+    return before == after and keys == sum(1 for _ in re.finditer(r"^\s*(?:- )?rev:", FM.match(old).group(1), re.M)) + len(revs)
 
 
 if __name__ == "__main__":

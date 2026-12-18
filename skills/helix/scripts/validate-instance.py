@@ -324,7 +324,8 @@ def ddx_of(fm: dict | None) -> dict:
 
 
 def normalized_links(ddx: dict) -> list:
-    """ddx.links with a legacy `target:` read as `id:` when `id` is absent; [] when links is not a list."""
+    """ddx.links with a legacy `target:` read as `id:` when `id` is absent; [] when links is absent, empty
+    or not a list (check_links reports a non-list)."""
     links = ddx.get("links")
     if not isinstance(links, list):
         return []
@@ -355,7 +356,9 @@ def check_links(fm: dict | None, profile: dict, report: Report) -> None:
     """ddx.links shape, vocabulary, and the profile's authority grant (ADR-018)."""
     ddx = ddx_of(fm)
     authority = profile.get("authority") or {}
-    raw_links = ddx.get("links") or []
+    raw_links = ddx.get("links")
+    if raw_links is None:  # absent or empty `links:`
+        return
     if not isinstance(raw_links, list):
         report.add("blocking", "links", "`ddx.links` must be a list")
         return
@@ -365,10 +368,13 @@ def check_links(fm: dict | None, profile: dict, report: Report) -> None:
         if raw is not link:
             report.add("warning", f"links.{i}.target",
                        f"link '{link['id']}' uses the legacy key `target:`; it is read as `id:` for now. Rename `target:` to `id:`")
-        if not isinstance(link, dict) or not link.get("id"):
-            report.add("blocking", f"links.{i}", "a ddx.links entry must be an id string or a mapping with `id`")
+        if not isinstance(link, dict) or not isinstance(link.get("id"), str) or not link["id"]:
+            report.add("blocking", f"links.{i}", "a ddx.links entry must be an id string or a mapping with a string `id`")
             continue
         kind = link.get("kind")
+        if kind is not None and not isinstance(kind, str):
+            report.add("blocking", f"links.{i}.kind", f"link '{link['id']}' kind must be one word, not {type(kind).__name__}")
+            continue
         if kind is not None and kind not in LINK_KINDS:
             report.add("warning", f"links.{i}.kind", f"link '{link['id']}' has unknown kind '{kind}'")
         allowed = profile.get("edge_kinds")
@@ -390,12 +396,12 @@ def check_links(fm: dict | None, profile: dict, report: Report) -> None:
 
 
 def check_pinned_links(fm: dict | None, pin: dict, report: Report) -> None:
-    ddx = ddx_of(fm)
+    """Publish-tier pins; `fm` carries the links main() already normalized."""
     if not pin:
         return
     kinds = set(pin.get("kinds") or [])
-    for i, link in enumerate(normalized_links(ddx)):
-        if not isinstance(link, dict) or link.get("kind") not in kinds:
+    for i, link in enumerate(ddx_of(fm).get("links") or []):
+        if not isinstance(link, dict) or not isinstance(link.get("kind"), str) or link["kind"] not in kinds:
             continue
         rev = str(link.get("rev") or "")
         if not structured_blocks.PIN_RE.match(rev):
@@ -898,7 +904,7 @@ def main() -> int:
     report = Report()
     check_frontmatter(fm, report)
     check_links(fm, profile, report)
-    if ddx:  # structured blocks read the links as check_links does
+    if ddx:  # later checks read the links as check_links does
         fm = {**fm, "ddx": {**ddx, "links": normalized_links(ddx)}}
     structured_blocks.check(fm, type_id, args.instance, report.add, publish=args.tier == "publish")
     structural = len(report.findings)
