@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
+import pytest
 
+from documentor.cli import main
 from documentor.architecture.model import (
     DEFAULT_THEME,
     MAX_VIEW_ELEMENTS,
@@ -59,6 +61,94 @@ def test_evidence_that_no_longer_holds_is_reported(tmp_path: Path) -> None:
         "element api: app.py no longer contains 'ROUTER'",
         "element ui: no evidence",
     ]
+
+
+@pytest.fixture
+def planned_model(tmp_path: Path) -> Path:
+    _root(tmp_path)
+    (tmp_path / ".helix.yml").write_text(
+        "flows: [{id: helix, root: docs/helix}]\n"
+        "publish:\n"
+        "  audiences: [developer]\n"
+        "  views: artifact\n"
+        "  skip: [developer/index, developer/architecture, developer/walkthrough, developer/developer-guide]\n"
+    )
+    path = tmp_path / "docs/helix/02-design/architecture-model.toml"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        """
+[[element]]
+id = "api"
+name = "API"
+kind = "container"
+status = "built"
+evidence = [{ path = "app.py", contains = "APP = 1" }]
+
+[[element]]
+id = "index"
+name = "Search index"
+kind = "store"
+status = "decided"
+source = { kind = "plan", ref = "Search rollout, step 2" }
+
+[[relation]]
+from = "api"
+to = "index"
+label = "queries"
+status = "unknown"
+source = { kind = "plan", ref = "Search rollout, open question" }
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+@pytest.mark.parametrize("command", [("views", "--check"), ("check",)])
+def test_checks_show_plan_sources_as_unverified(
+    planned_model: Path, capsys: pytest.CaptureFixture[str], command: tuple[str, ...]
+) -> None:
+    assert main([*command, "--root", str(planned_model.parents[3])]) == 0
+    output = capsys.readouterr().out
+    assert "element index: unverified plan reference 'Search rollout, step 2'" in output
+    assert "relation api -> index: unverified plan reference 'Search rollout, open question'" in output
+
+
+@pytest.mark.parametrize("status", ["built", "placeholder"])
+def test_plan_source_cannot_replace_required_file_evidence(
+    planned_model: Path, status: str
+) -> None:
+    planned_model.write_text(planned_model.read_text().replace('"decided"', f'"{status}"'))
+    assert "element index: no evidence" in model_problems(
+        load(planned_model), planned_model.parents[3]
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    ['"rollout"', '{ kind = "plan", ref = " " }', '{ kind = "plan", ref = 2 }',
+     '{ kind = "other", ref = "step" }'],
+)
+def test_malformed_plan_sources_fail(planned_model: Path, source: str) -> None:
+    planned_model.write_text(
+        planned_model.read_text().replace('{ kind = "plan", ref = "Search rollout, step 2" }', source)
+    )
+    assert 'element index: source must have kind = "plan" and a non-empty ref' in model_problems(
+        load(planned_model), planned_model.parents[3]
+    )
+
+
+def test_plan_source_does_not_mask_drifted_file_evidence(
+    planned_model: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    planned_model.write_text(
+        planned_model.read_text() + 'evidence = [{ path = "app.py", contains = "QUERY" }]\n'
+    )
+    with pytest.raises(SystemExit) as failure:
+        main(["views", "--check", "--root", str(planned_model.parents[3])])
+    assert failure.value.code == 1
+    output = capsys.readouterr().out
+    assert "relation api -> index: unverified plan reference" in output
+    assert "relation api -> index: app.py no longer contains 'QUERY'" in output
 
 
 def test_unknown_kinds_statuses_and_endpoints_are_reported(tmp_path: Path) -> None:
