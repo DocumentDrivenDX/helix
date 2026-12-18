@@ -77,22 +77,27 @@ new key translation is explicit migration work, never a side effect.
 
 ## Research and Reports
 
-A request to research a question, report on a subject, or compare options for
-a decision routes to `frame`. Write or update the research plan
-(`research-plan`) before any sourcing. There is no separate mode; the path is:
+This describes the path for a request to research a question, report on a
+subject, or compare options for a decision. There is no separate mode, and
+each step applies only where the active flow's profile selects the type it
+names (§Marker Format and Flow Profiles):
 
-1. `frame`: the research plan (questions, methods, completion criteria).
+1. `frame`: a research plan (`research-plan`) before any sourcing. Under
+   `technology-atlas`, which does not select it, a comparison with evidence
+   in hand goes to a decision brief.
 2. Sourcing and the report: the project's research or citation tool does this;
    HELIX names no tool commands.
-3. `design`: a decision brief for each decision the findings bear on.
+3. `design`: a decision brief (`decision-brief`) for each decision the
+   findings bear on.
 4. `present`: a deliverable for the person deciding, when one is asked for.
-5. `runtime-handoff`: source control and the pull request.
+5. `runtime-handoff`: source control, when authorized.
 
 A report a tool builds can live outside the flow root, in the tool's own
-project folder. HELIX does not write there. Documents that rely on it link it
-in `ddx.links` by its repository path (a path-form id) and pin the revision
-they read with `rev: git:<commit>` or `rev: sha256:<hex>`; the plan's Findings
-name the report as each claim's Source.
+project folder; HELIX does not write there. A tracked Markdown report in the
+same repository is linked by its path with kind `informed_by`, `evaluates`, or
+`supported_by` and pinned (`workflows/artifact-schema.md` §`ddx.links`). A
+PDF, an untracked build output, or a report in another repository is cited in
+the text as an external source, which the pinner cannot verify.
 
 ## Autonomy and Stop Triggers
 
