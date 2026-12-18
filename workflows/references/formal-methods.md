@@ -102,7 +102,7 @@ unchecked obligations; do not call an informal argument a checked proof.
 
 The [abstract lease example](formal-methods/README.md) ships a standard-library
 Python state explorer and deliberate broken variants. It models two workers,
-one bead and two claims. It checks safety within that finite model and records
+one job and two claims. It checks safety within that finite model and records
 reachable successful landing and timeout/reclaim/late-return witnesses.
 
 The example is inspired by worker leases; it does not inspect DDx code or prove

@@ -20,7 +20,7 @@ JSON. Arguments select a finite configuration; no depth/resource cutoff is used.
 
 ## State, Transitions and Assumptions
 
-One bead, two workers and at most two monotonically numbered claims. Each worker
+One job, two workers and at most two monotonically numbered claims. Each worker
 retains its own token and phase; authority separately records valid leases.
 Mutation lock ownership is modeled explicitly. Initial state has no claims,
 no valid leases, idle workers, no lock and no landings.
@@ -39,7 +39,7 @@ Claim and landing mutations are abstract atomic steps. `start_wait` abstracts
 lock release and harness invocation; harness wait/return are separate from lease
 authority so a canceled/expired attempt may still return late. Tokens never
 repeat within this model. Accepted landing ends the slice, preventing further
-claims; expired/rejected attempts may leave the bead available for another worker.
+claims; expired/rejected attempts may leave the job available for another worker.
 
 ## Properties and Non-Vacuity
 

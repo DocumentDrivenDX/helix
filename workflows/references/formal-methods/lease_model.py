@@ -23,7 +23,7 @@ PROPERTIES = (
 )
 LIMITS = (
     "Abstract atomic mutations; no production code correspondence (UNMAPPED).",
-    "One bead, two workers, two claims; safety within this finite model only.",
+    "One job, two workers, two claims; safety within this finite model only.",
     "No clocks/crashes/storage failures/token reuse/external effects/wedge parking.",
     "Liveness NOT_CHECKED; expiry and completion require environmental/fairness assumptions.",
 )
@@ -165,7 +165,7 @@ def explore(variant: str = "safe") -> dict:
         "tool": "helix-abstract-lease-explorer", "tool_version": MODEL_VERSION,
         "python_version": platform.python_version(),
         "model_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        "bounds": {"beads": 1, "workers": WORKERS, "claims": MAX_CLAIMS,
+        "bounds": {"jobs": 1, "workers": WORKERS, "claims": MAX_CLAIMS,
                    "depth_cutoff": None},
         "properties": list(PROPERTIES), "violations": broken,
         "complete": outcome == "PASS_BOUNDED", "states_discovered": len(parents),
