@@ -35,8 +35,9 @@ running an explicit audit. Record implementation gaps in the runtime tracker,
 not as status fields in the specification.
 
 Keep operative requirements and useful rationale in living documents. Source
-control owns delivery history: HELIX documents contain no pull-request numbers,
-repository revision identifiers, or citations to implementation history.
+control owns delivery history: HELIX document prose contains no pull-request
+numbers, repository revision identifiers, or citations to implementation
+history. A `rev:` pin in `ddx.links` front matter is metadata, not prose.
 
 ### Design for Change
 

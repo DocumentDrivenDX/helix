@@ -47,8 +47,8 @@ Preserve obligations, permissions, uncertainty, and exceptions when shortening
 text. Sentence length is a review aid, not a pass/fail rule.
 
 Specifications state the desired system. An accepted decision does not claim
-implementation. Keep execution status in the runtime tracker. HELIX documents
-must not cite pull-request numbers, repository revisions, or delivery history.
+implementation. Keep execution status in the runtime tracker. Delivery history
+stays out of document prose (the `artifact-signal` avoid list in `voice.yml`).
 Release versions, artifact references, measurements, and test evidence remain
 useful; database transaction terminology is unaffected.
 

@@ -147,11 +147,15 @@ ddx:
 # Publication
 MD
 git -C "$repo" add . && git -C "$repo" commit -q -m pub
-pin_findings() { uvpy "$validator" "$repo/publications/pub.md" --catalog "$repo_root/workflows" --tier publish --format json | uvpy -c 'import json,sys; print(",".join(sorted(f["check"] for f in json.load(sys.stdin)["findings"] if f["check"].startswith("pin_links"))))' || true; }
-[ "$(pin_findings)" = "pin_links.0" ] || fail "a deliverable with an unpinned link at the publish tier should report pin_links.0, got '$(pin_findings)'"
+# pin_findings <doc>: the publish tier's pin_links checks; fails unless the validator printed JSON (exit 0 or 1).
+pin_findings() { { uvpy "$validator" "$1" --catalog "$repo_root/workflows" --tier publish --format json || [ $? -eq 1 ]; } \
+  | uvpy -c 'import json,sys; print(",".join(sorted(f["check"] for f in json.load(sys.stdin)["findings"] if f["check"].startswith("pin_links"))))'; }
+found=$(pin_findings "$repo/publications/pub.md") || fail "validator did not report JSON"
+[ "$found" = "pin_links.0" ] || fail "a deliverable with an unpinned link at the publish tier should report pin_links.0, got '$found'"
 uvpy "$pinner" pin "$repo/publications/pub.md" >/dev/null || fail "pin should succeed"
 grep -q 'rev: git:' "$repo/publications/pub.md" || fail "pin should write a git rev"
-[ -z "$(pin_findings)" ] || fail "pinned deliverable should have no pin_links findings"
+found=$(pin_findings "$repo/publications/pub.md") || fail "validator did not report JSON"
+[ -z "$found" ] || fail "pinned deliverable should have no pin_links findings, got '$found'"
 git -C "$repo" commit -qam pinned
 printf 'version two, edited after approval\n' >> "$repo/knowledge/pg.md"
 git -C "$repo" commit -qam "assessment evolves"
@@ -217,7 +221,7 @@ $(cat "$tmp/paths.out")"
 echo "OK: pin writes each link's own rev"
 
 # Links pin cannot edit safely are refused, and the file stays byte-identical: a value that is an alias,
-# a last value that is a block list, a blank `rev:`. A `./` root path resolves; a list kind is skipped.
+# a last value that is a block list. A `./` root path resolves; a list kind is skipped.
 cat > "$repo/publications/refuse.md" <<'MD'
 ---
 kind: &kind evaluates
@@ -231,9 +235,6 @@ ddx:
       sections:
         - one
         - two
-    - id: knowledge/café.md
-      kind: evaluates
-      rev:
     - id: pg-brief
       kind: [evaluates]
 ---
@@ -245,9 +246,8 @@ set +e; uvpy "$pinner" pin "$repo/publications/refuse.md" >"$tmp/refuse.out" 2>&
 [ "$rc" = 1 ] && cmp -s "$repo/publications/refuse.md" "$tmp/refuse.before" \
   || fail "pin should refuse unsafe edits with exit 1 and leave the file byte-identical (exit $rc):
 $(cat "$tmp/refuse.out")"
-[ "$(grep -c 'add rev by hand' "$tmp/refuse.out")" = 2 ] && grep -q "MISSING   knowledge/café.md: .rev:. is present but blank" "$tmp/refuse.out" \
-  && ! grep -q "MISSING   ./knowledge/plain.md: no tracked" "$tmp/refuse.out" \
-  || fail "pin should name the alias and block-list links (add rev by hand) and the blank rev:
+[ "$(grep -c 'add rev by hand' "$tmp/refuse.out")" = 2 ] && ! grep -q "MISSING   ./knowledge/plain.md: no tracked" "$tmp/refuse.out" \
+  || fail "pin should name the alias and block-list links (add rev by hand)
 $(cat "$tmp/refuse.out")"
 git -C "$repo" rm -q publications/refuse.md && git -C "$repo" commit -q -m "drop refuse"
 # A link entry or list that is itself an alias is refused too.
@@ -261,6 +261,34 @@ $(cat "$tmp/alias.out")"
 done
 rm "$repo/publications/alias.md"
 echo "OK: pin refuses links it cannot edit safely"
+
+# A blank `rev:`, also as the first key of a list item, is filled in place, never duplicated.
+cat > "$repo/publications/fill.md" <<'MD'
+---
+ddx:
+  id: DEL-006
+  links:
+    - rev:
+      id: knowledge/plain.md
+      kind: informed_by
+    - id: knowledge/café.md
+      kind: evaluates
+      rev:
+---
+# Fill
+MD
+git -C "$repo" add . && git -C "$repo" commit -q -m fill
+uvpy "$pinner" pin "$repo/publications/fill.md" >"$tmp/fill.out" 2>&1 || fail "pin should fill blank and orphaned revs:
+$(cat "$tmp/fill.out")"
+uvpy - "$repo/publications/fill.md" <<'PYEOF' || fail "each link should carry exactly one filled rev, with the list item intact"
+import sys, yaml
+text = open(sys.argv[1], encoding="utf-8").read()
+links = yaml.safe_load(text.split("---")[1])["ddx"]["links"]
+assert text.count("rev:") == 2 and "    - rev: git:" in text, text
+assert all(str(l["rev"]).startswith("git:") for l in links), links
+PYEOF
+git -C "$repo" rm -qf publications/fill.md && git -C "$repo" commit -q -m "drop fill"
+echo "OK: pin fills blank and orphaned revs in place"
 
 # A cited source whose front matter breaks after a git pin is still found at its pinned revision.
 printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$repo/knowledge/brk.md"
@@ -318,6 +346,105 @@ set +e; uvpy "$pinner" check "$repo/publications/bad.md" >"$tmp/bad.out" 2>&1; r
 [ "$rc" = 1 ] && grep -q "MISSING   knowledge/missing.md" "$tmp/bad.out" || fail "an untracked path id should be MISSING, exit 1 (exit $rc)"
 rm "$repo/publications/bad.md"
 echo "OK: pin input errors"
+
+# Content pins: sha256 of the source's bytes, through a legacy target: link and a relative path.
+cat > "$repo/publications/hashed.md" <<'MD'
+---
+ddx:
+  id: DEL-004
+  type: deliverable
+  authoring:
+    home: repo
+  links:
+    - target: pg-brief
+      kind: informed_by
+    - id: ../knowledge/plain.md
+      kind: evaluates
+---
+# Hashed
+MD
+git -C "$repo" add . && git -C "$repo" commit -q -m hashed
+uvpy "$pinner" pin "$repo/publications/hashed.md" --sha256 >/dev/null 2>&1 || fail "pin --sha256 should succeed"
+for f in pg plain; do
+  grep -q "rev: sha256:$(shasum -a 256 "$repo/knowledge/$f.md" | cut -d' ' -f1)" "$repo/publications/hashed.md" || fail "pin --sha256 should write the sha256 of knowledge/$f.md"
+done
+found=$(pin_findings "$repo/publications/hashed.md") || fail "validator did not report JSON"
+[ -z "$found" ] || fail "a sha256-pinned deliverable should pass the publish tier, got '$found'"
+uvpy "$pinner" check "$repo/publications/hashed.md" 2>/dev/null | grep -q "pg-brief sha256:.*: unchanged" || fail "check should verify an unchanged sha256 pin"
+cp "$repo/knowledge/pg.md" "$tmp/pg.pinned"
+git -C "$repo" commit -qam "pin by hash"
+printf 'version four\n' >> "$repo/knowledge/pg.md"
+git -C "$repo" commit -qam "assessment evolves again"
+uvpy "$pinner" check "$repo/publications/hashed.md" 2>/dev/null | grep -q "pg-brief sha256:.*source has changed since the pin" || fail "check should report drift on a sha256 pin found in history"
+rm -rf "$tmp/hashed-out"
+uvpy "$pinner" materialize "$repo/publications/hashed.md" "$tmp/hashed-out" >/dev/null 2>&1 && cmp -s "$tmp/hashed-out/knowledge/pg.md" "$tmp/pg.pinned" \
+  || fail "materialize should write the bytes a sha256 pin names, from history"
+sed -i.bak 's/rev: sha256:[0-9a-f]*$/rev: sha256:'"$(printf '0%.0s' $(seq 64))"'/' "$repo/publications/hashed.md"
+set +e; uvpy "$pinner" check "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "MISSING   pg-brief" "$tmp/hashed.out" || fail "a sha256 pin no version matches should be MISSING, exit 1 (exit $rc)"
+rm -rf "$tmp/none"; set +e; uvpy "$pinner" materialize "$repo/publications/hashed.md" "$tmp/none" >/dev/null 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && [ ! -e "$tmp/none/knowledge/pg.md" ] || fail "materialize should not write a source no version matches (exit $rc)"
+sed -i.bak 's/rev: sha256:0*$/rev: sha256:ABC/' "$repo/publications/hashed.md"
+set +e; uvpy "$pinner" check "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "is not git:<commit> or sha256" "$tmp/hashed.out" || fail "a malformed rev should fail check (exit $rc)"
+sed -i.bak 's/rev: sha256:ABC$/rev: git:1234567/' "$repo/publications/hashed.md"
+cp "$repo/publications/hashed.md" "$tmp/hashed.before"
+set +e; uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "content cannot be shown to match" "$tmp/hashed.out" && cmp -s "$repo/publications/hashed.md" "$tmp/hashed.before" \
+  || fail "pin should not replace a git rev whose commit is gone, since its content cannot be compared (exit $rc):
+$(cat "$tmp/hashed.out")"
+printf 'uncommitted\n' >> "$repo/knowledge/plain.md"
+sed -i.bak '/rev: /d' "$repo/publications/hashed.md"
+uvpy "$pinner" pin "$repo/publications/hashed.md" --sha256 2>&1 | grep -q "note      ../knowledge/plain.md: knowledge/plain.md has uncommitted changes; the hash includes them" \
+  || fail "pin --sha256 should note that the hash includes a source's uncommitted changes"
+git -C "$repo" checkout -q -- knowledge/plain.md; rm -f "$repo/publications/hashed.md.bak"
+set +e; uvpy "$pinner" materialize "$repo/publications/hashed.md" --sha256 >/dev/null 2>&1; rc=$?; set -e
+[ "$rc" = 2 ] && [ ! -e ./--sha256 ] || fail "materialize should reject a target that looks like an option (exit $rc)"
+# A git pin left behind by a squash (the commit still exists, but not in this branch's history) is replaced.
+base=$(git -C "$repo" rev-parse HEAD)
+printf 'squashed away\n' >> "$repo/knowledge/plain.md" && git -C "$repo" commit -qam "to be squashed"
+gone=$(git -C "$repo" rev-parse HEAD)
+git -C "$repo" reset -q --soft "$base" && git -C "$repo" commit -qm "squashed"
+sed -i.bak '/rev: /d' "$repo/publications/hashed.md" && rm -f "$repo/publications/hashed.md.bak"
+uvpy - "$repo/publications/hashed.md" "$gone" <<'PYEOF'
+import sys
+path, commit = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8").read().replace("      kind: evaluates\n", f"      kind: evaluates\n      rev: git:{commit}\n")
+open(path, "w", encoding="utf-8").write(text)
+PYEOF
+uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1 && grep -q "replaces git:$gone" "$tmp/hashed.out" \
+  || fail "pin should replace a git rev that a squash left out of this branch's history:
+$(cat "$tmp/hashed.out")"
+# After a squash that also changed the source, the orphaned pin is not re-pointed at different content.
+git -C "$repo" commit -qam "repinned"
+base=$(git -C "$repo" rev-parse HEAD)
+printf 'edit one\n' >> "$repo/knowledge/plain.md" && git -C "$repo" commit -qam "pin target"
+gone=$(git -C "$repo" rev-parse HEAD)
+uvpy - "$repo/publications/hashed.md" "$gone" <<'PYEOF'
+import re, sys
+path, commit = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8").read()
+text = re.sub(r"(kind: evaluates\n      rev: )git:[0-9a-f]+", rf"\g<1>git:{commit}", text)
+open(path, "w", encoding="utf-8").write(text)
+PYEOF
+grep -q "rev: git:$gone" "$repo/publications/hashed.md" || fail "test setup: expected the plain.md pin to rewrite"
+printf 'edit two\n' >> "$repo/knowledge/plain.md" && git -C "$repo" commit -qam "edit again"
+git -C "$repo" reset -q --soft "$base" && git -C "$repo" commit -qm "squashed with an edit"
+cp "$repo/publications/hashed.md" "$tmp/hashed.before"
+set +e; uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "content cannot be shown to match" "$tmp/hashed.out" && cmp -s "$repo/publications/hashed.md" "$tmp/hashed.before" \
+  || fail "pin must not re-point an orphaned pin at changed content (exit $rc):
+$(cat "$tmp/hashed.out")"
+set +e; uvpy "$pinner" check "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; set -e
+grep -q "not in this branch's history" "$tmp/hashed.out" || fail "check should note a pin whose commit is outside this branch's history"
+# Two links that pin different revisions of one file must not overwrite each other on materialize.
+old=$(git -C "$repo" log --format=%H -- knowledge/pg.md | tail -1); new=$(git -C "$repo" log -1 --format=%H -- knowledge/pg.md)
+printf -- '---\nddx:\n  id: DEL-007\n  links:\n    - id: pg-brief\n      kind: informed_by\n      rev: git:%s\n    - id: pg-brief\n      kind: evaluates\n      rev: git:%s\n---\n# Two\n' "$old" "$new" > "$repo/publications/two.md"
+rm -rf "$tmp/two"; set +e; uvpy "$pinner" materialize "$repo/publications/two.md" "$tmp/two" >"$tmp/two.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "another link pins a different revision of knowledge/pg.md" "$tmp/two.out" && grep -q "version one" "$tmp/two/knowledge/pg.md" \
+  || fail "materialize should keep the first revision and fail on a conflicting one (exit $rc)"
+rm "$repo/publications/two.md"
+echo "OK: content pins"
 
 # Scenario (SD-003 acceptance): Node.js vs Python. Reusable briefs live
 # in an atlas repo; a client graph in another repo holds the Decision Brief and

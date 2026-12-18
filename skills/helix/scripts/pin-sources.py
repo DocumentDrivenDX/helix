@@ -7,6 +7,7 @@
 
 Usage:
     pin-sources.py pin <doc.md>                 write git:<commit> rev on unpinned links
+    pin-sources.py pin <doc.md> --sha256        write sha256:<hex> of each source's current bytes instead
     pin-sources.py check <doc.md>               verify every pinned rev resolves; report drift
     pin-sources.py materialize <doc.md> <dir>   write each pinned source as it was at its rev
 
@@ -18,14 +19,21 @@ other id is the `ddx.id` of a tracked Markdown file. A link with a `graph:` key,
 or a plain id no tracked file declares, belongs to another graph and is resolved
 by the runtime (reported, never failed). A path that matches no tracked file, or
 an id two files declare, is missing. A tracked file whose front matter cannot be
-read is named and its `ddx.id` is not indexed. Revisions are `git:<commit>`
-(content is recoverable) or `sha256:<hex>` (content is verifiable only).
+read is named and its `ddx.id` is not indexed.
+
+Revisions are `git:<commit>` or `sha256:<hex>`. A sha256 pin names no commit,
+so a rebase or squash merge does not orphan it; its content is the current
+source or, once that changes, the first version in the source's git history
+with the same hash. `pin` fills a blank rev in place, and replaces a `git:` rev whose commit is not
+in the branch's history (after a rebase or squash) only when that commit's
+content matches the source now; otherwise it reports the link as missing.
 
 Exit codes: 0 ok, 1 a pinned source is missing or unresolvable, 2 usage or input error (the document's
 own front matter cannot be read, or it is not inside a git repository).
 """
 from __future__ import annotations
 
+import hashlib
 import posixpath
 import re
 import subprocess
@@ -38,6 +46,7 @@ except ImportError:  # pragma: no cover
     print("error: PyYAML is not available; run this script with `uv run --script`, or work by hand (workflows/references/without-scripts.md)", file=sys.stderr); sys.exit(2)
 
 PIN_KINDS = {"informed_by", "evaluates", "supported_by"}
+PIN_RE = re.compile(r"^(git:[0-9a-f]{7,40}|sha256:[0-9a-f]{64})$")  # as structured_blocks.PIN_RE
 FM = re.compile(r"\A---\n(.*?\n)---\n", re.S)  # keeps the last line break, as YAML reads it
 
 
@@ -129,10 +138,11 @@ def links(ddx: dict) -> list[tuple[int, dict]]:
     return out
 
 
-def rev_line(text: str, i: int) -> tuple[int, str] | None:
-    """(line number in text, indent) at which `rev:` goes for the i-th ddx.links entry. None unless that
-    entry is a block mapping whose values are written inside it (no alias) and whose last value is a
-    one-line-ending scalar, so the line after it is still inside the entry."""
+def rev_slot(text: str, i: int) -> tuple[int, str, bool] | None:
+    """(line number in text, prefix, replace) for the `rev:` line of the i-th ddx.links entry: its
+    existing `rev:` line (the prefix keeps any `- ` before the key), or the line after the entry. None
+    unless the entry is a block mapping whose values are written inside it (no alias) and, when the
+    line goes after it, whose last value is a scalar ending on its own line."""
     m = FM.match(text)
     root = yaml.compose(m.group(1), Loader=yaml.SafeLoader)
     dkey, ddx = next(((k, v) for k, v in root.value if k.value == "ddx"), (None, None))  # None: from a merge key
@@ -148,15 +158,19 @@ def rev_line(text: str, i: int) -> tuple[int, str] | None:
         return None
     if any(v.start_mark.index < k.end_mark.index for k, v in item.value):  # an alias points elsewhere
         return None
+    first_line = text[:m.start(1)].count("\n")
+    for k, _ in item.value:
+        if k.value == "rev":
+            n = first_line + k.start_mark.line
+            return n, text.splitlines(keepends=True)[n][:k.start_mark.column], True
     last = item.value[-1][1]
     if not isinstance(last, yaml.ScalarNode) or last.style not in (None, "'", '"'):
         return None
-    first_line = text[:m.start(1)].count("\n")
-    return first_line + last.end_mark.line + 1, " " * item.value[0][0].start_mark.column
+    return first_line + last.end_mark.line + 1, " " * item.value[0][0].start_mark.column, False
 
 
-def pinned_content(repo: Path, rev: str, rel: str) -> bytes | None:
-    return show(repo, rev[4:], rel) if rev.startswith("git:") else None
+def digest(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
 def show(repo: Path, commit: str, rel: str) -> bytes | None:
@@ -165,8 +179,26 @@ def show(repo: Path, commit: str, rel: str) -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
+def pinned_content(repo: Path, rev: str, rel: str) -> bytes | None:
+    """The source's bytes at rev: the commit's blob, or for sha256 the current file or a version in its history."""
+    if rev.startswith("git:"):
+        return show(repo, rev[4:], rel)
+    path = repo / rel
+    current = path.read_bytes() if path.is_file() else None
+    if current is not None and digest(current) == rev:
+        return current
+    for commit in git(repo, "--literal-pathspecs", "log", "--format=%H", "--", rel).split():
+        blob = show(repo, commit, rel)
+        if blob is not None and digest(blob) == rev:
+            return blob
+    return None
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) < 3 or argv[1] not in ("pin", "check", "materialize") or (argv[1] == "materialize" and len(argv) != 4):
+    by_hash = argv[1:2] == ["pin"] and argv[3:] == ["--sha256"]
+    if len(argv) < 3 or argv[1] not in ("pin", "check", "materialize") \
+            or (argv[1] == "materialize" and (len(argv) != 4 or argv[3].startswith("-"))) \
+            or (argv[1] != "materialize" and len(argv) > 3 and not by_hash):
         print(__doc__, file=sys.stderr); return 2
     cmd, doc = argv[1], Path(argv[2]).resolve()
     try:
@@ -179,7 +211,9 @@ def main(argv: list[str]) -> int:
         print(f"error: {doc}: not inside a git repository", file=sys.stderr); return 2
     tracked, ids, skipped = index(repo)
     status = 0
-    inserts: list[tuple[int, str, tuple[int, str]]] = []
+    edits: list[tuple[int, str, bool]] = []
+    revs: dict[int, str] = {}
+    written: dict[str, bytes] = {}
     for i, link in links(ddx):
         ident, rev = link.get("id") or "", str(link.get("rev") or "")
         if not isinstance(ident, str) or not ident:
@@ -194,49 +228,66 @@ def main(argv: list[str]) -> int:
             print(f"MISSING   {ident}: {why}"); status = 1; continue
         if rel is None:
             print(f"external  {ident}: not in this repository; resolved by the runtime"); continue
+        if rev and not PIN_RE.match(rev):
+            print(f"MISSING   {ident}: rev {rev} is not git:<commit> or sha256:<64 hex>"); status = 1; continue
         if cmd == "pin":
-            if rev:
+            orphaned = rev.startswith("git:") and subprocess.run(  # gone, or left behind by a rebase or squash
+                ["git", "-C", str(repo), "merge-base", "--is-ancestor", rev[4:], "HEAD"], capture_output=True).returncode != 0
+            if rev and not orphaned:
                 print(f"pinned    {ident} {rev}"); continue
-            if "rev" in link:
-                print(f"MISSING   {ident}: `rev:` is present but blank; fill it or delete the key"); status = 1; continue
-            commit = git(repo, "--literal-pathspecs", "log", "-1", "--format=%H", "--", rel).strip()
-            if not commit:
-                print(f"MISSING   {ident}: {rel} has no commit; commit it before pinning"); status = 1; continue
-            at = rev_line(text, i)
+            if not (repo / rel).is_file():
+                print(f"MISSING   {ident}: {rel} is not in the working tree; restore it before pinning"); status = 1; continue
+            if by_hash:
+                new = digest((repo / rel).read_bytes())
+            else:
+                commit = git(repo, "--literal-pathspecs", "log", "-1", "--format=%H", "--", rel).strip()
+                if not commit:
+                    print(f"MISSING   {ident}: {rel} has no commit; commit it before pinning"); status = 1; continue
+                new = f"git:{commit}"
+            if orphaned and show(repo, rev[4:], rel) != pinned_content(repo, new, rel):
+                print(f"MISSING   {ident}: {rev} is not in this branch's history and its content cannot be shown to match {rel} now; review the source and re-pin by hand"); status = 1; continue
+            at = rev_slot(text, i)
             if at is None:
                 print(f"MISSING   {ident}: cannot place rev safely (flow form, alias, or a nested last value); add rev by hand"); status = 1; continue
-            inserts.append((at[0], f"{at[1]}rev: git:{commit}\n", (i, f"git:{commit}")))
-            print(f"pinned    {ident} git:{commit}")
+            edits.append((at[0], f"{at[1]}rev: {new}\n", at[2]))
+            revs[i] = new
+            print(f"pinned    {ident} {new}" + (f" (replaces {rev}, whose commit is not in this branch's history; same content)" if orphaned else ""))
             if git(repo, "--literal-pathspecs", "status", "--porcelain", "--", rel).strip():
-                print(f"note      {ident}: {rel} has uncommitted changes; they are not in the pin")
+                held = "the hash includes them" if by_hash else "they are not in the pin"
+                print(f"note      {ident}: {rel} has uncommitted changes; {held}")
         else:
             if not rev:
                 print(f"UNPINNED  {ident}"); status = 1; continue
             blob = pinned_content(repo, rev, rel)
-            if rev.startswith("git:") and blob is None:
+            if blob is None:
                 print(f"MISSING   {ident}: {rel} not found at {rev}"); status = 1; continue
             current = (repo / rel).read_bytes() if (repo / rel).exists() else None
-            drift = "source has changed since the pin (this document keeps its pinned content)" if blob is not None and current != blob else "unchanged"
+            drift = "unchanged" if current == blob else "source has changed since the pin (this document keeps its pinned content)"
+            if rev.startswith("git:") and subprocess.run(
+                    ["git", "-C", str(repo), "merge-base", "--is-ancestor", rev[4:], "HEAD"], capture_output=True).returncode != 0:
+                drift += "; its commit is not in this branch's history, so a fresh clone may not have it (re-pin with `pin`)"
             print(f"ok        {ident} {rev}: {drift}")
-            if cmd == "materialize" and blob is not None:
+            if cmd == "materialize":
+                if written.setdefault(rel, blob) != blob:
+                    print(f"MISSING   {ident}: another link pins a different revision of {rel}; materialize one at a time"); status = 1; continue
                 out = Path(argv[3]) / rel
                 out.parent.mkdir(parents=True, exist_ok=True)
                 out.write_bytes(blob)
-    if len({n for n, _, _ in inserts}) < len(inserts):  # two links resolve to one place
+    if len({n for n, _, _ in edits}) < len(edits):  # two links resolve to one place
         print("MISSING   two links would get a rev on the same line; nothing written, add rev by hand"); return 1
-    if inserts:
+    if edits:
         lines = text.splitlines(keepends=True)
-        for n, line, _ in sorted(inserts, reverse=True):
-            lines.insert(n, line)
+        for n, line, replace in sorted(edits, reverse=True):
+            lines[n:n + replace] = [line]
         new = "".join(lines)
-        if not placed(text, new, {i: rev for _, _, (i, rev) in inserts}):
+        if not placed(text, new, revs, sum(1 for e in edits if not e[2])):
             print("MISSING   could not place every rev safely; nothing written, add rev by hand"); return 1
         doc.write_text(new, encoding="utf-8")
     return status
 
 
-def placed(old: str, new: str, revs: dict[int, str]) -> bool:
-    """True when `new` parses to `old` plus exactly the given ddx.links revs, with no duplicate key."""
+def placed(old: str, new: str, revs: dict[int, str], added: int) -> bool:
+    """True when `new` parses to `old` with exactly the given ddx.links revs set, and `added` more `rev:` keys."""
     try:
         before, after = (yaml.safe_load(FM.match(t).group(1)) for t in (old, new))
     except (yaml.YAMLError, ValueError, TypeError, AttributeError):
@@ -244,7 +295,7 @@ def placed(old: str, new: str, revs: dict[int, str]) -> bool:
     for i, rev in revs.items():
         before["ddx"]["links"][i]["rev"] = rev
     keys = sum(1 for _ in re.finditer(r"^\s*(?:- )?rev:", FM.match(new).group(1), re.M))
-    return before == after and keys == sum(1 for _ in re.finditer(r"^\s*(?:- )?rev:", FM.match(old).group(1), re.M)) + len(revs)
+    return before == after and keys == sum(1 for _ in re.finditer(r"^\s*(?:- )?rev:", FM.match(old).group(1), re.M)) + added
 
 
 if __name__ == "__main__":

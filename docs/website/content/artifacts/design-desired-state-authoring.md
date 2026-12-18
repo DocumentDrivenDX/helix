@@ -28,8 +28,8 @@ ddx:
 HELIX documents define the intended system and the reasons for consequential
 choices. A useful specification is complete before its implementation exists.
 Execution status belongs to the runtime work tracker. Repository history
-belongs to source control; HELIX documents contain no pull-request numbers,
-repository revision identifiers, or delivery-history citations.
+belongs to source control; the `artifact-signal` avoid list in
+`workflows/voice.yml` keeps it out of document prose.
 
 ## Technical Approach
 
