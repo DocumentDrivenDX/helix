@@ -89,9 +89,10 @@ a decision routes to `frame`. Write or update the research plan
 5. `runtime-handoff`: source control and the pull request.
 
 A report a tool builds can live outside the flow root, in the tool's own
-project folder. HELIX does not write there. The plan's Findings cite the
-report by repository path as each claim's Source, and decision briefs cite the
-plan.
+project folder. HELIX does not write there. Documents that rely on it link it
+in `ddx.links` by its repository path (a path-form id) and pin the revision
+they read with `rev: git:<commit>` or `rev: sha256:<hex>`; the plan's Findings
+name the report as each claim's Source.
 
 ## Autonomy and Stop Triggers
 
