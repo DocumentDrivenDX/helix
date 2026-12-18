@@ -45,8 +45,8 @@ invariants it must preserve.
 ## Requirements summary (from FEAT-011)
 
 1. Three-position spectrum (`low`/`medium`/`high`), default `medium` (FR-1).
-2. Resolution precedence: per-invocation → artifact frontmatter / project
-   policy → runtime default; no `CLAUDE.md` (FR-2).
+2. Resolution precedence: per-invocation → artifact frontmatter → project
+   policy (`.helix.yml`) → runtime default; no `CLAUDE.md` (FR-2).
 3. Concern inference at high autonomy when no `concerns.md` exists (FR-3).
 4. Hard-stop invariant at every level (FR-4).
 5. Never-collapse-the-loop invariant at every level (FR-5).
@@ -61,12 +61,14 @@ active level at its bootstrap step using the FR-2 precedence chain:
 ```
 level = invocation_override            # e.g. "--autonomy high" or explicit prompt instruction
       ?? governing_artifact.frontmatter.autonomy
-      ?? project_policy.autonomy        # runtime-neutral project policy artifact
+      ?? helix_yml.autonomy             # `autonomy: <level>` or `autonomy.level: <level>`
       ?? "medium"                       # runtime default
 ```
 
-No file format is mandated beyond a runtime-neutral `autonomy:` key in
-frontmatter or a project policy artifact. The level is data the action reads,
+The only sources are an `autonomy:` key in the governing artifact's
+frontmatter and the project's `.helix.yml`. An unknown value counts as unset,
+and the action reports its source (the file, or the invocation), the value, and
+the level used. The level is data the action reads,
 not a feature it owns. This keeps autonomy expressible identically across DDx,
 Claude Code, Codex, Copilot, and Genie.
 

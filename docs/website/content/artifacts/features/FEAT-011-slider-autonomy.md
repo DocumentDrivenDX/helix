@@ -95,10 +95,11 @@ A workflow resolves the active autonomy level in this order, first match wins:
 
 1. **Per-invocation override** — the level passed with the request (e.g. an
    `--autonomy high` argument or an explicit instruction in the prompt).
-2. **Artifact frontmatter / project policy** — an `autonomy:` value declared in
-   the governing artifact's frontmatter or in the project's policy artifact
-   (runtime-neutral markdown the project commits).
-3. **Runtime default** — `medium`.
+2. **Artifact frontmatter** — an `autonomy:` value in the governing artifact's
+   frontmatter.
+3. **Project policy** — `.helix.yml` `autonomy: <level>` or
+   `autonomy.level: <level>`.
+4. **Runtime default** — `medium`.
 
 `CLAUDE.md` (or any runtime-specific instruction file) is **not** part of this
 chain. The autonomy signal must be expressible in runtime-neutral artifacts so

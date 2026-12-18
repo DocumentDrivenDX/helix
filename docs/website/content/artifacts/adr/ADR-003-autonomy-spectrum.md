@@ -49,9 +49,9 @@ governing artifact's frontmatter `autonomy:` → project policy in `.helix.yml`
 (`medium`)**. When the artifact and the project policy disagree, the artifact
 wins and the divergence is recorded as an alignment finding. A value other than
 the three levels counts as unset; the workflow reports its source (the file, or
-the invocation for an override), the value, and the level used. The autonomy
-signal lives only in runtime-neutral artifacts. `CLAUDE.md` and runtime-specific instruction files
-are explicitly excluded from the chain.
+the invocation), the value, and the level used. The autonomy signal lives only
+in runtime-neutral artifacts. `CLAUDE.md` and runtime-specific instruction
+files are explicitly excluded from the chain.
 
 We bind two invariants to every level:
 
@@ -77,6 +77,7 @@ autonomy infers concerns
 | Single fixed behavior (always-ask or always-autonomous) | Simplest to describe | Contradicts the PRD spectrum goal; unusable for both learning and one-shot contexts | Rejected: PRD requires a spectrum |
 | Numeric/continuous slider (0–100) | Fine-grained | No meaningful semantics per value; impossible to test deterministically; invites per-step bikeshedding | Rejected: three positions are testable and sufficient |
 | New vocabulary (`ask-first`/`guided`/`yolo`) | Evocative | Forks the existing `low`/`medium`/`high` already used in `input.md`, creating drift | Rejected: reuse the established vocabulary |
+| Project policy only (`.helix.yml` is the sole source; artifact frontmatter excluded) | One place to look | A governing artifact cannot set a stricter level for its own work; contradicts FEAT-011, TD-011 and the skill, which read artifact frontmatter | Rejected: the nearer governing artifact wins |
 | Store autonomy in `CLAUDE.md` / runtime config | Convenient per-runtime | Breaks runtime-neutrality (PRD R-4); same project would behave differently across runtimes | Rejected: signal must be runtime-neutral |
 | **Three positions, precedence chain, two invariants** | Reuses existing vocab, testable, runtime-neutral, auditable | Requires restoring FEAT-011/TD-011 and re-blessing CONTRACT-002 | **Selected: smallest governed policy that satisfies the PRD** |
 
