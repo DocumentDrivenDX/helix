@@ -10,7 +10,7 @@
 <!-- helix:source ../../CONTRIBUTING.md sha256:d0027006597fad67 -->
 <!-- helix:source README.md#development sha256:ec26429513feaa3e -->
 <!-- helix:source src/documentor/__init__.py sha256:c0a93f438f86182e -->
-<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
+<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->

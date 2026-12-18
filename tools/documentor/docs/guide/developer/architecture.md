@@ -1,7 +1,7 @@
 <!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-12-08/agent-gemini/6e50c609fdf85867 -->
 <!-- helix:gap artifact:architecture -->
 <!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
-<!-- helix:source src/documentor/cli.py sha256:d35633003485cfea -->
+<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
 <!-- helix:source src/documentor/site.py sha256:76522ed25af0e104 -->
@@ -9,8 +9,8 @@
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/theme.py sha256:17adf6a5c35f2e4d -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
-<!-- helix:source src/documentor/architecture/model.py sha256:1dd45080b698edb2 -->
-<!-- helix:source src/documentor/architecture/views.py sha256:9217c09b8a9d2262 -->
+<!-- helix:source src/documentor/architecture/model.py sha256:1c413f4bc66f1016 -->
+<!-- helix:source src/documentor/architecture/views.py sha256:fa615ece72bb9f83 -->
 <!-- helix:source src/documentor/architecture/draft.py sha256:011428f478bbe9d4 -->
 <!-- helix:source src/documentor/architecture/estate.py sha256:00bdd63951c4abf6 -->
 <!-- helix:source src/documentor/architecture/tour.py sha256:80f840c2fe35c2c1 -->
