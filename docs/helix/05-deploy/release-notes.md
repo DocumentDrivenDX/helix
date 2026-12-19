@@ -47,7 +47,7 @@ ddx:
 
 - None for most projects.
 - If your project uses strict prose (`prose.strict: true` or `--strict-prose`), the new style findings block. Run the validator on documents people read before you upgrade.
-- If a decision brief carries its id in the title or body, move it to `ddx.id` before you check it at the publish tier.
+- If a decision brief carries its id in the title or body, move it to `ddx.id`. In `software-delivery` and `service-offering` flows the check blocks at the default tier too.
 
 ## Changes and Fixes
 
@@ -62,7 +62,7 @@ ddx:
 | Decision brief | Human-facing voice; id read from `ddx.id`; template and example updated; type version 1.1.0 | #160 |
 | Pinned sources | `pin --sha256` writes content pins; `check` and `materialize` resolve them through git history | #159 |
 | Architecture model | Elements and relations marked `decided` or `unknown` may cite a plan; `documentor check` reports these as unverified | #163 |
-| Architecture model | Deployment views hold up to 40 elements, at most 15 per tier | #171 |
+| Architecture model | A view with `type = "deployment"` and no plate holds up to 40 elements, at most 15 per tier | #171 |
 | Architecture model | `documentor` checks evidence that cites another repository against that repository's local checkout. Each citation keeps its repository on the estate page and in visuals | #172 |
 
 ### Fixes
@@ -103,7 +103,7 @@ ddx:
 ## Breaking Changes and Required Actions
 
 - Style findings (#161). Types written for human readers, such as release notes, status reports and decision briefs, get new `prose.style` findings. Examples are em dashes, bold-label list items and record identifiers in the text. They block under strict prose and are warnings otherwise.
-- Decision brief ids (#160). At the publish tier, a decision brief's id must be in `ddx.id`. An id that appears only in the body no longer satisfies the check.
+- Decision brief ids (#160). A decision brief's id must be in `ddx.id`, and an id that appears only in the body no longer satisfies the check. This blocks at the publish tier, and at the default tier in `software-delivery` and `service-offering` flows.
 - Link resolution (#158). A link id that contains `/` or ends in `.md` names a tracked Markdown file. If no such file exists the link is `MISSING` and `check` exits 1; before, it was treated as external. Invalid front matter in the document being pinned is now an input error: exit 2, nothing written.
 - Pin syntax (#159). A `rev` that is not a valid `git:` or `sha256:` pin now fails `check`.
 - Derived figures (#165). A figure list that sets `inputs` or `method` without a `basis` is now reported.
@@ -111,7 +111,7 @@ ddx:
 
 ## Migration or Rollback Guidance
 
-Pin `v0.29.0` to return to the previous release. A `sha256:` pin written by `v0.30.0` is not understood there, and a decision brief whose id is only in `ddx.id` fails that release's publish-tier check.
+Pin `v0.29.0` to return to the previous release. That release accepts a `sha256:` pin written by `v0.30.0` without verifying it, so `check` does not fail on it. A decision brief whose id is only in `ddx.id` fails that release's publish-tier check.
 
 ## Known Issues and Support
 
