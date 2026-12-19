@@ -275,11 +275,11 @@ def main(argv: list[str]) -> int:
                 out = Path(argv[3]) / rel
                 out.parent.mkdir(parents=True, exist_ok=True)
                 out.write_bytes(blob)
-    if len({n for n, _, _ in edits}) < len(edits):  # two links resolve to one place
+    if len({(n, r) for n, _, r in edits}) < len(edits):  # two links resolve to one place
         print("MISSING   two links would get a rev on the same line; nothing written, add rev by hand"); return 1
     if edits:
         lines = text.splitlines(keepends=True)
-        for n, line, replace in sorted(edits, reverse=True):
+        for n, line, replace in sorted(edits, key=lambda e: (e[0], e[2]), reverse=True):  # replace, then insert above
             lines[n:n + replace] = [line]
         new = "".join(lines)
         if not placed(text, new, revs, sum(1 for e in edits if not e[2])):

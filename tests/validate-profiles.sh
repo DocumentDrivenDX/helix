@@ -288,6 +288,18 @@ assert text.count("rev:") == 2 and "    - rev: git:" in text, text
 assert all(str(l["rev"]).startswith("git:") for l in links), links
 PYEOF
 git -C "$repo" rm -qf publications/fill.md && git -C "$repo" commit -q -m "drop fill"
+# An unpinned link followed by a link whose first key is a blank rev: both are pinned.
+printf -- '---\nddx:\n  id: DEL-009\n  links:\n    - id: knowledge/plain.md\n      kind: informed_by\n    - rev:\n      id: knowledge/café.md\n      kind: evaluates\n---\n# Next\n' > "$repo/publications/next.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m next
+uvpy "$pinner" pin "$repo/publications/next.md" >"$tmp/next.out" 2>&1 || fail "pin should fill a first-key blank rev after an unpinned link:
+$(cat "$tmp/next.out")"
+uvpy - "$repo/publications/next.md" <<'PYEOF' || fail "both links should carry one git rev"
+import sys, yaml
+text = open(sys.argv[1], encoding="utf-8").read()
+links = yaml.safe_load(text.split("---")[1])["ddx"]["links"]
+assert text.count("rev:") == 2 and all(str(l["rev"]).startswith("git:") for l in links), text
+PYEOF
+git -C "$repo" rm -qf publications/next.md && git -C "$repo" commit -q -m "drop next"
 echo "OK: pin fills blank and orphaned revs in place"
 
 # A cited source whose front matter breaks after a git pin is still found at its pinned revision.
