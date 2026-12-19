@@ -71,7 +71,9 @@ the Brief, whatever the mapping suggests: `scope`, `breadth` (`survey` or
    a `rev`: `uv run --script scripts/pin-sources.py pin <deliverable>`, then
    `check` it and run `scripts/validate-instance.py` with `--tier publish`, or
    do all three by hand per `workflows/references/without-scripts.md` and say
-   so. A later source change means a new revision of the deliverable.
+   so. On a branch that will be rebased or squash-merged, use `pin <doc> --sha256`:
+   it names no commit, so the rebase does not orphan it. A later source change
+   means a new revision of the deliverable.
 
 ## Render toolchain
 

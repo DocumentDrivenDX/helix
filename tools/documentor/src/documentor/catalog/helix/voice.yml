@@ -106,7 +106,7 @@ profiles:
       - Define every external standard, vendor term, or acronym on first use in each artifact (name, owner, what it is), and link the project's resource summary for it when one exists. A term the reader cannot expand reads as invented, whatever its provenance.
     avoid:
       - implementation-status language in specifications
-      - pull-request numbers, repository revision identifiers, and delivery-history citations in HELIX documents
+      - pull-request numbers, repository revision identifiers, and delivery-history citations in HELIX document prose (a `rev:` pin in `ddx.links` front matter is metadata, not prose)
       - repeated instructions, ceremonial introductions, redundant summaries, and N/A entries for optional sections
       - an external standard or acronym named as if the reader already owned it
       - marketing copy

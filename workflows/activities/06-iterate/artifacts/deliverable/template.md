@@ -10,7 +10,8 @@ ddx:
   links:
     - id: [source artifact id]
       kind: informed_by
-      rev: [git:<commit> or sha256:<hex>; required at status approved, filled by pin-sources.py]
+      # rev: git:<commit> or sha256:<hex>; required at the publish tier; pin-sources.py fills the blank rev below
+      rev:
     # - id: [source in another graph]
     #   graph: [graph name]
     #   kind: informed_by

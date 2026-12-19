@@ -218,7 +218,9 @@ publish tier, every `evaluates`, `supported_by`, and `informed_by` link needs a
 named in `based_on` needs one too.
 
 1. Commit the sources, then run `pin-sources.py pin` on the document. It writes
-   the commit each unpinned link last changed in.
+   the commit each unpinned link last changed in. On a branch that will be
+   rebased or squash-merged, run `pin <doc> --sha256` instead: it writes a hash of
+   each source's bytes, which no rebase orphans.
 2. Run `validate-instance.py --tier publish` on the document.
 3. Later, run `pin-sources.py check` to see whether a source has changed since
    the pin. A changed source never rewrites the document: it keeps the content

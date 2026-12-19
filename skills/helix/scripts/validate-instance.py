@@ -58,10 +58,9 @@ Scope variants: when the instance sets `ddx.scope` and the type's
 Pinned links: under `--tier publish`, when the type declares
 `validation.pin_links: {kinds: [...]}`, every `ddx.links` mapping whose `kind`
 is listed must carry `rev` (a `git:<commit>` or `sha256:<hex>` revision), so an
-issued document is reproducible from pinned sources. `pin-sources.py` fills
-and verifies pins. The flow profile's `validation.default` tier softens content
-findings to warnings until `--tier publish` is requested; lifecycle status
-selects nothing. `pin-sources.py` fills and verifies pins.
+issued document can be checked against its pinned sources (and, for `git:`
+pins and `sha256:` content still in history, reproduced from them).
+`pin-sources.py` fills and verifies pins.
 
 Validation tiers (graph profiles, ADR-017): when the instance sets
 `ddx.status: draft` and its flow's profile (`.helix.yml` `flows[].profile`,
