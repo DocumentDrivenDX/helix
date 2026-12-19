@@ -9,12 +9,12 @@ description: |
   test plan, runbook, release notes, user stories, roadmap, iteration plan,
   status report, requirements. Engage on "what's next", "plan the change",
   cross-flow queries, and human-iteration planning (roadmap, workstreams,
-  sprint plan, status report). Engage on desired state vs implementation,
-  specs behind code, and pruning work items against specs. Engage on "grill
-  me" or stress-testing a plan one question at a time. Engage on decks,
-  briefs, and client-ready documents from governed artifacts (present), and on
-  a repository's docs, guide, or site (guide). Engage on defining, packaging,
-  pricing, piloting, or launching a service for clients.
+  sprint plan). Engage on desired state vs implementation, specs behind code,
+  and pruning work items against specs. Engage on "grill me" or
+  stress-testing a plan one question at a time. Engage on decks, briefs, and
+  client-ready documents from governed artifacts, and on a repository's docs,
+  guide, or site. Engage on researching or comparing options. Engage on
+  defining, packaging, pricing, piloting, or launching a service for clients.
 argument-hint: "[mode] [intent or scope]"
 ---
 
@@ -34,8 +34,10 @@ attached), triggers a domain lane (§Routing Axes), or matches a route below:
 stress-testing decisions one question at a time → `grill`; deck, slides, brief,
 memo, one-pager, or client-ready document → `present`; repo docs, guide,
 onboarding, what's new, or documentation site → `guide`; defining, packaging,
-pricing, piloting, or launching a service for clients → `frame`. Resolve missing
-artifact paths from the marker and catalog.
+pricing, piloting, or launching a service for clients → `frame`; researching,
+reporting on, or comparing options for a decision → `frame` (research plan
+first where the profile selects it). Resolve missing artifact paths from the
+marker and catalog.
 
 ## Routing Axes
 
@@ -108,6 +110,7 @@ Prefer the first matching route:
 | Grill / interview / stress-test a plan or design until shared understanding (one question at a time) | grill |
 | Create or refine product vision, PRD, feature specs, or user stories | frame |
 | Define, package, price, pilot, or launch a service delivered to clients (`service-offering` profile) | frame |
+| Research, report on, or compare options for a decision: a research plan first where the profile selects `research-plan` (`workflows/references/routing.md` §Research and Reports) | frame |
 | Reconcile documents or a named system/component, check traceability, find drift/simplification, or place content | align |
 | Check an artifact instance against its template and prompt; edit resolvable findings in place | validate |
 | Bring every artifact instance up to date with the current templates and prompts | refresh |

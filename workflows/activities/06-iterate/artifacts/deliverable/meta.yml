@@ -99,10 +99,11 @@ validation:
       severity: warning
 
 reuse_policy: |
-  Draft while authoring. Before approval, pin every source link, with
+  Draft while authoring. Before it is issued (the publish tier), pin every source link, with
   `skills/helix/scripts/pin-sources.py pin` or by hand
   (workflows/references/without-scripts.md); an approved or published
-  deliverable is reproducible from those pinned revisions and is never
+  deliverable can be checked against those pinned revisions (reproduced
+  from `git:` pins, or from `sha256:` content still in git history) and is never
   changed by later edits to its sources. A source update means a new revision
   of the deliverable (or a new deliverable), re-pinned and re-reviewed, not an
   in-place edit of the approved one.
@@ -147,11 +148,13 @@ tags:
   - presentation
   - human-facing
 
-version: 1.1.0
+version: 1.2.0
 
 # The `**Visual**:` line is a pipe-delimited spec the renderers parse (deliverables/visual-specs.md),
-# not prose, so the prose audit does not read it.
+# not prose, so the prose audit does not read it. check-deliverable.py runs the style rules on the
+# rendered units, so validate-instance.py does not repeat them on the script (`style: false`).
 prose:
   audience: human
+  style: false
   skip_lines:
     - "^\\*\\*Visual\\*\\*:"

@@ -2,7 +2,7 @@
 # Keep HELIX's ported title rules in sync with sloptimizer's headline rules.
 #
 # 1. Every case in the vendored fixture must get the same rule set from
-#    check-deliverable.py's title_slop() that sloptimizer expects.
+#    style_rules.py's title_slop() that sloptimizer expects.
 # 2. When the sloptimizer source is present on this machine, the vendored
 #    fixture must match it byte for byte; otherwise re-sync (see .SOURCE).
 set -euo pipefail
@@ -14,7 +14,7 @@ source_note="$repo_root/tests/fixtures/validate-deliverable/headline-cases.SOURC
 fail() { printf 'headline sync failed: %s\n' "$*" >&2; exit 1; }
 [[ -f "$fixture" && -f "$source_note" ]] || fail "vendored fixture or .SOURCE note missing"
 
-uvpy - "$repo_root/skills/helix/scripts/check-deliverable.py" "$fixture" <<'PYEOF' || fail "title_slop() disagrees with sloptimizer's headline fixtures"
+uvpy - "$repo_root/skills/helix/scripts/style_rules.py" "$fixture" <<'PYEOF' || fail "title_slop() disagrees with sloptimizer's headline fixtures"
 import importlib.util, json, sys
 spec = importlib.util.spec_from_file_location("cd", sys.argv[1])
 mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
@@ -63,7 +63,7 @@ if [[ -n "$upstream" ]]; then
               "_TAXONOMY:SloptimizerExternal/InternalTaxonomy.yml" "_MARKETING:SloptimizerExternal/MarketingRegister.yml"; do
     attr="${pair%%:*}"; yml="$styles/${pair#*:}"
     [[ -f "$yml" ]] || continue
-    uvpy - "$repo_root/skills/helix/scripts/check-deliverable.py" "$yml" "$attr" <<'PYEOF' || fail "$attr in check-deliverable.py differs from sloptimizer's ${pair#*:} tokens; re-vendor the list"
+    uvpy - "$repo_root/skills/helix/scripts/style_rules.py" "$yml" "$attr" <<'PYEOF' || fail "$attr in style_rules.py differs from sloptimizer's ${pair#*:} tokens; re-vendor the list"
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("cd", sys.argv[1]); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
 tokens, intok = [], False

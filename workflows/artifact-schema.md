@@ -60,7 +60,7 @@ workflows/activities/02-design/artifacts/adr/meta.yml
 | `artifact.level` | string | Granularity tier the artifact targets, such as `project`, `feature`, `story`, or `interface`. Use when the type can exist at multiple levels of the artifact hierarchy. |
 | `artifact.optional` | boolean | Whether the artifact type is conditional rather than generally expected in its activity. Omit or set `false` for normal activity artifacts. |
 | `voice` | string or mapping | Voice profile for generated and reviewed instances of this artifact type. Omit to inherit `artifact-signal` from `workflows/voice.yml`; use a string for a direct profile reference or a mapping when the type needs a primary profile plus bounded overrides. |
-| `prose` | mapping | For a type people read as delivered text (`deliverable`, `release-notes`, `status-report`; every other type stays `artifact-signal` and omits it): `audience: human` turns on the prose audit (`workflows/voice.yml` limits and phrase lists, measured by `validate-instance.py`), `budget_words` caps the instance's prose units, `skip_lines` lists regular expressions for lines the audit ignores. |
+| `prose` | mapping | For a type people read as delivered text (a type whose `voice` is `human-facing`; every other type omits it): `audience: human` turns on the prose audit (`workflows/voice.yml` limits and phrase lists, measured by `validate-instance.py`), `budget_words` caps the instance's prose units, `skip_lines` lists regular expressions for lines the audit ignores (matched after HTML comments are removed). The audit also applies the `human-facing` avoid list (the document rules in `skills/helix/scripts/style_rules.py`, which `check-deliverable.py` also applies); `style: false` turns that part off for a type another gate checks. |
 | `output.naming` | string | Naming pattern for an instance, such as `prd.md`, `FEAT-{number}-{title}.md`, or `ADR-{number}-{title}.md`. |
 | `output.examples` | list | Example filenames demonstrating the naming pattern. |
 | `output.companions` | list | Files the mode keeps beside each instance, as `{path, format, description}`; `format` names the reference that defines the file. |
@@ -102,7 +102,7 @@ instance IDs are shaped:
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `prefix` | string | Uppercase identifier prefix, such as `ADR`, `FEAT`, `TP`. |
-| `pattern` | string | Regular expression an instance ID must match, such as `ADR-[0-9]{3}`. |
+| `pattern` | string | Regular expression an instance ID must match, such as `ADR-[0-9]{3}`. A `pattern_checks` entry with `pattern: id_format` and `in: ddx.id` enforces it. |
 | `example` | string | A concrete valid ID, such as `ADR-001`. |
 | `description` | string | Human-readable rule covering numbering, reuse, and supersession. |
 
@@ -153,7 +153,7 @@ The standard profiles are:
 | `artifact-signal` | 2/10 | HELIX artifacts, templates, prompts, metadata, alignment reports, and validation reports. |
 | `onboarding` | 3/10 | Guide pages for developers, operators, and data consumers new to a repository (the `guide` mode). |
 | `public-site` | 3/10 | Microsite pages, public demos, generated public introductions, and catalog summaries for novice readers. |
-| `human-facing` | 5/10 | Deliverables, release notes, and status reports for decision-makers, clients, and readers with no engineering vocabulary. |
+| `human-facing` | 5/10 | Types that set `prose.audience: human` (deliverables, decision briefs, release notes, status reports) for decision-makers, clients, and readers with no engineering vocabulary. |
 
 Sloptimizer and other prose tools may consume these profiles when installed,
 but HELIX does not require them. The profile is methodology data; optional
@@ -192,7 +192,8 @@ listed in a required context by a specific artifact type.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `pattern` | string | Regular expression to search for. |
+| `pattern` | string | Regular expression to search for, or `id_format` for the type's `id_format.pattern` matched against the whole value; `id_format` needs `in: ddx.<field>`. |
+| `in` | string | Optional; `body` (default) or a top-level `ddx` field such as `ddx.id`. A `ddx.<field>` check is skipped when the instance has no `ddx:` block or an empty one; a missing field reads as empty. Any other value, including a nested field, is a catalog error. |
 | `expected` | string or number | `0` (the pattern must not match) or `>=N` (at least N matches). |
 | `message` | string | Failure message. |
 | `severity` | string | Optional; `blocking` (default), `warning`, or `informational`. |
@@ -454,7 +455,7 @@ is an id string (read as `informed_by`) or a mapping:
 | `kind` | `informed_by`, `informs`, `addresses`, `evaluates`, `supported_by`, `contradicts`, or `answers`. Read from this document to the target. |
 | `question` | `answers` only, and required there: the number of the open question in the target's Open Questions table that this document answers. |
 | `authority` | `advisory` or `governing`. Absent means advisory for a reference that leaves its flow or graph. |
-| `rev` | Pinned revision read: `git:<commit>` or `sha256:<hex>`. Types that declare `validation.pin_links` require it at approval. |
+| `rev` | Pinned revision read: `git:<commit>` or `sha256:<hex>`. Types that declare `validation.pin_links` require it at the publish tier (`validate-instance.py --tier publish`). |
 | `graph` | Name of another graph holding the target. HELIX records it; the runtime resolves it. |
 
 Authority is granted by the consuming graph's profile, never by the target.

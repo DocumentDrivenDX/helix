@@ -162,6 +162,26 @@ class UXGovernanceTests(unittest.TestCase):
         code, report = with_findings(unrelated)
         self.assertEqual(code, 0, report)
 
+    def test_scope_amendments_need_date_and_answer(self):
+        body = (UX_FIXTURES / 'research-plan.md').read_text()
+        at = body.index('## Research Methods')
+
+        def amend(rows):
+            table = '## Scope Amendments\n\n| Date | Request | Answered By |\n|---|---|---|\n' + rows + '\n'
+            return self.validate(body[:at] + table + body[at:], 'research-plan')
+
+        def failures(report):
+            return [f for f in report['findings'] if f['check'] == 'scope_amendments' and f['severity'] == 'blocking']
+
+        self.assertEqual(self.validate(body, 'research-plan')[0], 0)
+        code, report = amend('| 2026-12-18 | Add CI runner hosting | Question 3 |\n')
+        self.assertEqual((code, failures(report)), (0, []), report)
+        code, report = amend('| last week | Add CI runner hosting | - |\n')
+        self.assertEqual(code, 1, report)
+        self.assertEqual(len(failures(report)), 2, report)
+        code, report = self.validate(body[:at] + '## Scope Amendments\n\nNone yet.\n\n' + body[at:], 'research-plan')
+        self.assertTrue(failures(report), report)
+
     def test_ux_coverage_evidence_column_is_optional(self):
         body = (UX_FIXTURES / 'story-test-plan.md').read_text()
         lines = body.splitlines()

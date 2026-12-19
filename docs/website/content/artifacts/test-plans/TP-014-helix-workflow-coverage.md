@@ -174,7 +174,7 @@ Seed content sizes: intent.txt ~30 words, change-request.txt ~40 words, contradi
 4. Template conformance per `expectations/sections-feat.txt` and `sections-td.txt`.
 5. ADR records a decision; TD references that decision.
 
-**Genie caveat:** if bead `helix-96f7dd34` (catalog reachability) is unresolved, template conformance (criterion 4) is the canary. Classify failure as runtime gap, not HELIX defect.
+**Genie caveat:** see Honest parity gaps; template conformance (criterion 4) is the canary. Classify a failure as a runtime gap, not a HELIX defect.
 
 **Cost:** ~12–20K tokens per runtime; ~50–80K total.
 
@@ -326,7 +326,7 @@ A work item missing any of (1)–(4) fails the scenario.
 | Suitable for `build`/`run` modes (out of scope here) | yes | yes | yes | no | no |
 
 **Honest parity gaps:**
-- **Genie + catalog access** (bead `helix-96f7dd34`): until resolved, scenarios 2/4/5 partially depend on template conformance which fails on Genie. Tag failures `genie:catalog-unreachable` and exclude from release blockers until the bead lands.
+- **Genie + catalog access**: scenarios 2/4/5 partially depend on template conformance. Genie may fail to read catalog files by bundle-relative path; tag such failures `genie:catalog-unreachable` per RT-03 and treat them as a runtime gap, not a release blocker.
 - **Copilot CLI long-form authoring**: the CLI surface is suggest-shaped; multi-file authoring is better in IDE chat or cloud agent. Scenarios 2/3/5 functional tests on Copilot CLI allow up to three turns or skip with manual-IDE-verified note.
 - **DDx scoring**: bead queue gives richer evidence than other runtimes' transcripts. Equivalence check normalizes to artifact files only.
 
@@ -391,7 +391,7 @@ Reuse principles: inherit Dockerfile + install.sh from `tests/install/<runtime>/
 1. **No LLM judge.** Pass criteria are deterministic (file presence, sections, frontmatter, dependency edges, grep patterns). Risk: runtime can pass with structurally correct but semantically empty artifacts. Mitigation: spot-check via demo-reel screenshots at release; acceptable for v1.
 2. **Real vs. mock LLM calls.** Default: real LLM behind `TEST_FUNCTIONAL=1`. Mocking hides the integration we're testing. Reserve mocks for unit tests of verification helpers.
 3. **Capture for non-terminal runtimes.** Genie is browser-only; Copilot's strong surfaces are IDE Chat and cloud agent. Standardize on `.mp4` + `procedure.md` per scenario. Functional CI uses Copilot CLI; release adds an IDE-chat manual pass.
-4. **Bead `helix-96f7dd34`.** Several scenarios may produce false failures on Genie until resolved. Tag failures `genie:catalog-unreachable`; exclude from release blockers; re-run after the bead lands.
+4. **Genie catalog reachability.** Several scenarios may produce false failures on Genie (see Honest parity gaps). Tag them `genie:catalog-unreachable` and re-run after the runtime fix.
 5. **Fixture staleness.** If `expected-modes.txt`, section anchor lists, or frontmatter schemas change in HELIX, `expectations/` drifts. Mitigation: include `expectations/` updates in the same PR that changes the catalog; doctor check that fails on removed sections.
 6. **Equivalence threshold for free prose.** Review (scenario 6) outputs aren't expected to match exactly. ≥80% Jaccard is a guess; tune after first three runs.
 7. **DDx bead vs. inline-checklist asymmetry** in scenario 5: scoring rules ignore DDx-only fields. If bead-shape becomes normative, add a `derive-beads-from-ip.sh` helper.
@@ -411,11 +411,11 @@ Rationale: 1 + 7a + 6 already covers ~70% of HELIX's user-visible value (bootstr
 
 ## 11. Hand-off
 
-Once this plan is accepted, the next bead set is:
+Once this plan is accepted, the next set of work items is:
 
-- **Define and commit `tests/workflows/fixtures/recipe-app/`** (seed text, baseline artifacts, expectations). One bead per scenario expectations file.
-- **Implement shared verifier scripts** under `tests/workflows/shared/`. One bead per verifier.
-- **Per-runtime scenario scripts** under `tests/workflows/<runtime>/`. One bead per (runtime × scenario) cell, with negative-path battery as a single bead per runtime.
-- **Track Genie catalog gap** via `helix-96f7dd34`; do not block release on Genie scenarios 2/4/5 until that lands.
+- **Define and commit `tests/workflows/fixtures/recipe-app/`** (seed text, baseline artifacts, expectations). One work item per scenario expectations file.
+- **Implement shared verifier scripts** under `tests/workflows/shared/`. One work item per verifier.
+- **Per-runtime scenario scripts** under `tests/workflows/<runtime>/`. One work item per (runtime × scenario) cell, with negative-path battery as a single work item per runtime.
+- **Watch the Genie catalog gap** (see Honest parity gaps); classify a failure as a runtime gap.
 
 Suggested feature/TD pair: **FEAT-014 (workflow-coverage)** depending on FEAT-013, with this plan as **TP-014** under `docs/helix/03-test/test-plans/`.

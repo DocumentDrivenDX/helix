@@ -5,19 +5,24 @@ ddx:
   authoring:
     home: repo
   links:
-    - {id: component-profile-postgresql-reusable, kind: evaluates, rev: example}
+    # A draft: `pin-sources.py pin` adds each `rev:` before the publish tier.
+    - id: example.prd.document-search
+      kind: informed_by
+    - id: component-profile-postgresql-reusable
+      kind: evaluates
 ---
 
-# DB-001: Which database should the document-search service use?
+# Which database should the document-search service use?
 
 ## Context
 
 A small team is building a document-search service that stores documents
 and their metadata and serves interactive queries from a web application. The
-team already runs a relational database for its other services and wants to
-avoid operating a second kind of store unless the benefit is clear. This brief
-covers the choice of database engine for the service. Where it is hosted is a
-separate decision and out of scope.
+team already runs a relational database for its other services, and wants a
+second kind of store only if the benefit is clear.
+
+The question is which database engine the service uses. Where it is hosted is
+a separate decision.
 
 | Bound | Source | Effect on the choice |
 |-------|--------|----------------------|
@@ -32,11 +37,12 @@ owner decides.
 
 ## Options
 
-- **Extend the existing relational engine.** Use the engine already in
-  production for the service's tables. Evidence: the engine's technology brief.
-- **PostgreSQL.** A separate relational engine with a native binary JSON type.
-  Evidence: PostgreSQL technology brief (component-profile-postgresql-reusable).
-- **Status quo plus a search index.** Keep the current engine and add a
+- Extending the existing relational engine means using the engine already in
+  production for the service's tables. Evidence: none yet; its technology
+  brief is not written.
+- PostgreSQL is a separate relational engine with a native binary JSON type.
+  Evidence: PostgreSQL technology brief.
+- The status quo plus a search index keeps the current engine and adds a
   separate search service for metadata queries. Evidence: none yet.
 
 ## Evaluation
@@ -53,7 +59,7 @@ their own briefs before the comparison is complete.
 ## Recommendation
 
 **Recommendation**: Do not decide yet. PostgreSQL meets the transaction and
-metadata bounds on the public record, but the existing engine has not been
+metadata bounds on the public record. The existing engine has not been
 researched, and it carries no added operating cost. Write the existing
 engine's technology brief, then re-evaluate.
 
@@ -70,6 +76,6 @@ recommendation.
 
 ## Evidence
 
-| Reference | Kind | Revision | Used for |
-|-----------|------|----------|----------|
-| PostgreSQL technology brief (component-profile-postgresql-reusable) | Technology brief | example | Transactions, semi-structured metadata |
+| Reference | Kind | Used for |
+|-----------|------|----------|
+| PostgreSQL technology brief | Technology brief | Transactions, semi-structured metadata |

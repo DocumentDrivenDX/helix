@@ -80,7 +80,7 @@ audiences and page shapes; each adds only what is particular to it.
   keyed by path and section; a `ddx.review.deps` hash is artifact-to-artifact,
   keyed by artifact id. Pages are not graph nodes and carry no `ddx:`
   frontmatter; the record lives in the page header, as `ddx.review` lives in
-  frontmatter, so there is no second store (CONTRACT-001).
+  frontmatter, so there is no second store.
 - **Distribution.** documentor lives in the HELIX repository under
   `tools/documentor/`, outside the skill: plug-in packaging copies only
   `skills/helix/`, so no install carries it. An adopting repository runs it

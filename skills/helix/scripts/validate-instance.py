@@ -11,10 +11,14 @@ Usage:
 Checks run, in order:
   frontmatter        ddx.id, ddx.type/ddx.activity, ddx.authoring.home
   required_sections  each catalog section id must be an H2 in the instance
-  pattern_checks     regex entries {pattern, expected, message[, severity]}
-                     where expected is 0 (must not match) or >=N
+  pattern_checks     regex entries {pattern, expected, message[, severity, in]}
+                     where expected is 0 (must not match) or >=N; `in: ddx.<field>`
+                     (a top-level field) searches that value instead of the body
+                     (skipped when there is no ddx block), and `pattern: id_format`
+                     is the type's id_format.pattern as a full match, with in: ddx.<field>
   automated_checks   rule entries {check, type, field[, severity, message]}
                      with type unique_constraint, module_boundaries, ux_coverage, findings_sources,
+                     scope_amendments,
                      reader_views, limits_table, or not_equals plus `value`;
                      other rule types are reported as unsupported without failing
   placeholder        leftover template markers ([TODO], TBD, [Fill in], ...)
@@ -26,8 +30,9 @@ Checks run, in order:
                      finding for (structured_blocks.py); `assessment-tables.py` keeps the
                      Markdown tables equal to them
   figures            `{basis=... accessed=... source=...}` attribute lists on figures: basis is
-                     published, third-party, or not-published; the first two need source and a
-                     YYYY-MM-DD accessed date (figure_attributes.py)
+                     published, third-party, not-published, or derived; the first two need source
+                     and a YYYY-MM-DD accessed date, derived needs inputs and method
+                     (figure_attributes.py)
   visuals            each fenced `visual` block (and each Mermaid block naming `%% id:`): an id that
                      is present, well formed, and unique; a body naming a `source`, or a `kind`,
                      `form`, and `question`; a form of its kind (umf.visual 1.5.0). A kind and form
@@ -36,7 +41,10 @@ Checks run, in order:
   prose              for a type people read (meta.yml prose.audience: human), the voice
                      profile's limits and phrase lists in workflows/voice.yml:
                      long sentences, crowded paragraphs, overfull cells, avoided phrases, and a
-                     word budget when meta.yml sets prose.budget_words. Warnings unless
+                     word budget when meta.yml sets prose.budget_words; and, unless meta.yml
+                     sets prose.style: false, the human-facing avoid list (style_rules.py:
+                     reversals, slogan closers, narration, em dashes, bold-label bullets,
+                     record ids, and the rest) as `prose.style`. Warnings unless
                      --strict-prose or the project's .helix.yml sets `prose: {strict: true}`.
                      Other types, agent context and history, are not audited, nor is a path
                      the project lists in `.helix.yml` prose.exempt. Resolve findings with
@@ -55,16 +63,17 @@ Scope variants: when the instance sets `ddx.scope` and the type's
 Pinned links: under `--tier publish`, when the type declares
 `validation.pin_links: {kinds: [...]}`, every `ddx.links` mapping whose `kind`
 is listed must carry `rev` (a `git:<commit>` or `sha256:<hex>` revision), so an
-issued document is reproducible from pinned sources. `pin-sources.py` fills
-and verifies pins. The flow profile's `validation.default` tier softens content
-findings to warnings until `--tier publish` is requested; lifecycle status
-selects nothing. `pin-sources.py` fills and verifies pins.
+issued document can be checked against its pinned sources (and, for `git:`
+pins and `sha256:` content still in history, reproduced from them).
+`pin-sources.py` fills and verifies pins.
 
-Validation tiers (graph profiles, ADR-017): when the instance sets
-`ddx.status: draft` and its flow's profile (`.helix.yml` `flows[].profile`,
-default software-delivery) does not run `all` checks at draft, content checks
-(required_sections, pattern_checks, automated_checks, placeholder) are reported
-as warnings; frontmatter checks stay blocking. Any other status runs every check.
+Validation tiers (graph profiles, ADR-017): when the flow's profile
+(`.helix.yml` `flows[].profile`, default software-delivery) does not list `all`
+in `validation.default` and `--tier publish` is not given, blocking content
+findings (sections, patterns, rules, placeholders, prose) are reported as
+warnings; frontmatter, link and structured-block findings stay blocking. This
+applies after --strict-prose, so a strict prose finding blocks only at the
+publish tier in such a flow. Lifecycle status selects nothing.
 
 Exit codes: 0 = no blocking findings, 1 = blocking findings, 2 = usage or
 resolution error (instance unreadable, type or catalog unresolvable).
@@ -85,6 +94,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prose_audit  # noqa: E402  (sibling module, found beside this script)
 import figure_attributes  # noqa: E402  (sibling module: {basis=... accessed=... source=...} on figures)
 import structured_blocks  # noqa: E402  (sibling module: assessment and recommendations blocks)
+import style_rules  # noqa: E402  (sibling module: the human-facing style rules check-deliverable.py also applies)
 
 try:
     import yaml
@@ -177,13 +187,13 @@ def split_frontmatter(text: str) -> tuple[dict | None, str, int]:
     end = text.find("\n---\n", 4)
     if end < 0:
         return None, text, 1
-    raw = text[4:end]
+    raw = text[4:end + 1]  # keep the last line break: YAML reads `id: |` values with it
     body = text[end + 5:]
     try:
         data = yaml.safe_load(raw) or {}
     except (yaml.YAMLError, ValueError, TypeError) as e:  # ValueError: e.g. `date: 2026-02-30`
         die(f"front matter is not valid YAML ({type(e).__name__}: {e})")
-    return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 4
+    return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 3
 
 
 def strip_fences(body: str) -> str:
@@ -323,6 +333,11 @@ def ddx_of(fm: dict | None) -> dict:
     return ddx if isinstance(ddx, dict) else {}
 
 
+def has_ddx(fm: dict | None) -> bool:
+    """Whether the document has a `ddx:` block; an absent or empty `ddx:` counts as none."""
+    return (fm or {}).get("ddx") is not None
+
+
 def normalized_links(ddx: dict) -> list:
     """ddx.links with a legacy `target:` read as `id:` when `id` is absent; [] when links is absent, empty
     or not a list (check_links reports a non-list)."""
@@ -336,7 +351,7 @@ def check_frontmatter(fm: dict | None, report: Report) -> None:
     # Prose and unrelated frontmatter remain valid; graph addressability is
     # optional, not a housekeeping warning. Explicit ddx blocks still obey the
     # identity and authoring-home contract so edits cannot silently fork sources.
-    if fm is None or fm.get("ddx") is None:  # absent or empty `ddx:`
+    if not has_ddx(fm):
         return
     ddx = fm.get("ddx")
     if not isinstance(ddx, dict):
@@ -625,6 +640,30 @@ def check_findings_sources(body: str, base: int, severity: str, report: Report) 
             fail(f"Claim has no Source: {cells[claim] if claim < len(cells) else ''}", i)
 
 
+
+def check_scope_amendments(body: str, base: int, severity: str, report: Report) -> None:
+    """A present Scope Amendments table gives each request a YYYY-MM-DD Date and what answers it."""
+    lines = strip_fences(body).splitlines()
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"##[ \t]+Scope Amendments[ \t]*", l)), None)
+    if start is None:
+        return
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"##[ \t]", lines[i])), len(lines))
+    rows = [(i, [c.strip() for c in lines[i].strip().strip("|").split("|")])
+            for i in range(start + 1, end) if lines[i].lstrip().startswith("|")]
+    rows = [(i, cells) for i, cells in rows if not all(re.fullmatch(r":?-+:?", c) for c in cells)]
+    header = [slugify(c) for c in rows[0][1]] if rows else []
+    if "date" not in header or "answered_by" not in header:
+        report.add(severity, "scope_amendments", "Scope Amendments needs a table with Date and Answered By columns",
+                   base + (rows[0][0] if rows else start))
+        return
+    date, answered = header.index("date"), header.index("answered_by")
+    for i, cells in rows[1:]:
+        cell = lambda k: cells[k] if k < len(cells) else ""
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cell(date)):
+            report.add(severity, "scope_amendments", f"Amendment date {cell(date)!r} is not YYYY-MM-DD", base + i)
+        if cell(answered).lower() in {"", "-", "n/a", "none"}:
+            report.add(severity, "scope_amendments", "Amendment has no Answered By: name the finding, question or brief", base + i)
+
 READER_VIEWS = ("Risk & Compliance", "Finance", "IT Operations", "Apps Dev")
 
 
@@ -690,7 +729,26 @@ def check_limits_table(body: str, base: int, severity: str, report: Report) -> N
         report.add(severity, "limits_table", "the Limits of the Position table needs at least one row", base + start)
 
 
-def check_rule_entries(key: str, entries: list, body: str, base: int, report: Report) -> None:
+def pattern_text(where: object, body: str, fm: dict | None) -> str | None:
+    """The text a pattern check searches: the body, or one `ddx.<field>` value.
+
+    None means skip the check: the document has no `ddx:` block, and graph
+    membership is optional. A missing or null field reads as "".
+    """
+    where = str(where)
+    if where == "body":
+        return body
+    field = where[4:] if where.startswith("ddx.") else ""
+    if not field or "." in field:
+        raise ValueError(f"unknown pattern_checks `in: {where}`; use `body` or a top-level `ddx.<field>`")
+    if not has_ddx(fm):
+        return None
+    value = ddx_of(fm).get(field)
+    return "" if value is None else str(value)
+
+
+def check_rule_entries(key: str, entries: list, body: str, base: int, report: Report,
+                       fm: dict | None = None, id_pattern: str | None = None) -> None:
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
             continue
@@ -698,11 +756,25 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
         severity = normalize_severity(entry.get("severity"), report, check)
         message = str(entry.get("message") or entry.get("description") or check)
         if "pattern" in entry:
-            matches = list(re.finditer(str(entry["pattern"]), body))
+            pattern, where = str(entry["pattern"]), str(entry.get("in", "body"))
+            whole = pattern == "id_format"  # the type's own id_format.pattern, matched against the whole value
+            if whole and (not id_pattern or where == "body"):
+                report.add("blocking", f"catalog.{check}", "`pattern: id_format` needs id_format.pattern in meta.yml and `in: ddx.<field>`")
+                continue
+            if whole:
+                pattern = id_pattern
+            try:
+                text = pattern_text(where, body, fm)
+            except ValueError as err:
+                report.add("blocking", f"catalog.{check}", str(err))
+                continue
+            if text is None:
+                continue
+            matches = ([m] if (m := re.fullmatch(pattern, text)) else []) if whole else list(re.finditer(pattern, text))
             expected = entry.get("expected", ">0")
             if not expected_ok(len(matches), expected):
-                line = line_of(body, matches[0].start(), base) if matches else None
-                report.add(severity, check, f"{message} (pattern /{entry['pattern']}/ matched {len(matches)}, expected {expected})", line)
+                line = (line_of(body, matches[0].start(), base) if matches else None) if where == "body" else 1
+                report.add(severity, check, f"{message} (pattern /{pattern}/ matched {len(matches)}, expected {expected})", line)
             continue
         field = entry.get("field")
         rule = entry.get("type")
@@ -712,6 +784,8 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
             check_module_boundaries(body, base, severity, report)
         elif rule == "findings_sources":
             check_findings_sources(body, base, severity, report)
+        elif rule == "scope_amendments":
+            check_scope_amendments(body, base, severity, report)
         elif rule == "limits_table":
             check_limits_table(body, base, severity, report)
         elif rule == "reader_views":
@@ -849,6 +923,19 @@ def prose_audited(meta: dict, instance: Path, settings: dict, root: Path | None)
     return True
 
 
+def check_prose_style(units: list, avoid: dict, severity: str, report: Report) -> None:
+    """The human-facing avoid list (voice.yml) on the units the prose audit reads, with style_rules.py's rules.
+    The voice profile's own phrases (`avoid`) are reported as prose.avoid, so they are masked here, not reported twice."""
+    listed = re.compile("|".join(rf"(?<![\w-]){re.escape(p)}(?![\w-])" for p in avoid) or r"(?!)", re.I)
+    for unit in units:
+        text = listed.sub(" ", prose_audit.MENTION.sub(" ", unit.text))
+        parts = [text] if unit.kind == "cell" else prose_audit.sentences(text)
+        found = [(m, unit.item) for m in style_rules.bold_label(unit.item)] if unit.item else []
+        found += [(m, part) for part in parts for m in style_rules.prose_slop(part)]
+        for message, where in found:
+            report.add(severity, "prose.style", f"{message}: {prose_audit.snippet(where)}", unit.line)
+
+
 def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool, report: Report) -> None:
     """Audit the prose against the type's voice profile (workflows/voice.yml)."""
     voice_path = activities.parent / "voice.yml"
@@ -863,9 +950,12 @@ def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool
     if limits is None:
         return
     severity = "blocking" if strict else "warning"
-    found = prose_audit.audit(body, base, limits, prose_audit.phrases(voice), prose.get("skip_lines"))
-    for check, message, line in found:
+    units = prose_audit.units(body, base, prose.get("skip_lines"))
+    avoid = prose_audit.phrases(voice)
+    for check, message, line in prose_audit.audit(body, base, limits, avoid, parsed=units):
         report.add(severity, check, message, line)
+    if prose.get("style", True):
+        check_prose_style(units, avoid, severity, report)
 
 
 # --- main ---------------------------------------------------------------------
@@ -904,13 +994,15 @@ def main() -> int:
     report = Report()
     check_frontmatter(fm, report)
     check_links(fm, profile, report)
+    authored = fm  # pattern checks read fields as written: an absent `links` is not `[]`
     if ddx:  # later checks read the links as check_links does
         fm = {**fm, "ddx": {**ddx, "links": normalized_links(ddx)}}
     structured_blocks.check(fm, type_id, args.instance, report.add, publish=args.tier == "publish")
     structural = len(report.findings)
     markdown = str((entry["meta"].get("output") or {}).get("format") or "markdown").lower() == "markdown"
     check_required_sections(validation.get("required_sections") or [], template, body, markdown, report)
-    check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report)
+    check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report, authored,
+                       (entry["meta"].get("id_format") or {}).get("pattern"))
     check_rule_entries("automated_checks", validation.get("automated_checks") or [], body, base, report)
     check_placeholders(body, base, report)
     check_delivery_history(text, 1, report)

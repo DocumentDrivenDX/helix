@@ -54,6 +54,11 @@ validation:
       severity: blocking
       description: When present, Findings has a Claims table with a Source column, filled for every claim
 
+    - check: scope_amendments
+      type: scope_amendments
+      severity: blocking
+      description: When present, Scope Amendments has a YYYY-MM-DD Date and an Answered By for every row
+
   pattern_checks:
     - pattern: "\\*\\*Question\\*\\*:"
       expected: ">=1"

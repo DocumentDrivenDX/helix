@@ -98,10 +98,12 @@ consuming graph grants `governing` explicitly in its own marker or profile.
 Implemented (Phase 1): `deliverable` and `decision-brief` declare
 `validation.pin_links`. At the publish tier every `ddx.links` mapping of kind `informed_by`, `evaluates`, or
 `supported_by` must carry `rev`: `git:<commit>` (content recoverable) or
-`sha256:<hex>` (content verifiable only), never a branch or tag name. A link
+`sha256:<hex>` (content verifiable, and recoverable while that version is in
+the source's git history), never a branch or tag name. A link
 may carry `graph:` for a source in another graph; the runtime resolves it and
 `pin-sources.py` reports it without failing. `skills/helix/scripts/pin-sources.py`
-provides `pin` (fill revs from git history), `check` (verify pins resolve,
+provides `pin` (fill `git:` revs from git history, or `sha256:` revs with
+`--sha256` for a branch that will be rebased), `check` (verify pins resolve,
 report drift), and `materialize` (write each source as it was at its rev, so
 any renderer builds from pinned content). Markdown stays the authoring medium;
 presentation stays separate from semantics and reuses the present workflow and

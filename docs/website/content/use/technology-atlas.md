@@ -185,10 +185,18 @@ A figure can end with an attribute list that says where it came from:
 ```
 
 `basis` is `published` when the maker states it, `third-party` when someone else
-estimated it, or `not-published` when the record was searched and the figure is
-absent. Unless the basis is `not-published`, the attribute list needs a `source`
-and an `accessed` date in `YYYY-MM-DD` form. `validate-instance.py` checks every
-attribute list that names one of these fields, and skips code and comments.
+estimated it, `not-published` when the record was searched and the figure is
+absent, or `derived` when a calculation on other figures produces it. A `published` or
+`third-party` figure needs a `source` and an `accessed` date in `YYYY-MM-DD`
+form. A `derived` figure needs `inputs`, the figures it uses, and
+`method`, the formula or script, so a reader can recompute it:
+
+```markdown
+| Cost per million tokens | 0.42 USD | {basis=derived inputs="GPU price; tokens per day" method="analysis/cost_model.py"} |
+```
+
+`validate-instance.py` checks every attribute list that names one of these
+fields, and skips code and comments.
 
 This notation is HELIX's own. It is not part of DITA or its Markdown profiles,
 and a DITA processor drops it.
@@ -218,7 +226,9 @@ publish tier, every `evaluates`, `supported_by`, and `informed_by` link needs a
 named in `based_on` needs one too.
 
 1. Commit the sources, then run `pin-sources.py pin` on the document. It writes
-   the commit each unpinned link last changed in.
+   the commit each unpinned link last changed in. On a branch that will be
+   rebased or squash-merged, run `pin <doc> --sha256` instead: it writes a hash of
+   each source's bytes, which no rebase orphans.
 2. Run `validate-instance.py --tier publish` on the document.
 3. Later, run `pin-sources.py check` to see whether a source has changed since
    the pin. A changed source never rewrites the document: it keeps the content

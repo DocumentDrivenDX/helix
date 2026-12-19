@@ -25,7 +25,7 @@
       "slug": "catalog-reachable",
       "pass": false,
       "evidence": "screenshots/30-catalog-reachable-response.png",
-      "notes": "Genie attempted to read directories in the user's workspace (datahelix, .helix, templates) rather than resolving paths relative to its own skill bundle at /Workspace/.assistant/skills/helix/references/activities/. Failed to find the catalog. Reveals a path-resolution gap: Genie Code does not auto-mount sibling directories of SKILL.md for skill use. See follow-up bead helix-<TBD>."
+      "notes": "Genie attempted to read directories in the user's workspace (example-project, .helix, templates) rather than resolving paths relative to its own skill bundle at /Workspace/.assistant/skills/helix/references/activities/. Failed to find the catalog. Reveals a path-resolution gap: Genie Code does not auto-mount sibling directories of SKILL.md for skill use. See follow-up bead helix-<TBD>."
     },
     {
       "slug": "smoke-routing",

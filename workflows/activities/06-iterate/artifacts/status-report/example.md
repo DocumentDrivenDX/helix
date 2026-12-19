@@ -28,13 +28,13 @@ ddx:
 
 | ID | Workstream | Tier | Outcome | Status | Evidence |
 |----|------------|------|---------|--------|----------|
-| WS-1-good | WS-1 | 🟢 Good | A real anonymized pilot export imports with validated rows | done | Three anonymized fixtures committed under `fixtures/pilot/`; US-003 test suite green (14 tests, each citing its AC); live demo at review |
+| WS-1-good | WS-1 | 🟢 Good | A real anonymized pilot export imports with validated rows | done | Three anonymized fixtures committed under `fixtures/pilot/`; import story's test suite green (14 tests, each citing its AC); live demo at review |
 | WS-1-better | WS-1 | 🔵 Better | Upload p95 latency watch item on pilot dashboard | dropped | Traded 9 Jun per trade rules to protect WS-1-good after error-class count doubled |
 | WS-1-best | WS-1 | 🟣 Best | Per-row error messages include remediation hints | dropped | First drop under trade rules, 4 Jun |
 
 ## Changes and Trades
 
-- WS-1-best dropped 4 Jun, WS-1-better dropped 9 Jun — both per the plan's
+- WS-1-best dropped 4 Jun, WS-1-better dropped 9 Jun, both per the plan's
   trade order (Best first, then Better), called by the Delivery Lead. No
   Good-tier escalations.
 

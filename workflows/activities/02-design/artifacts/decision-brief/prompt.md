@@ -6,7 +6,7 @@ the decision is made. The brief is advisory.
 
 ## Storage Location
 
-Store at: `docs/helix/02-design/decision-brief-DB-{number}-{decision-name}.md`,
+Store at: `docs/helix/02-design/DB-{number}-{decision-name}.md`,
 or the path the flow's graph profile sets for this type (`locations:`).
 
 ## Purpose
@@ -31,25 +31,35 @@ owner; do not argue the decision away inside the brief.
    choices can vary independently (what to build on, where to run it), write
    two briefs or two clearly separate sections.
 2. **Collect the bounds.** From the project's requirements, approved ADRs, and
-   [[concerns]], list what narrows the choice. Cite each by id or path.
+   [[concerns]], list what narrows the choice. Name each by what it says and
+   link it in `ddx.links`.
 3. **List the options,** including the status quo and any option a reviewer
    will ask "why not?" about.
-4. **Gather evidence.** Cite technology briefs and component profiles by
-   pinned revision. Evidence from outside the project is advisory; it informs
-   the evaluation and does not set a requirement.
+4. **Gather evidence.** Name technology briefs and component profiles by
+   title and link each in `ddx.links`. Evidence from outside the project is
+   advisory; it informs the evaluation and does not set a requirement.
 5. **Evaluate every option on the same criteria,** drawn from the bounds. A
-   cell with no evidence says Unknown.
+   cell with no evidence says Unknown. A price or other figure that ages
+   states its currency or unit and carries `{basis=... accessed=...
+   source=...}`. A figure computed from others (a cost per unit, a
+   break-even, a total) carries `{basis=derived inputs="..." method="..."}`
+   naming in words (not record ids) the cited figures it uses, and the
+   formula or script, so a reviewer can recompute it.
 6. **Recommend.** One option for this context, its conditions, why it beats
    the strongest alternative, and what would change it.
 7. **Record risks and unknowns** with a route. An owner, date, or figure
    appears only if a project artifact states it.
-8. **Pin the evidence** before publishing: every reference carries the revision
-   it was read at.
+8. **Pin the evidence** before publishing: every `informed_by`, `evaluates`, or
+   `supported_by` entry in `ddx.links` carries the revision it was read at.
 
-## Writing for the reviewer
+## Writing for the person deciding
 
-The reader is a reviewer, often outside the team, who will check the argument
-not the author. Plain words, claims in the sentence, citations after. State
+The reader is the person deciding, often outside the team, who will check the
+argument. The brief uses the `human-facing` voice (`workflows/voice.yml`), so
+record ids and revisions stay out of the text. For a brief that means: the
+title is the decision as a question with no id prefix, the brief's own id is
+`ddx.id`, and each cited document's id and pinned revision is its `ddx.links`
+entry. Plain words, claims in the sentence, citations after. State
 the recommendation first in Recommendation, not in a closing paragraph, and
 say what would change it. Do not inflate a conditional recommendation into a
 certainty.
