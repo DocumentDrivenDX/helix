@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from documentor import visuals
+from documentor.architecture import estate
 from documentor.cli import main
 from documentor.architecture.model import (
     DEFAULT_THEME,
@@ -62,6 +64,167 @@ def test_evidence_that_no_longer_holds_is_reported(tmp_path: Path) -> None:
         "element db: evidence file missing.py does not exist",
         "element api: app.py no longer contains 'ROUTER'",
         "element ui: no evidence",
+    ]
+
+
+@pytest.fixture
+def cross_repo_model(tmp_path: Path) -> tuple[Path, Path, Path]:
+    root, peer = tmp_path / "project", tmp_path / "peer"
+    root.mkdir()
+    peer.mkdir()
+    (root / "app.py").write_text("LOCAL_SERVICE = 1\n")
+    (peer / "app.py").write_text("PEER_SERVICE = 1\n")
+    (root / ".helix.yml").write_text(
+        "flows: [{id: helix, root: docs/helix}]\n"
+        "publish:\n"
+        "  audiences: [developer]\n"
+        "  views: artifact\n"
+        "  skip: [developer/index, developer/architecture, developer/walkthrough, developer/developer-guide]\n"
+    )
+    source = root / "docs/helix/02-design/architecture-model.toml"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        '''
+[system]
+id = "shop"
+
+[repos]
+shop = "../old-checkout"
+payments = "../peer"
+
+[[element]]
+id = "shop"
+name = "Shop"
+kind = "system"
+status = "built"
+evidence = [{ repo = "shop", path = "app.py", contains = "LOCAL_SERVICE" }]
+
+[[element]]
+id = "billing"
+name = "Billing"
+kind = "container"
+status = "built"
+owner = "payments"
+system = "payments"
+evidence = [{ repo = "payments", path = "app.py", contains = "PEER_SERVICE" }]
+
+[[relation]]
+from = "shop"
+to = "billing"
+label = "pays"
+status = "built"
+evidence = [
+    { path = "app.py", contains = "LOCAL_SERVICE" },
+    { repo = "payments", path = "app.py", contains = "PEER_SERVICE" },
+]
+''',
+        encoding="utf-8",
+    )
+    return root, peer, source
+
+
+def test_both_checks_accept_local_and_peer_evidence(
+    cross_repo_model: tuple[Path, Path, Path],
+) -> None:
+    root, peer, source = cross_repo_model
+    assert main(["views", "--check", "--root", str(root)]) == 0
+    assert main(["check", "--root", str(root)]) == 0
+    model = load(source)
+    assert model.elements["billing"].system == "payments"
+    diagram = render(model, View("map", "LR", ("shop", "billing")))
+    assert "class billing platform" in diagram
+    assert "class shop shop" in diagram
+    assert "class billing payments" not in diagram
+    source.write_text(source.read_text().replace('"../peer"', json.dumps(str(peer))))
+    assert model_problems(load(source), root) == []
+
+
+@pytest.mark.parametrize(
+    ("checkout", "expected"),
+    [
+        ("project", "relation shop -> billing: app.py no longer contains 'LOCAL_SERVICE'"),
+        ("peer", "relation shop -> billing: payments:app.py no longer contains 'PEER_SERVICE'"),
+    ],
+)
+def test_mixed_evidence_checks_each_checkout(
+    cross_repo_model: tuple[Path, Path, Path], checkout: str, expected: str
+) -> None:
+    root, peer, source = cross_repo_model
+    folder = root if checkout == "project" else peer
+    (folder / "app.py").write_text("UNRELATED = 1\n")
+    assert expected in model_problems(load(source), root)
+
+
+def test_missing_file_is_distinct_from_unavailable_checkout(
+    cross_repo_model: tuple[Path, Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, peer, _ = cross_repo_model
+    (peer / "app.py").unlink()
+    with pytest.raises(SystemExit) as missing:
+        main(["views", "--check", "--root", str(root)])
+    assert missing.value.code == 1
+    assert "evidence file payments:app.py does not exist" in capsys.readouterr().out
+
+    peer.rmdir()
+    expected = "evidence payments:app.py is unverifiable (repo 'payments' not available)"
+    with pytest.raises(SystemExit) as unavailable:
+        main(["views", "--check", "--root", str(root)])
+    assert unavailable.value.code == 1
+    assert expected in capsys.readouterr().out
+    assert main(["check", "--root", str(root)]) == 1
+    assert expected in capsys.readouterr().out
+
+
+def test_unknown_owner_and_evidence_repo_are_rejected(
+    cross_repo_model: tuple[Path, Path, Path],
+) -> None:
+    root, _, source = cross_repo_model
+    source.write_text(source.read_text().replace('payments = "../peer"\n', ""))
+    problems = model_problems(load(source), root)
+    assert "element billing: unknown owner payments" in problems
+    assert "element billing: unknown evidence repo 'payments' for app.py" in problems
+
+
+def test_qualified_evidence_stays_inside_its_checkout(
+    cross_repo_model: tuple[Path, Path, Path],
+) -> None:
+    root, peer, source = cross_repo_model
+    (peer / "app.py").unlink()
+    (peer / "app.py").symlink_to(root / "app.py")
+    assert "element billing: evidence path payments:app.py must stay inside its checkout" in (
+        model_problems(load(source), root)
+    )
+
+
+def test_estate_and_visuals_keep_the_evidence_repository(
+    cross_repo_model: tuple[Path, Path, Path],
+) -> None:
+    # app.py exists in both checkouts; each citation must keep naming its own repository.
+    root, _, source = cross_repo_model
+    peer_model = (
+        '[system]\nid = "payments"\n'
+        '[[element]]\nid = "payments"\nname = "Payments"\nkind = "system"\nstatus = "built"\n'
+        '[[element]]\nid = "shop"\nname = "Shop"\nkind = "system"\nstatus = "built"\nsystem = "shop"\n'
+        '[[relation]]\nfrom = "shop"\nto = "payments"\nlabel = "is paid by"\nstatus = "built"\n'
+        'evidence = [{ path = "pay.py", contains = "PEER_SERVICE" }]\n'
+    )
+    findings = estate.Findings()
+    systems = {
+        "shop": estate.load_system({"id": "shop", "repo": "shop"}, source.read_text(), "a", findings),
+        "payments": estate.load_system({"id": "payments", "repo": "payments"}, peer_model, "b", findings),
+    }
+    pairs = estate.check_claims(systems, findings)
+    assert findings.blocking == 0
+    page = estate.render({}, systems, pairs, findings)
+    assert "| shop | payments | pays | is paid by | `shop: app.py`, `payments: app.py`, `payments: pay.py` |" in page
+
+    projection = visuals.Projection(root, source)
+    assert projection.node("billing")["evidence"] == [
+        {"repo": "payments", "path": "app.py", "contains": "PEER_SERVICE"}
+    ]
+    assert projection.edges(["shop", "billing"])[0]["evidence"] == [
+        {"path": "app.py", "contains": "LOCAL_SERVICE"},
+        {"repo": "payments", "path": "app.py", "contains": "PEER_SERVICE"},
     ]
 
 

@@ -58,14 +58,33 @@ form = "network"                    # optional, flowcharts: `pipeline` when the 
 
 Rules:
 
-- **File evidence names a file and a string it must contain.** Cite the narrowest string that names the thing (a class, a setting name, a dependency line). The check verifies each cited file and allows whitespace to reflow. Both `built` and `placeholder` require file evidence.
+- **File evidence names a file and a string it must contain.** Cite the narrowest string that names the thing (a class, a setting name, a dependency line). The check verifies each cited file and allows whitespace to reflow. Both `built` and `placeholder` require file evidence. Evidence without `repo` uses the current project root.
 - **A plan reference documents a `decided` or `unknown` element or relation.** Use `source = { kind = "plan", ref = "Search rollout, step 2" }` with a non-empty reference. These statuses require file evidence or a plan reference. `documentor views --check` and `documentor check` report each plan reference as unverified without failing the check. Any file evidence on the same claim still has to pass.
-- **Owner decides the color.** An element is the project's own (`owner` = the `[system]` id: the accent outline), a `person`, or `platform` (everything the project uses but does not build). Systems and containers default to the project's own; stores and externals default to `platform`. A data project whose tables are its product sets `owner` on its own stores.
+- **Owner decides the color.** An element can belong to the current project (use the `[system]` id for the accent outline), a `person`, `platform`, or a repository alias declared in `[repos]`. Peer repositories use the same styling as `platform`. Systems and containers default to the current project. Stores and externals default to `platform`. A data project whose tables are its product sets `owner` on its own stores.
 - **Status is drawn.** `built` is solid; a `placeholder` (a stand-in such as static entitlements) and a `decided` element take the project's lifecycle colors; `unknown` is dashed.
 - **A view holds at most 15 elements.** Omitting `type` selects `flowchart`, even when the elements have tiers and zones. For a larger architecture view, declare `type = "deployment"` in its `[[view]]` and give every element a positive `tier` and a `zone`. Without a hand-drawn `plate`, this view can hold up to **40 elements**, the ceiling for `umf.visual` 1.5.0 `flow/architecture`, with at most 15 on any one tier (a tier is one row of boxes). A hand-drawn plate keeps the 15-element limit. In a `flow/architecture` visual, use `node.parts[]` for internal sub-components and `presentation = "implicit"` for cross-cutting foundation bindings. Split a denser view. A relation is drawn in every view that holds both ends.
 - **Only the text between markers is generated.** A view sits between `<!-- architecture-view: <id> -->` and `<!-- /architecture-view -->` in its document. The project's generator writes it; the project's check fails when it is stale.
 - **Declared systems are claimed.** When `[system] facts` names a script, its `declared_facts(root)` returns short keys for what the configuration declares (an MCP server, an app resource, a private package: whatever the project's configuration can name). Each key must appear in an element's `facts`, and each claim must still be declared, so a system added to the configuration without a place in the views fails the check. The script is the project's own; HELIX defines only the contract.
 - **No host, credential, or identifier belongs in the model.** Names of workspace objects are fine; connection strings and tokens are not.
+
+## Evidence from another checkout
+
+Declare peer checkout paths in `[repos]`. A relative checkout path starts at the current project root. A citation's `path` starts inside the selected checkout. If `repo` names the model's own `[system]` id, the citation uses the active project root even when `[repos]` records a different location for that alias, so one `[repos]` table can list every repository in the estate, its own included. Cite a peer's code only when the claim cannot wait for the peer's own model: the check then needs that checkout, in CI as well.
+
+```toml
+[repos]
+billing = "../billing"
+
+[[element]]
+id = "ledger"
+name = "Billing ledger"
+kind = "store"
+status = "built"
+owner = "billing"
+evidence = [{ repo = "billing", path = "schema/ledger.sql", contains = "CREATE TABLE ledger" }]
+```
+
+Relations use the same citation syntax. Every cited file must be present and contain its string. When a checkout is unavailable, the checks report its evidence as unverifiable and fail. Place the checkout at its declared path before checking. The `system` field continues to name another model's system for estate composition.
 
 ## View types
 
@@ -205,7 +224,7 @@ id = "ledger"
 repo = "example-org/ledger"
 ```
 
-`documentor estate check --config estate.toml` composes the models and fails when a connection is **one-sided**: A's model has a relation to an element marked `system = "B"`, and B's model has no relation in the same direction to an element marked `system = "A"`. Each repository keeps its own model checked against its own code; the estate checks that the repositories agree about each other. A model that names a system the estate does not include is a warning: the list of those is the estate's backlog.
+`documentor estate check --config estate.toml` composes the models and fails when a connection is **one-sided**: A's model has a relation to an element marked `system = "B"`, and B's model has no relation in the same direction to an element marked `system = "A"`. Each repository keeps its own model checked against its own code, and against a peer's checkout only where a citation names it with `repo`; the estate checks that the repositories agree about each other. A model that names a system the estate does not include is a warning: the list of those is the estate's backlog.
 
 `documentor estate render --config estate.toml --out <page>` writes the landscape: one node per system with its repository, one edge per agreed connection (dashed when either side is not `built`), a table of the models with the commit each was read at, and each connection as both sides state it. The page lives where the estate is governed (for the client, the engagement hub's architecture workstream) and is regenerated when any model moves; its first line names every model and commit it was built from.
 

@@ -27,7 +27,7 @@ We will define one architecture model format in the catalog (`workflows/referenc
 The record's sources are meetings and vendor material, graded by evidence; the built systems' sources are code. A drawn landscape in the record can only restate what someone remembered. A composed one cites a model at a commit, and that model cites the code.
 
 ### Over one shared model for all repositories
-A shared model is owned by nobody and checked against no code. Keeping each model beside the code it cites keeps the evidence check local and the pull request that changes the code the one that updates the model.
+A shared model is owned by nobody and checked against no code. Keeping each model beside the code it cites keeps the evidence check local and the pull request that changes the code the one that updates the model. A model may still cite a peer's code with a `repo`-qualified citation; that check then needs the peer's checkout, so it is the exception, not the way connections are evidenced.
 
 ### Over trusting one side's claim
 Two models that each pass their own check can still disagree about each other. Requiring both sides to state a connection turns "the diagram is wrong" into a check that names both repositories.

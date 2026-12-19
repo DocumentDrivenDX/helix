@@ -122,7 +122,7 @@ class Projection:
         e = self.elements[ident]
         node = {"id": ident, "label": e["name"], "detail": e.get("detail"), "role": self.role(e),
                 "status": e.get("status"), **extra,
-                "evidence": [{"path": x["path"], "contains": x["contains"]} for x in e.get("evidence", [])]}
+                "evidence": [{"repo": x.get("repo"), "path": x["path"], "contains": x["contains"]} for x in e.get("evidence", [])]}
         return _clean(node)
 
     def edges(self, ids: list[str]) -> list[dict]:
@@ -136,7 +136,7 @@ class Projection:
                 edge = {"id": ident, "from": r["from"], "to": r["to"], "label": r.get("label"), "why": r.get("why"),
                         "status": r.get("status"),
                         "kind": "return" if r.get("dashed") or r.get("kind") == "return" else None,
-                        "evidence": [{"path": x["path"], "contains": x["contains"]} for x in r.get("evidence", [])]}
+                        "evidence": [{"repo": x.get("repo"), "path": x["path"], "contains": x["contains"]} for x in r.get("evidence", [])]}
                 out.append(_clean(edge))
         return out
 
