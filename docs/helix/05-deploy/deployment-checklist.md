@@ -21,7 +21,7 @@
 | Config | No tracked secrets in repo | `git grep -nE 'OPENROUTER_API_KEY|ANTHROPIC_API_KEY|sk-[a-zA-Z0-9]'` returns only documentation | [ ] |
 | Config | Plugin manifest version matches the tag | `grep '"version"' .claude-plugin/plugin.json` | [ ] |
 | Data | Every doc shipped as a real example still exists at its listed path | `uv run scripts/generate-reference.py` (validates HELIX_REAL_EXAMPLES paths) | [ ] |
-| Ops | `ddx work --dry-run` produces a coherent next-action summary against the release tag | `ddx work --dry-run` | [ ] |
+| Ops | `ddx work --dry-run` produces a coherent next-action summary against the release tag (DDx runtime install check) | `ddx work --dry-run` | [ ] |
 | Ops | Release notes draft exists and references the tag | `docs/helix/05-deploy/release-notes.md` | [ ] |
 | Ops | Demos still record cleanly | `cd website && bash record-demos.sh` (when demos changed in the release) | [ ] |
 
@@ -41,7 +41,7 @@
 |-----------------|-----------------|---------------------|--------|
 | Public site root reachable | HTTP 200 | `curl -fsS -o /dev/null -w '%{http_code}' https://documentdrivendx.github.io/helix/` | [ ] |
 | Released artifact pages render | HTTP 200 with expected H1 | `curl -fsS https://documentdrivendx.github.io/helix/artifacts/contract/ \| grep -q "DDx"` | [ ] |
-| Plugin install from tag works | A fresh clone of the tag installs and `ddx work --dry-run` runs | Manual: clone tag, run `ddx install helix --local . --force`, then `ddx work --dry-run` | [ ] |
+| Plugin install from tag works (DDx runtime install check) | A fresh clone of the tag installs and `ddx work --dry-run` runs | Manual: clone tag, run `ddx install helix --local . --force`, then `ddx work --dry-run` | [ ] |
 | `ddx work` against a sample work item succeeds (DDx runtime install check) | `NEXT_ACTION` is one of the documented values | `ddx work --dry-run` in a sample repo | [ ] |
 | No regressions in deterministic tests | All pass | `bash tests/validate-skills.sh` against the tag | [ ] |
 

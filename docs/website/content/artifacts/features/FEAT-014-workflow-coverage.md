@@ -76,10 +76,10 @@ recordings as release evidence.
 - **Current situation**: FEAT-013 confirms the install path. Beyond
   install, nobody knows whether the runtimes actually produce the
   right HELIX artifact behavior. Manual spot-checks during Genie e2e
-  on 2026-05-16 already surfaced one real product bug (Genie could
-  not resolve bundle-relative catalog paths; resolved 2026-05-17 by the
-  inline §Catalog Resolution table). Without a workflow test suite, every shipped change to
-  SKILL.md, templates, or runtime adapters is unverified.
+  on 2026-05-16 already surfaced one real gap (Genie could not
+  resolve bundle-relative catalog paths). Without a workflow test
+  suite, every shipped change to SKILL.md, templates, or runtime
+  adapters is unverified.
 - **Pain points**:
   1. No deterministic check that the routing skill actually routes
      real user prompts to the right mode on each runtime.
@@ -167,7 +167,7 @@ plus a `test-procedure-<scenario>.md` for each scenario covering
 the manual browser steps.
 
 [RT-03]. Where a runtime cannot satisfy a scenario's requirements
-(e.g. Copilot CLI long-form authoring), the runtime's
+(e.g. Genie catalog reads, Copilot CLI long-form authoring), the runtime's
 scenario MUST emit a skip with an explicit `<runtime>:<reason>`
 label (e.g. `genie:catalog-unreachable`) rather than fail
 silently.
@@ -337,10 +337,8 @@ implementations, harness entry, release).
 
 ## Edge Cases and Error Handling
 
-- **Genie catalog reachability regresses**: the gap was resolved
-  2026-05-17; if scenarios 2/4/5/6 on Genie again fail to read the
-  catalog, tag them `genie:catalog-unreachable` per RT-03 and treat
-  the failure as a runtime gap.
+- **Genie catalog reachability**: Genie may fail to read catalog files by bundle-relative path; scenarios
+  2/4/5/6 are affected. Tag such failures `genie:catalog-unreachable` per RT-03 and treat them as a runtime gap, not a release blocker.
 - **Copilot CLI long-form authoring**: scenarios 2, 3, 5 on
   Copilot CLI MUST allow up to three turns. If still failing,
   emit `copilot-cli:multi-file-authoring` skip and document an
@@ -358,7 +356,7 @@ implementations, harness entry, release).
 | Metric | Target | Measurement |
 |---|---|---|
 | Static-coverage scenarios passing | 13 / 13 across all 5 runtimes | `just workflow-test` exit 0 |
-| Functional-coverage scenarios passing | 13 / 13 on DDx + Claude Code + Codex CLI (minimum); Copilot CLI ≥ 7 of 13; Genie ≥ 4 of 13 | `TEST_FUNCTIONAL=1 just workflow-test-functional` per release tag |
+| Functional-coverage scenarios passing | 13 / 13 on DDx + Claude Code + Codex CLI (minimum); Copilot CLI ≥ 7 of 13; Genie ≥ 4 of 13 (catalog reads are a runtime gap; see Edge Cases) | `TEST_FUNCTIONAL=1 just workflow-test-functional` per release tag |
 | Real-world prompt coverage | Top-5 patterns from TP-014-A §4 each have ≥ 1 scenario or per-scenario variant | per-scenario fixture audit |
 | Recording freshness | ≥ 1 captured recording per (runtime × scenario) per release tag | `tests/workflows/<runtime>/recordings/` inspection |
 
@@ -383,11 +381,8 @@ implementations, harness entry, release).
 - **TP-014-A** (real-world patterns appendix) — defines the four
   extensions (5b, 7d, 8, 9) and the four refusal hardenings
   (SCN-15..18).
-- **Genie catalog reachability** — resolved 2026-05-17 by the
-  inline §Catalog Resolution table (below).
-- **`skills/helix/SKILL.md`** §Catalog Resolution (provides inline
-  artifact-type index supporting common queries without filesystem
-  traversal) and §Operating Discipline (four new refusal rules
+- **`skills/helix/SKILL.md`** §Catalog Resolution (the lookup order
+  for artifact types) and §Operating Discipline (four new refusal rules
   matching SCN-15..18).
 
 ## Relationships

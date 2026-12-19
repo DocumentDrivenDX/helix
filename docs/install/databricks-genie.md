@@ -191,8 +191,7 @@ routing table and the mode contracts.
 
 **Step 2.** "Using HELIX, list the artifact types defined under activity
 01-frame." Expected: the 01-frame types (compliance-requirements through
-validation-checklist), which are inlined in the skill's Catalog
-Resolution table and need no filesystem traversal.
+validation-checklist).
 
 **Step 3.** Smoke-test a routing decision against a real project:
 
@@ -226,10 +225,9 @@ bash tests/workflows/genie/run-scenarios.sh
 
 ## Known limitations
 
-- Genie's filesystem tool does not auto-resolve bundle-relative paths
-  outside the inline Catalog Resolution table, so reads of a template
-  body at `references/activities/.../template.md` may fail; the inline
-  index covers the common queries.
+- Genie's filesystem tool does not auto-resolve bundle-relative paths,
+  so reads of a template body at `references/activities/.../template.md`
+  may fail. Treat such a failure as a runtime gap.
 - User-level custom instructions can shadow HELIX behavior. If Genie
   reasons about an unrelated local workspace path, your workspace has a
   user custom instruction biasing path lookups. Clear or scope those

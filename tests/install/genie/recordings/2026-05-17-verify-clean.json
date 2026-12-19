@@ -3,7 +3,7 @@
   "attempt": "clean-instructions",
   "helix_version": "0.4.1",
   "skill_change": "Same v0.4.1 SKILL.md as v041 attempt — §Catalog Resolution table with all 44 artifact types inlined, 4 refusal rules in §Operating Discipline.",
-  "operator_action": "Cleared the Genie Code user-level custom instruction referencing HELIX/DataHelix and /Users/.../datahelix/; deleted the /Users/erik.labianca@synaptiq.ai/datahelix workspace folder.",
+  "operator_action": "Cleared the Genie Code user-level custom instruction referencing HELIX/DataHelix and /Users/.../example-project/; deleted the /Users/<operator>/example-project workspace folder.",
   "workspace_host": "https://adb-7405619521761591.11.azuredatabricks.net",
   "target_path": "/Workspace/.assistant/skills/helix",
   "operator": "easel",
