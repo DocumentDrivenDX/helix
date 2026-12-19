@@ -12,6 +12,7 @@ own tests already have in CI.
 import importlib.util
 import re
 import tomllib
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,6 +23,7 @@ STATUSES = frozenset({"built", "placeholder", "decided", "unknown"})
 PLAN_STATUSES = frozenset({"decided", "unknown"})
 # A view past this many elements is split, not shrunk (diagram-design.md).
 MAX_VIEW_ELEMENTS = 15
+MAX_DEPLOYMENT_ELEMENTS = 40
 
 # Colors when the model sets no [theme]: a neutral palette, one accent for the project's own code.
 DEFAULT_THEME = {
@@ -355,8 +357,18 @@ def _view_problems(model: Model) -> list[str]:
         problems += [
             f"{owner}: unknown element {e}" for e in view.elements if e not in model.elements
         ]
-        if len(view.elements) > MAX_VIEW_ELEMENTS:
-            problems.append(f"{owner}: {len(view.elements)} elements, ceiling {MAX_VIEW_ELEMENTS}")
+        ceiling = (
+            MAX_DEPLOYMENT_ELEMENTS if view.type == "deployment" and not view.plate
+            else MAX_VIEW_ELEMENTS
+        )
+        if len(view.elements) > ceiling:
+            problems.append(f"{owner}: {len(view.elements)} elements, ceiling {ceiling}")
+        elif ceiling == MAX_DEPLOYMENT_ELEMENTS:  # a tier is one row of boxes: past 15 they have no width
+            tiers = Counter(model.elements[e].tier for e in view.elements if e in model.elements)
+            problems += [
+                f"{owner}: tier {tier} holds {n} elements, ceiling {MAX_VIEW_ELEMENTS} per tier; move some to another tier"
+                for tier, n in sorted(tiers.items()) if n > MAX_VIEW_ELEMENTS
+            ]
         if view.present and view.type != "deployment":
             problems.append(f"{owner}: present = true needs a deployment view (each element with a tier and zone)")
         if view.journey and view.present and view.journey not in model.journeys:
