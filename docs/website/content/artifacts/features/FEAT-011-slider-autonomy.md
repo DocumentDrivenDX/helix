@@ -22,11 +22,11 @@ ddx:
     - helix.prd
     - FEAT-006
   review:
-    self_hash: 4c002252461365e888c584aca1b2dcf51ac957bf84573e94724acffab8c807af
+    self_hash: e4dae37114b3ca848116962cbdce7e2c6c3bfa5b41a271d3b0136740f5ae979e
     deps:
-      FEAT-006: ead00d4608416d00d76887e39846e171279363f520f7c830da631830aa7dda3d
-      helix.prd: 48c38800e987ab54c72d79dcd9ceed6e20afbd197b87c05699c51b49f3cd1f41
-    reviewed_at: "2026-10-04T02:22:28Z"
+      FEAT-006: 586fb1752596bcef4e882431edcb69bf67db3ec362a482a32baab6505dca598d
+      helix.prd: 0e0e39a9ec590dcc5761abd9102f9bc0a42a71799ff4c174bc67a732955706ea
+    reviewed_at: "2026-12-19T00:49:57Z"
 ```
 
 # Feature Specification: FEAT-011 — Slider Autonomy
@@ -95,10 +95,11 @@ A workflow resolves the active autonomy level in this order, first match wins:
 
 1. **Per-invocation override** — the level passed with the request (e.g. an
    `--autonomy high` argument or an explicit instruction in the prompt).
-2. **Artifact frontmatter / project policy** — an `autonomy:` value declared in
-   the governing artifact's frontmatter or in the project's policy artifact
-   (runtime-neutral markdown the project commits).
-3. **Runtime default** — `medium`.
+2. **Artifact frontmatter** — an `autonomy:` value in the governing artifact's
+   frontmatter.
+3. **Project policy** — `.helix.yml` `autonomy: <level>` or
+   `autonomy.level: <level>`.
+4. **Runtime default** — `medium`.
 
 `CLAUDE.md` (or any runtime-specific instruction file) is **not** part of this
 chain. The autonomy signal must be expressible in runtime-neutral artifacts so
@@ -163,7 +164,7 @@ seven-activity loop into one generic prompt."
 
 | AC ID | Given | When | Then |
 |-------|-------|------|------|
-| FEAT-011-AC1 | a request with no autonomy argument and no frontmatter `autonomy:` | a HELIX action resolves the level | the level is `medium` |
+| FEAT-011-AC1 | a request with no autonomy argument, no frontmatter `autonomy:`, and no `.helix.yml` autonomy level | a HELIX action resolves the level | the level is `medium` |
 | FEAT-011-AC2 | a request carrying `--autonomy high` and a governing artifact whose frontmatter says `autonomy: low` | the level is resolved | the per-invocation override wins (`high`) |
 | FEAT-011-AC3 | autonomy `high` and no `concerns.md` for a web-app product | a frame/input pass runs | `concerns.md` is created with inferred concerns recorded as assumptions, with no interactive prompt |
 | FEAT-011-AC4 | autonomy `high` and two equal-authority artifacts that truly contradict | the workflow reaches the conflict | the workflow stops and surfaces the contradiction (hard stop), it does not pick a side silently |
@@ -193,8 +194,9 @@ seven-activity loop into one generic prompt."
 
 - HELIX ships the policy, not the agency. The runtime executes; HELIX states
   how often it should pause and what it may never skip.
-- The autonomy signal lives only in runtime-neutral artifacts. No `CLAUDE.md`
-  dependency, no slider-config file, no CLI flag owned by HELIX.
+- The autonomy signal lives only in runtime-neutral places: the invocation, a
+  governing artifact's frontmatter, and `.helix.yml`. No `CLAUDE.md`
+  dependency, no separate slider-config file, no CLI flag owned by HELIX.
 
 ## Dependencies
 

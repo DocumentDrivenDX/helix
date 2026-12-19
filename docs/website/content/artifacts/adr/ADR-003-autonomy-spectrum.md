@@ -44,11 +44,14 @@ how often a workflow pauses for confirmation; it never changes which activities
 run or whether a hard stop is honored.
 
 We fix the resolution precedence as: **per-invocation override → the
-`autonomy:` block in `.helix.yml` → runtime default (`medium`)**. The marker's
-`autonomy:` block is the sole project-policy source; governing-artifact
-frontmatter is not in the chain. The autonomy signal lives only in
-runtime-neutral artifacts. `CLAUDE.md` and runtime-specific instruction files
-are explicitly excluded from the chain.
+governing artifact's frontmatter `autonomy:` → project policy in `.helix.yml`
+(`autonomy: <level>` or `autonomy.level: <level>`) → runtime default
+(`medium`)**. When the artifact and the project policy disagree, the artifact
+wins and the divergence is recorded as an alignment finding. A value other than
+the three levels counts as unset; the workflow reports its source (the file, or
+the invocation), the value, and the level used. The autonomy signal lives only
+in runtime-neutral artifacts. `CLAUDE.md` and runtime-specific instruction
+files are explicitly excluded from the chain.
 
 We bind two invariants to every level:
 
@@ -62,8 +65,8 @@ We bind two invariants to every level:
 At `high`, a workflow additionally **infers concern selection** when none is
 declared, recording the inference as an assumption rather than pausing to ask.
 
-**Key Points**: three fixed positions | precedence chain is override → marker
-`autonomy:` → default, excludes artifact frontmatter and CLAUDE.md |
+**Key Points**: three fixed positions | precedence chain is override →
+artifact frontmatter → `.helix.yml` → default, excludes CLAUDE.md |
 checkpoint density only | hard stop + never-collapse-loop invariants | high
 autonomy infers concerns
 
@@ -74,6 +77,7 @@ autonomy infers concerns
 | Single fixed behavior (always-ask or always-autonomous) | Simplest to describe | Contradicts the PRD spectrum goal; unusable for both learning and one-shot contexts | Rejected: PRD requires a spectrum |
 | Numeric/continuous slider (0–100) | Fine-grained | No meaningful semantics per value; impossible to test deterministically; invites per-step bikeshedding | Rejected: three positions are testable and sufficient |
 | New vocabulary (`ask-first`/`guided`/`yolo`) | Evocative | Forks the existing `low`/`medium`/`high` already used in `input.md`, creating drift | Rejected: reuse the established vocabulary |
+| Project policy only (`.helix.yml` is the sole source; artifact frontmatter excluded) | One place to look | A governing artifact cannot set a stricter level for its own work; contradicts FEAT-011, TD-011 and the skill, which read artifact frontmatter | Rejected: the nearer governing artifact wins |
 | Store autonomy in `CLAUDE.md` / runtime config | Convenient per-runtime | Breaks runtime-neutrality (PRD R-4); same project would behave differently across runtimes | Rejected: signal must be runtime-neutral |
 | **Three positions, precedence chain, two invariants** | Reuses existing vocab, testable, runtime-neutral, auditable | Requires restoring FEAT-011/TD-011 and re-blessing CONTRACT-002 | **Selected: smallest governed policy that satisfies the PRD** |
 
@@ -102,7 +106,7 @@ autonomy infers concerns
 | Success Metric | Review Trigger |
 |----------------|----------------|
 | No dangling FEAT-011 / TD-011 references remain | Any action or contract still cites a missing autonomy artifact |
-| Active level resolves deterministically by the precedence chain | An action resolves autonomy from `CLAUDE.md` or a runtime config |
+| Active level resolves deterministically by the precedence chain | An action resolves autonomy from `CLAUDE.md` or a runtime config, or ignores an artifact or `.helix.yml` level |
 | High-autonomy runs infer concerns and still honor hard stops | A high-autonomy run overwrites `concerns.md` or passes a hard stop |
 | Every required activity runs at every level | A high-autonomy run skips an activity or flattens the loop |
 
