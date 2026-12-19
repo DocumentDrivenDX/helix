@@ -154,7 +154,7 @@ publication.
 - Whether `component-profile` generalizes in place or gets a sibling.
 - Where profile files live (`workflows/profiles/` proposed).
 - The UMF and `umf-visual` contracts (need pointers).
-- Whether the Synaptiq Atlas repository depends on the plugin catalog by
+- Whether an atlas repository depends on the plugin catalog by
   version or vendors a profile file.
 
 ## 11. Scenario test
