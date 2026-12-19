@@ -390,7 +390,7 @@ set +e; uvpy "$pinner" check "$repo/publications/hashed.md" >"$tmp/hashed.out" 2
 sed -i.bak 's/rev: sha256:ABC$/rev: git:1234567/' "$repo/publications/hashed.md"
 cp "$repo/publications/hashed.md" "$tmp/hashed.before"
 set +e; uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; rc=$?; set -e
-[ "$rc" = 1 ] && grep -q "content cannot be shown to match" "$tmp/hashed.out" && cmp -s "$repo/publications/hashed.md" "$tmp/hashed.before" \
+[ "$rc" = 1 ] && grep -q "is not in this clone" "$tmp/hashed.out" && cmp -s "$repo/publications/hashed.md" "$tmp/hashed.before" \
   || fail "pin should not replace a git rev whose commit is gone, since its content cannot be compared (exit $rc):
 $(cat "$tmp/hashed.out")"
 printf 'uncommitted\n' >> "$repo/knowledge/plain.md"
@@ -432,7 +432,7 @@ printf 'edit two\n' >> "$repo/knowledge/plain.md" && git -C "$repo" commit -qam 
 git -C "$repo" reset -q --soft "$base" && git -C "$repo" commit -qm "squashed with an edit"
 cp "$repo/publications/hashed.md" "$tmp/hashed.before"
 set +e; uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; rc=$?; set -e
-[ "$rc" = 1 ] && grep -q "content cannot be shown to match" "$tmp/hashed.out" && cmp -s "$repo/publications/hashed.md" "$tmp/hashed.before" \
+[ "$rc" = 1 ] && grep -q "content differs from the source now" "$tmp/hashed.out" && cmp -s "$repo/publications/hashed.md" "$tmp/hashed.before" \
   || fail "pin must not re-point an orphaned pin at changed content (exit $rc):
 $(cat "$tmp/hashed.out")"
 set +e; uvpy "$pinner" check "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; set -e

@@ -244,8 +244,10 @@ def main(argv: list[str]) -> int:
                 if not commit:
                     print(f"MISSING   {ident}: {rel} has no commit; commit it before pinning"); status = 1; continue
                 new = f"git:{commit}"
-            if orphaned and show(repo, rev[4:], rel) != pinned_content(repo, new, rel):
-                print(f"MISSING   {ident}: {rev} is not in this branch's history and its content cannot be shown to match {rel} now; review the source and re-pin by hand"); status = 1; continue
+            old = show(repo, rev[4:], rel) if orphaned else None
+            if orphaned and (old is None or old != pinned_content(repo, new, rel)):
+                why = "its commit is not in this clone (a shallow clone, or gone)" if old is None else "its content differs from the source now"
+                print(f"MISSING   {ident}: {rev} is not in this branch's history and {why}; review the source and re-pin by hand"); status = 1; continue
             at = rev_slot(text, i)
             if at is None:
                 print(f"MISSING   {ident}: cannot place rev safely (flow form, alias, or a nested last value); add rev by hand"); status = 1; continue
