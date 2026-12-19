@@ -6,16 +6,20 @@ ddx:
   depends_on:
     - helix.architecture
   review:
-    self_hash: c27ab556fb2dbebb8ab0b5050a060080599304a31d45596132f8f4d717aa2258
+    self_hash: 7d49d349f849460007547f2d2d5e80f7d4bf8ddeedbae726d96e2703bd3c94fc
     deps:
-      helix.architecture: 49f65c706c77f174496e63379eb42676296da9527a504c90a81c204746968b0c
-    reviewed_at: "2026-05-15T04:11:24Z"
+      helix.architecture: 2d7d57b9685b60f74e4689ec87a1f8e183d34966e4aa1ae834c2dd3fe4b350cb
+    reviewed_at: "2026-12-19T00:52:46Z"
 ---
 # Security Architecture — DDx Agent Execution Surface
 
 **Scope**: `ddx-server` and the agent-execution surface that HELIX delegates
 to (`ddx agent execute-bead`, `ddx agent ddx work`, `ddx server workers`).
 **Status**: Complete
+
+> This describes the DDx runtime's execution surface. This repository does not
+> run its own work through that runtime or its tracker; `.ddx/beads.jsonl` and
+> `.ddx/exec-runs.jsonl` below are the runtime's stores, not HELIX's.
 
 ## Decision
 
