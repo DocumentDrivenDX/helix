@@ -302,15 +302,20 @@ PYEOF
 git -C "$repo" rm -qf publications/next.md && git -C "$repo" commit -q -m "drop next"
 echo "OK: pin fills blank and orphaned revs in place"
 
-# A cited source whose front matter breaks after a git pin is still found at its pinned revision.
-printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$repo/knowledge/brk.md"
-printf -- '---\nddx:\n  id: DEL-005\n  links:\n    - id: brk\n      kind: informed_by\n---\n# Cites brk\n' > "$repo/publications/brk.md"
-git -C "$repo" add . && git -C "$repo" commit -q -m brk
-uvpy "$pinner" pin "$repo/publications/brk.md" >/dev/null 2>&1 && git -C "$repo" commit -qam "pin brk" || fail "pin brk should succeed"
-printf -- '---\nddx: true\n---\n# Brk\n\nedited\n' > "$repo/knowledge/brk.md" && git -C "$repo" commit -qam "break brk"
-uvpy "$pinner" check "$repo/publications/brk.md" 2>/dev/null | grep -q "^ok        brk git:" || fail "check should find a broken source at its pinned revision"
-uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&1 && grep -q original "$tmp/brk/knowledge/brk.md" \
-  || fail "materialize should write the broken source's pinned bytes"
+# A cited source whose front matter breaks after a pin, of either scheme, is still found at its pinned content.
+for scheme in git sha256; do
+  flag=; [ "$scheme" = sha256 ] && flag=--sha256
+  printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$repo/knowledge/brk.md"
+  printf -- '---\nddx:\n  id: DEL-005\n  links:\n    - id: brk\n      kind: informed_by\n---\n# Cites brk\n' > "$repo/publications/brk.md"
+  git -C "$repo" add . && git -C "$repo" commit -q -m "brk $scheme"
+  uvpy "$pinner" pin "$repo/publications/brk.md" $flag >/dev/null 2>&1 && git -C "$repo" commit -qam "pin brk" || fail "pin brk ($scheme) should succeed"
+  printf -- '---\nddx: true\n---\n# Brk\n\nedited\n' > "$repo/knowledge/brk.md" && git -C "$repo" commit -qam "break brk"
+  uvpy "$pinner" check "$repo/publications/brk.md" 2>/dev/null | grep -q "^ok        brk $scheme:" || fail "check should find a broken source at its pinned $scheme revision"
+  rm -rf "$tmp/brk"
+  uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&1 && grep -q original "$tmp/brk/knowledge/brk.md" \
+    || fail "materialize should write the broken source's pinned bytes ($scheme)"
+  git -C "$repo" rm -qf knowledge/brk.md publications/brk.md && git -C "$repo" commit -q -m "drop brk"
+done
 echo "OK: a source broken after its pin is still found"
 
 # A bracketed filename is a literal path, never a pattern matching another file's commit.

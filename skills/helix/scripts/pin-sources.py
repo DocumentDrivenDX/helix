@@ -96,10 +96,10 @@ def index(repo: Path) -> tuple[set[str], dict[str, str | None], list[str]]:
 
 
 def declared_at(repo: Path, rev: str, skipped: list[str], ident: str) -> str | None:
-    """The not-indexed file that declared `ident` as its ddx.id at a git: rev, so a source whose front
-    matter broke after the pin is still found."""
-    for rel in skipped if rev.startswith("git:") else []:
-        blob = show(repo, rev[4:], rel)
+    """The not-indexed file that declared `ident` as its ddx.id in its pinned content, so a source whose
+    front matter broke after the pin is still found."""
+    for rel in skipped if PIN_RE.match(rev) else []:
+        blob = pinned_content(repo, rev, rel)
         try:
             if blob is not None and str(read_ddx(blob.decode("utf-8"))[1].get("id")) == ident:
                 return rel
