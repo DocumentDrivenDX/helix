@@ -21,7 +21,8 @@ an id two files declare, is missing. A tracked file whose front matter cannot be
 read is named and its `ddx.id` is not indexed. Revisions are `git:<commit>`
 (content is recoverable) or `sha256:<hex>` (content is verifiable only).
 
-Exit codes: 0 ok, 1 a pinned source is missing or unresolvable, 2 usage error.
+Exit codes: 0 ok, 1 a pinned source is missing or unresolvable, 2 usage or input error (the document's
+own front matter cannot be read, or it is not inside a git repository).
 """
 from __future__ import annotations
 
@@ -99,7 +100,7 @@ def declared_at(repo: Path, rev: str, skipped: list[str], ident: str) -> str | N
 
 
 def path_shaped(ident: str) -> bool:
-    return "/" in ident or ident.endswith(".md")
+    return "/" in ident or ident.endswith(".md") or ".md#" in ident
 
 
 def resolve(tracked: set[str], ids: dict[str, str | None], repo: Path, doc: Path, ident: str) -> str | None:
@@ -134,8 +135,13 @@ def rev_line(text: str, i: int) -> tuple[int, str] | None:
     one-line-ending scalar, so the line after it is still inside the entry."""
     m = FM.match(text)
     root = yaml.compose(m.group(1), Loader=yaml.SafeLoader)
-    ddx = next(v for k, v in root.value if k.value == "ddx")
-    item = next(v for k, v in ddx.value if k.value == "links").value[i]
+    ddx = next((v for k, v in root.value if k.value == "ddx"), None)  # None: ddx came from a merge key
+    key, seq = next(((k, v) for k, v in getattr(ddx, "value", []) if k.value == "links"), (None, None))
+    if seq is None or seq.start_mark.index < key.end_mark.index:  # missing, or `links:` is an alias
+        return None
+    item = seq.value[i]
+    if item.start_mark.index < seq.start_mark.index:  # the entry is an alias (`- *x`)
+        return None
     if not isinstance(item, yaml.MappingNode) or item.flow_style or not item.value:
         return None
     if any(v.start_mark.index < k.end_mark.index for k, v in item.value):  # an alias points elsewhere
@@ -170,9 +176,9 @@ def main(argv: list[str]) -> int:
     status = 0
     inserts: list[tuple[int, str, tuple[int, str]]] = []
     for i, link in links(ddx):
-        ident, rev = str(link.get("id") or ""), str(link.get("rev") or "")
-        if not ident:
-            print(f"MISSING   links.{i}: has no id"); status = 1; continue
+        ident, rev = link.get("id") or "", str(link.get("rev") or "")
+        if not isinstance(ident, str) or not ident:
+            print(f"MISSING   links.{i}: has no string id"); status = 1; continue
         if link.get("graph"):
             print(f"external  {ident}: graph {link['graph']}; resolved by the runtime"); continue
         rel = resolve(tracked, ids, repo, doc, ident)
@@ -193,7 +199,7 @@ def main(argv: list[str]) -> int:
                 print(f"MISSING   {ident}: {rel} has no commit; commit it before pinning"); status = 1; continue
             at = rev_line(text, i)
             if at is None:
-                print(f"MISSING   {ident}: link not in multi-line form; add rev by hand"); status = 1; continue
+                print(f"MISSING   {ident}: cannot place rev safely (flow form, alias, or a nested last value); add rev by hand"); status = 1; continue
             inserts.append((at[0], f"{at[1]}rev: git:{commit}\n", (i, f"git:{commit}")))
             print(f"pinned    {ident} git:{commit}")
             if git(repo, "status", "--porcelain", "--", rel).strip():
