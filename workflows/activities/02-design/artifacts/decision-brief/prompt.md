@@ -43,8 +43,8 @@ owner; do not argue the decision away inside the brief.
    states its currency or unit and carries `{basis=... accessed=...
    source=...}`. A figure computed from others (a cost per unit, a
    break-even, a total) carries `{basis=derived inputs="..." method="..."}`
-   naming the cited figures it uses and the formula or script, so a reviewer
-   can recompute it.
+   naming in words (not record ids) the cited figures it uses, and the
+   formula or script, so a reviewer can recompute it.
 6. **Recommend.** One option for this context, its conditions, why it beats
    the strongest alternative, and what would change it.
 7. **Record risks and unknowns** with a route. An owner, date, or figure
