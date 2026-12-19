@@ -544,6 +544,14 @@ perl -0pe 's/^  id: DB-001\n/  id: |\n    DB-001\n/m' "$tmpdir/db.md" >"$tmpdir/
 db_case "$tmpdir/db-newline-id.md" 1 "^BLOCKING +pattern_checks.0 " \
   "a ddx.id with a trailing newline is not exactly DB-nnn (full match, not \$)"
 awk 'f >= 2; /^---$/ {f++}' "$db_src" >"$tmpdir/db-no-fm.md"
+for chomp in '|' '|-'; do  # the id as the last key: the front matter's last line break is YAML's
+  { printf -- '---\nddx:\n  type: decision-brief\n  authoring:\n    home: repo\n  id: %s\n    DB-001\n---\n' "$chomp"; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-last-id.md"
+  if [ "$chomp" = '|' ]; then
+    db_case "$tmpdir/db-last-id.md" 1 "^BLOCKING +pattern_checks.0 " "a last-key ddx.id with a trailing newline is not exactly DB-nnn"
+  else
+    db_case "$tmpdir/db-last-id.md" 0 "" "a last-key ddx.id written with |- is exactly DB-nnn"
+  fi
+done
 db_case "$tmpdir/db-no-fm.md" 0 "" "a decision brief without a ddx block is valid prose; the ddx.id check is skipped"
 { printf -- '---\ntitle: A brief\n---\n'; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-other-fm.md"
 db_case "$tmpdir/db-other-fm.md" 0 "" "unrelated front matter does not make the ddx.id check apply"
@@ -560,6 +568,14 @@ db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern
 sed -i.bak 's/^      in: ddx.authoring.home$/      in: body/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
 db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*id_format" \
   "pattern: id_format against the body is a catalog error"
+# A pattern check reads fields as written: absent or null links are empty, not the text `[]`.
+perl -0pi -e 's/    - pattern: id_format\n      in: body\n/    - pattern: ".+"\n      in: ddx.links\n/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+grep -q 'in: ddx.links' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml" || fail "the links pattern fixture did not apply"
+for links in '' '  links:\n'; do
+  { printf -- "---\nddx:\n  id: DB-001\n  type: decision-brief\n  authoring:\n    home: repo\n$links---\n"; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-no-links.md"
+  db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db-no-links.md" 1 "^BLOCKING +pattern_checks.0 " \
+    "a pattern check requiring links should block when links are ${links:+null}${links:-absent}"
+done
 
 # The guard docsync runs on a shared draft's edits. docsync hands it a copy outside the project.
 guard="$repo_root/skills/helix/scripts/assessment-tables-guard"

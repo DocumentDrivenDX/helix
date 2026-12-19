@@ -180,13 +180,13 @@ def split_frontmatter(text: str) -> tuple[dict | None, str, int]:
     end = text.find("\n---\n", 4)
     if end < 0:
         return None, text, 1
-    raw = text[4:end]
+    raw = text[4:end + 1]  # keep the last line break: YAML reads `id: |` values with it
     body = text[end + 5:]
     try:
         data = yaml.safe_load(raw) or {}
     except (yaml.YAMLError, ValueError, TypeError) as e:  # ValueError: e.g. `date: 2026-02-30`
         die(f"front matter is not valid YAML ({type(e).__name__}: {e})")
-    return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 4
+    return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 3
 
 
 def strip_fences(body: str) -> str:
@@ -945,13 +945,14 @@ def main() -> int:
     report = Report()
     check_frontmatter(fm, report)
     check_links(fm, profile, report)
+    authored = fm  # pattern checks read fields as written: an absent `links` is not `[]`
     if ddx:  # later checks read the links as check_links does
         fm = {**fm, "ddx": {**ddx, "links": normalized_links(ddx)}}
     structured_blocks.check(fm, type_id, args.instance, report.add, publish=args.tier == "publish")
     structural = len(report.findings)
     markdown = str((entry["meta"].get("output") or {}).get("format") or "markdown").lower() == "markdown"
     check_required_sections(validation.get("required_sections") or [], template, body, markdown, report)
-    check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report, fm,
+    check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report, authored,
                        (entry["meta"].get("id_format") or {}).get("pattern"))
     check_rule_entries("automated_checks", validation.get("automated_checks") or [], body, base, report)
     check_placeholders(body, base, report)

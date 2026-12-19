@@ -38,7 +38,7 @@ except ImportError:  # pragma: no cover
     print("error: PyYAML is not available; run this script with `uv run --script`, or work by hand (workflows/references/without-scripts.md)", file=sys.stderr); sys.exit(2)
 
 PIN_KINDS = {"informed_by", "evaluates", "supported_by"}
-FM = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+FM = re.compile(r"\A---\n(.*?\n)---\n", re.S)  # keeps the last line break, as YAML reads it
 
 
 def git(repo: Path, *args: str) -> str:
