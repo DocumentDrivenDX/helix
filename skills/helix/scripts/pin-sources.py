@@ -45,8 +45,8 @@ try:
 except ImportError:  # pragma: no cover
     print("error: PyYAML is not available; run this script with `uv run --script`, or work by hand (workflows/references/without-scripts.md)", file=sys.stderr); sys.exit(2)
 
-PIN_KINDS = {"informed_by", "evaluates", "supported_by"}
 PIN_RE = re.compile(r"^(git:[0-9a-f]{7,40}|sha256:[0-9a-f]{64})$")  # as structured_blocks.PIN_RE
+PIN_KINDS = {"informed_by", "evaluates", "supported_by"}
 FM = re.compile(r"\A---\n(.*?\n)---\n", re.S)  # keeps the last line break, as YAML reads it
 
 
