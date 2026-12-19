@@ -51,7 +51,7 @@ class Claim:
     target: str
     label: str
     status: str
-    evidence: tuple[str, ...]
+    evidence: tuple[str, ...]  # "<repository>: <path>"; unqualified evidence is the stating system's own
 
 
 @dataclass
@@ -131,7 +131,7 @@ def load_system(entry: dict, text: str, commit: str, findings: Findings) -> Syst
         other = source.get("system") or target.get("system")
         if not other:
             continue
-        evidence = tuple(e["path"] for e in relation.get("evidence", []))
+        evidence = tuple(f'{e.get("repo") or system.id}: {e["path"]}' for e in relation.get("evidence", []))
         if target.get("system"):
             system.claims.append(Claim(system.id, target["system"], relation.get("label", ""), relation.get("status", ""), evidence))
         else:
@@ -206,7 +206,7 @@ def render(config: dict, systems: dict[str, System], pairs: list[tuple[Claim, Cl
             "| From | To | The caller's model says | The callee's model says | Evidence |", "|---|---|---|---|---|"]
     for claim, match in pairs:
         other = match.label if match else "nothing"
-        evidence = ", ".join(f"`{claim.source}: {p}`" for p in claim.evidence) + (", " + ", ".join(f"`{claim.target}: {p}`" for p in match.evidence) if match and match.evidence else "")
+        evidence = ", ".join(f"`{e}`" for e in claim.evidence + (match.evidence if match else ()))
         out.append(f"| {claim.source} | {claim.target} | {claim.label} | {other} | {evidence} |")
     warnings = [m for sev, _, m in findings.items if sev == "warning"]
     if warnings:

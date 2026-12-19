@@ -1,6 +1,6 @@
 <!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-12-08/agent-gemini/6e50c609fdf85867 -->
 <!-- helix:gap artifact:architecture -->
-<!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
+<!-- helix:source src/documentor/visuals.py sha256:390047e996a626ec -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
@@ -9,10 +9,10 @@
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/theme.py sha256:17adf6a5c35f2e4d -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
-<!-- helix:source src/documentor/architecture/model.py sha256:26b2a965fcf57b63 -->
-<!-- helix:source src/documentor/architecture/views.py sha256:fa615ece72bb9f83 -->
+<!-- helix:source src/documentor/architecture/model.py sha256:c12a0ce856767e79 -->
+<!-- helix:source src/documentor/architecture/views.py sha256:0ef0d309be363c7d -->
 <!-- helix:source src/documentor/architecture/draft.py sha256:011428f478bbe9d4 -->
-<!-- helix:source src/documentor/architecture/estate.py sha256:00bdd63951c4abf6 -->
+<!-- helix:source src/documentor/architecture/estate.py sha256:401a49a4125654e0 -->
 <!-- helix:source src/documentor/architecture/tour.py sha256:80f840c2fe35c2c1 -->
 <!-- helix:source pyproject.toml sha256:4e102999500e371e -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
@@ -21,7 +21,7 @@
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
 <!-- helix:source docs/helix/01-frame/prd.md#requirements sha256:faab177063c3e4e8 -->
 <!-- helix:source docs/helix/02-design/adr/ADR-001-a-repository-guide-is-detected-generated-written-evaluated-and-checked.md sha256:f430157a0b1cbc34 -->
-<!-- helix:source docs/helix/02-design/adr/ADR-002-an-estate-view-is-composed-from-repository-architecture-models.md sha256:b612bb9b14aab618 -->
+<!-- helix:source docs/helix/02-design/adr/ADR-002-an-estate-view-is-composed-from-repository-architecture-models.md sha256:d29833a6dcdde7f3 -->
 <!-- helix:source docs/helix/02-design/adr/ADR-003-documentor-drives-the-agent-that-writes-and-evaluates-the-written-pages.md sha256:46908679adfaa9f5 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->

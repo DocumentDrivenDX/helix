@@ -125,8 +125,10 @@ def _node(element: Element) -> str:
     return f'{element.id}["{label}"]'
 
 
-def _class_of(element: Element) -> str:
-    return element.owner if element.status == "built" else element.status
+def _class_of(model: Model, element: Element) -> str:
+    if element.status != "built":
+        return element.status
+    return element.owner if element.owner in {"person", model.system.id} else "platform"
 
 
 def _node_lines(model: Model, view: View) -> list[str]:
@@ -153,7 +155,7 @@ def _edge(relation: Relation) -> str:
 def _style_lines(model: Model, view: View, edges: list[Relation]) -> list[str]:
     classes: dict[str, list[str]] = {}
     for element_id in view.elements:
-        classes.setdefault(_class_of(model.elements[element_id]), []).append(element_id)
+        classes.setdefault(_class_of(model, model.elements[element_id]), []).append(element_id)
     styles = _classes(model)
     lines = [f"    classDef {name} {styles[name][0]}" for name in styles if name in classes]
     lines += [f"    class {','.join(members)} {name}" for name, members in classes.items()]
@@ -166,7 +168,7 @@ def _style_lines(model: Model, view: View, edges: list[Relation]) -> list[str]:
 
 
 def _legend(model: Model, view: View, edges: list[Relation]) -> str:
-    present = {_class_of(model.elements[e]) for e in view.elements}
+    present = {_class_of(model, model.elements[e]) for e in view.elements}
     keys = [legend for name, (_, legend) in _classes(model).items() if name in present]
     if any(r.status != "built" for r in edges):
         keys.append("dashed arrow = not built or unknown")

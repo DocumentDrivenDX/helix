@@ -10,11 +10,11 @@
 <!-- helix:source src/documentor/theme.py sha256:17adf6a5c35f2e4d -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
-<!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
+<!-- helix:source src/documentor/visuals.py sha256:390047e996a626ec -->
 <!-- helix:source src/documentor/record.py sha256:e409a93335c4f540 -->
 <!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
-<!-- helix:source src/documentor/architecture/model.py sha256:26b2a965fcf57b63 -->
+<!-- helix:source src/documentor/architecture/model.py sha256:c12a0ce856767e79 -->
 <!-- helix:source src/documentor/architecture/tour.py sha256:80f840c2fe35c2c1 -->
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 # Overview
