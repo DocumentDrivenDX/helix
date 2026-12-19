@@ -69,7 +69,7 @@ Rules:
 
 ## Evidence from another checkout
 
-Declare peer checkout paths in `[repos]`. A relative checkout path starts at the current project root. A citation's `path` starts inside the selected checkout. If `repo` names the model's own `[system]` id, the citation uses the active project root even when `[repos]` records a different location for that alias.
+Declare peer checkout paths in `[repos]`. A relative checkout path starts at the current project root. A citation's `path` starts inside the selected checkout. If `repo` names the model's own `[system]` id, the citation uses the active project root even when `[repos]` records a different location for that alias, so one `[repos]` table can list every repository in the estate, its own included. Cite a peer's code only when the claim cannot wait for the peer's own model: the check then needs that checkout, in CI as well.
 
 ```toml
 [repos]
@@ -224,7 +224,7 @@ id = "ledger"
 repo = "example-org/ledger"
 ```
 
-`documentor estate check --config estate.toml` composes the models and fails when a connection is **one-sided**: A's model has a relation to an element marked `system = "B"`, and B's model has no relation in the same direction to an element marked `system = "A"`. Each repository keeps its own model checked against its own code; the estate checks that the repositories agree about each other. A model that names a system the estate does not include is a warning: the list of those is the estate's backlog.
+`documentor estate check --config estate.toml` composes the models and fails when a connection is **one-sided**: A's model has a relation to an element marked `system = "B"`, and B's model has no relation in the same direction to an element marked `system = "A"`. Each repository keeps its own model checked against its own code, and against a peer's checkout only where a citation names it with `repo`; the estate checks that the repositories agree about each other. A model that names a system the estate does not include is a warning: the list of those is the estate's backlog.
 
 `documentor estate render --config estate.toml --out <page>` writes the landscape: one node per system with its repository, one edge per agreed connection (dashed when either side is not `built`), a table of the models with the commit each was read at, and each connection as both sides state it. The page lives where the estate is governed (for the client, the engagement hub's architecture workstream) and is regenerated when any model moves; its first line names every model and commit it was built from.
 

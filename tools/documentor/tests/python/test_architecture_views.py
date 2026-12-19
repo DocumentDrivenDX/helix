@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from documentor import visuals
+from documentor.architecture import estate
 from documentor.cli import main
 from documentor.architecture.model import (
     DEFAULT_THEME,
@@ -192,6 +194,38 @@ def test_qualified_evidence_stays_inside_its_checkout(
     assert "element billing: evidence path payments:app.py must stay inside its checkout" in (
         model_problems(load(source), root)
     )
+
+
+def test_estate_and_visuals_keep_the_evidence_repository(
+    cross_repo_model: tuple[Path, Path, Path],
+) -> None:
+    # app.py exists in both checkouts; each citation must keep naming its own repository.
+    root, _, source = cross_repo_model
+    peer_model = (
+        '[system]\nid = "payments"\n'
+        '[[element]]\nid = "payments"\nname = "Payments"\nkind = "system"\nstatus = "built"\n'
+        '[[element]]\nid = "shop"\nname = "Shop"\nkind = "system"\nstatus = "built"\nsystem = "shop"\n'
+        '[[relation]]\nfrom = "shop"\nto = "payments"\nlabel = "is paid by"\nstatus = "built"\n'
+        'evidence = [{ path = "pay.py", contains = "PEER_SERVICE" }]\n'
+    )
+    findings = estate.Findings()
+    systems = {
+        "shop": estate.load_system({"id": "shop", "repo": "shop"}, source.read_text(), "a", findings),
+        "payments": estate.load_system({"id": "payments", "repo": "payments"}, peer_model, "b", findings),
+    }
+    pairs = estate.check_claims(systems, findings)
+    assert findings.blocking == 0
+    page = estate.render({}, systems, pairs, findings)
+    assert "| shop | payments | pays | is paid by | `shop: app.py`, `payments: app.py`, `payments: pay.py` |" in page
+
+    projection = visuals.Projection(root, source)
+    assert projection.node("billing")["evidence"] == [
+        {"repo": "payments", "path": "app.py", "contains": "PEER_SERVICE"}
+    ]
+    assert projection.edges(["shop", "billing"])[0]["evidence"] == [
+        {"path": "app.py", "contains": "LOCAL_SERVICE"},
+        {"repo": "payments", "path": "app.py", "contains": "PEER_SERVICE"},
+    ]
 
 
 @pytest.fixture
