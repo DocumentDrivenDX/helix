@@ -81,8 +81,8 @@ uvpy "$validator" "$tmpdir/untyped.md" --catalog "$repo_root/workflows" --type p
 grep -q "type=prd " "$tmpdir/typed.out" || fail "--type should select the prd type"
 
 # Prose audit (workflows/voice.yml limits and phrase lists; workflows/references/writing-pass.md).
-# Artifacts are the system of record and are not audited; a deliverable is a projection people read,
-# and its example meets its voice profile. Guide pages are checked by documentor
+# A type people read (`prose.audience: human`: a deliverable, a decision brief, release notes,
+# a status report) is audited, and its example meets its voice profile; other types are not. Guide pages are checked by documentor
 # (tests/validate-publish.sh).
 audited=0
 for path in "$repo_root"/workflows/activities/*/artifacts/*/example*.md; do
@@ -93,7 +93,7 @@ for path in "$repo_root"/workflows/activities/*/artifacts/*/example*.md; do
     || fail "$rel should meet its voice profile's prose rules:
 $(grep 'prose\.' "$tmpdir/strict.out")"
 done
-[ "$audited" -ge 1 ] || fail "expected the deliverable example to be audited, ran $audited"
+[ "$audited" -ge 1 ] || fail "expected the examples of types people read to be audited, ran $audited"
 
 # A breach is a warning by default and blocking with --strict-prose; a quoted phrase and a
 # generated block are not read.
@@ -525,6 +525,57 @@ sed 's/^### Finance$/### Money/' "$brief_src" >"$proj/knowledge/brief.md"
 uvpy "$validator" "$proj/knowledge/brief.md" --catalog "$repo_root/workflows" >"$tmpdir/case.out" 2>&1 \
   && grep -Eq "^WARNING +views .*Finance" "$tmpdir/case.out" || fail "a malformed Views section should be a warning at an atlas flow's default tier:
 $(cat "$tmpdir/case.out")"
+
+# A Decision Brief's identifier is read from ddx.id, not the text.
+db_src="$repo_root/workflows/activities/02-design/artifacts/decision-brief/example.md"
+db_case() {  # file, expected exit, finding regex (empty: none expected), message
+  local rc=0
+  uvpy "$validator" "$1" --type decision-brief --tier publish --catalog "${db_catalog:-$repo_root/workflows}" >"$tmpdir/case.out" 2>&1 || rc=$?
+  [ "$rc" = "$2" ] && { [ -z "$3" ] || grep -Eq "$3" "$tmpdir/case.out"; } || fail "$4 (exit $rc):
+$(cat "$tmpdir/case.out")"
+}
+awk 'f >= 2; /^---$/ {f++}' "$db_src" | grep -q "DB-[0-9]" && fail "the decision-brief example text should not cite its id"
+perl -pe 's/^      kind: (informed_by|evaluates)\n/$&      rev: git:0123456789abcdef\n/' "$db_src" >"$tmpdir/db.md"
+db_case "$tmpdir/db.md" 0 "" "a pinned decision brief with a DB-nnn ddx.id should pass the publish tier"
+sed 's/^  id: DB-001$/  id: DB-001-extra/' "$tmpdir/db.md" >"$tmpdir/db-bad-id.md"
+db_case "$tmpdir/db-bad-id.md" 1 "^BLOCKING +pattern_checks.0 .*ddx.id must be a valid Decision Brief identifier" \
+  "a decision brief whose ddx.id is not exactly DB-nnn should block on pattern_checks.0"
+perl -0pe 's/^  id: DB-001\n/  id: |\n    DB-001\n/m' "$tmpdir/db.md" >"$tmpdir/db-newline-id.md"
+db_case "$tmpdir/db-newline-id.md" 1 "^BLOCKING +pattern_checks.0 " \
+  "a ddx.id with a trailing newline is not exactly DB-nnn (full match, not \$)"
+awk 'f >= 2; /^---$/ {f++}' "$db_src" >"$tmpdir/db-no-fm.md"
+for chomp in '|' '|-'; do  # the id as the last key: the front matter's last line break is YAML's
+  { printf -- '---\nddx:\n  type: decision-brief\n  authoring:\n    home: repo\n  id: %s\n    DB-001\n---\n' "$chomp"; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-last-id.md"
+  if [ "$chomp" = '|' ]; then
+    db_case "$tmpdir/db-last-id.md" 1 "^BLOCKING +pattern_checks.0 " "a last-key ddx.id with a trailing newline is not exactly DB-nnn"
+  else
+    db_case "$tmpdir/db-last-id.md" 0 "" "a last-key ddx.id written with |- is exactly DB-nnn"
+  fi
+done
+db_case "$tmpdir/db-no-fm.md" 0 "" "a decision brief without a ddx block is valid prose; the ddx.id check is skipped"
+{ printf -- '---\ntitle: A brief\n---\n'; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-other-fm.md"
+db_case "$tmpdir/db-other-fm.md" 0 "" "unrelated front matter does not make the ddx.id check apply"
+{ printf -- '---\nddx:\n  type: decision-brief\n  authoring:\n    home: repo\n---\n\nDB-001\n'; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-no-id.md"
+db_case "$tmpdir/db-no-id.md" 1 "^BLOCKING +pattern_checks.0 " "an id in the body does not stand in for a missing ddx.id"
+mkdir -p "$tmpdir/dbcat/activities/02-design/artifacts"
+cp -R "$repo_root/workflows/activities/02-design/artifacts/decision-brief" "$tmpdir/dbcat/activities/02-design/artifacts/"
+sed -i.bak 's/^      in: ddx.id$/      in: frontmatter.id/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*unknown pattern_checks .in: frontmatter.id." \
+  "an unknown pattern_checks in: is a catalog error, not a pass"
+sed -i.bak 's/^      in: frontmatter.id$/      in: ddx.authoring.home/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*top-level" \
+  "a nested in: ddx.a.b is a catalog error, not an empty value"
+sed -i.bak 's/^      in: ddx.authoring.home$/      in: body/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*id_format" \
+  "pattern: id_format against the body is a catalog error"
+# A pattern check reads fields as written: absent or null links are empty, not the text `[]`.
+perl -0pi -e 's/    - pattern: id_format\n      in: body\n/    - pattern: ".+"\n      in: ddx.links\n/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
+grep -q 'in: ddx.links' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml" || fail "the links pattern fixture did not apply"
+for links in '' '  links:\n'; do
+  { printf -- "---\nddx:\n  id: DB-001\n  type: decision-brief\n  authoring:\n    home: repo\n$links---\n"; cat "$tmpdir/db-no-fm.md"; } >"$tmpdir/db-no-links.md"
+  db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db-no-links.md" 1 "^BLOCKING +pattern_checks.0 " \
+    "a pattern check requiring links should block when links are ${links:+null}${links:-absent}"
+done
 
 # The guard docsync runs on a shared draft's edits. docsync hands it a copy outside the project.
 guard="$repo_root/skills/helix/scripts/assessment-tables-guard"
