@@ -44,9 +44,13 @@ _REVERSAL = [re.compile(p, re.I) for p in (
     rf"\b(?:(?:is|are|was|were|do|does|did|has|have|had|will|can|could|should)\s+not|(?:isn|aren|wasn|weren|doesn|don|hasn|haven){_APOS}t)\s*[.!]?$",
     r",\s*not\s+(?:a|an|the|your|our|their|just|only|merely|simply|because)\b",
     r"^not\s+(?:a|an|the|just|only|because)\b",
+    r"^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b",
+)]
+# "X is not Y, but Z": a slide slogan, but also how a document states a negative finding
+# ("The vendor does not publish a price, but quotes per contract."), so documents leave these out.
+_REVERSAL_BUT = [re.compile(p, re.I) for p in (
     r"\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w",
     rf"\b(?:isn{_APOS}t|aren{_APOS}t|is not|are not|doesn{_APOS}t|don{_APOS}t)\b[^,;.]{{1,60}}[,;.]\s*(?:it{_APOS}s|it is|they{_APOS}re|they are|but)\b",
-    r"^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b",
 )]
 _FLATTERY = [re.compile(p, re.I) for p in (
     r"\byour best (?:teams?|people|engineers?|work|days?)\b", r"\b(?:teams|people|leaders|companies) like yours?\b",
@@ -57,12 +61,14 @@ _FLATTERY = [re.compile(p, re.I) for p in (
 _APHORISM = [re.compile(p, re.I) for p in (
     r"\bis the new\b", r"\bthe only \w+ that matters\b", r"\bis everything\b", r"\bmore than ever\b", r"\bdone right\b",
     r"\bis (?:a|the) (?:feature|superpower|multiplier|moat|journey|mindset)\b", r"\bis (?:a|an) (?:nice-to-have|luxury)\b",
-    r"\b(?:wins|matters|counts)\s*[.!]?$", r"\bat scale\s*[.!]?$", r"\bthe hard way\b", r"\bchanges everything\b",
+    r"\bthe hard way\b", r"\bchanges everything\b",
     r"\bhere to stay\b", r"\bthe future of\b", r"\bwelcome to\b",
     r"^that(?:'|’)?s what makes\b", r"^that is what makes\b",
     r"^(?:this|that) is (?:what|how|why) \w+ (?:works|matters|wins|scales|holds)\b",
     r"\beverything else is (?:detail|plumbing|noise|downstream)\b",
 )]
+# Slide closers that end a sentence; in document prose they misfire on evidence ("holds latency at scale.").
+_APHORISM_CLOSERS = [re.compile(p, re.I) for p in (r"\b(?:wins|matters|counts)\s*[.!]?$", r"\bat scale\s*[.!]?$")]
 _COUNT = (
     r"(?:\d[\d,]*|a dozen|dozens|hundreds|thousands|"
     r"(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|"
@@ -207,12 +213,12 @@ _BORROWED_AUTHORITY = re.compile(
     r"|\bstudies (?:show|suggest|indicate)\b|\bit is (?:widely|generally|well) (?:known|accepted|regarded|understood)\b"
     r"|\bwidely (?:regarded|considered|seen) as\b", re.I)
 _BOLD_LABEL_BULLET = re.compile(r"^\*\*[^*]{1,40}(?:[:.]\*\*|\*\*\s*[:.])")   # **Label**: and **Label:** alike
-_COUNT_OF = r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) of (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b"
-_TITLE_CASE = r"(?:[A-Z][\w'’-]*|[a-z]{1,3}|[\d$%,.]+|[:;,-]+)(?:\s+(?:[A-Z][\w'’-]*|[a-z]{1,3}|[\d$%,.]+|[:;,-]+))+"
-_NARRATION = re.compile(
+COUNT_OF = r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) of (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b"
+TITLE_CASE = r"(?:[A-Z][\w'’-]*|[a-z]{1,3}|[\d$%,.]+|[:;,-]+)(?:\s+(?:[A-Z][\w'’-]*|[a-z]{1,3}|[\d$%,.]+|[:;,-]+))+"
+NARRATION = re.compile(
     r"^(?:in )?(?:this|the following|these|the present) (?:brief|page|one-pager|document|memo|deck|slide|profile|paper|section|pages|report|note)\b"
     r"|^here (?:we|you)\b|^the following (?:sections?|pages?|table)\b|^(?:below|above),? (?:we|you)\b|^as (?:shown|described|noted) (?:below|above)\b", re.I)
-_HEADING_NUMBERS = {"27001", "27701", "9001", "2", "3"}  # standard names (ISO 27001) are labels; the gate keeps SOC 1/2/3 and ISO numbers as text
+HEADING_NUMBERS = {"27001", "27701", "9001", "2", "3"}  # standard names (ISO 27001) are labels; the gate keeps SOC 1/2/3 and ISO numbers as text
 _CONTAINER_NOUNS = (
     r"(?:capabilit(?:y|ies)|foundations?|layers?|overview|landscape|ecosystem|frameworks?|pillars?|principles|"
     r"considerations|enablers|building blocks|components|dimensions|themes|elements|areas|aspects|fundamentals|"
@@ -314,14 +320,14 @@ def shape_slop(text: str, document: bool = False) -> list[str]:
     t = text.strip()
     out = label_slop(t, container=not document)
     reversed_ = False
-    for p in _REVERSAL:
+    for p in _REVERSAL + ([] if document else _REVERSAL_BUT):
         m = p.search(t)
         if m:
             out.append(f"contrastive reversal {m.group(0).strip()!r}; state the positive claim")
             reversed_ = True
             break
-    for p in _APHORISM:
-        m = None if document and p.pattern.endswith("$") else p.search(t)
+    for p in _APHORISM + ([] if document else _APHORISM_CLOSERS):
+        m = p.search(t)
         if m:
             out.append(f"pseudo-aphorism {m.group(0)!r}; delete the closer, do not replace it with another")
             break
@@ -370,13 +376,11 @@ def prose_slop(text: str) -> list[str]:
         if m:
             out.append(f"mannered phrase {m.group(0)!r}; say what you mean in plain words: the thing, the action, or the number")
             break
-    m = _NARRATION.search(t)
+    m = NARRATION.search(t)
     if m:
         out.append(f"narration {m.group(0)!r}; give the reader the situation and the finding")
     out.extend(external_slop(t))
-    m = RECORD_ID.search(t)
-    if m:
-        out.append(f"record identifier {m.group(0)!r}; name what is cited, and keep the id in ddx.links")
+    out += [f"record identifier {m.group(0)!r}; name what is cited, and keep the id in ddx.links" for m in RECORD_ID.finditer(t)]
     return out
 
 
@@ -415,7 +419,7 @@ def title_slop(title: str, slide: bool = False, label_heading: bool = False) -> 
     if slide:
         out.extend(external_slop(t))
     out.extend(bureaucratic_slop(t))
-    for p in _REVERSAL:
+    for p in _REVERSAL + _REVERSAL_BUT:
         m = p.search(t)
         if m:
             out.append(f"contrastive reversal {m.group(0).strip()!r}; state the positive claim")
@@ -450,7 +454,7 @@ def title_slop(title: str, slide: bool = False, label_heading: bool = False) -> 
         if m:
             out.append(f"flattery {m.group(0)!r}; replace the compliment with a checkable fact")
             break
-    for p in _APHORISM:
+    for p in _APHORISM + _APHORISM_CLOSERS:
         m = p.search(t)
         if m:
             out.append(f"pseudo-aphorism {m.group(0)!r}; replace the slogan with the claim and its number")

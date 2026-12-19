@@ -15,6 +15,14 @@ for id in title.claim title.slop horizontal_logic vocabulary numbers.sourced vis
   grep -Fq "$id" <<<"$out" || fail "broken fixture should report $id; got: $out"
 done
 if uvpy "$checker" "$broken" >/dev/null 2>&1; then fail "broken fixture should exit non-zero"; fi
+# A record id in a rendered visual cell is vocabulary; the same id in a Sources path is provenance.
+ids_dir="$(mktemp -d)"; trap 'rm -rf "$ids_dir"' EXIT
+sed 's#business-case.md\#recommendation#SPIKE-001-business-case.md\#recommendation#' "$example" >"$ids_dir/source.md"
+uvpy "$checker" "$ids_dir/source.md" >"$ids_dir/out" 2>&1 || fail "a record id in a Sources path should stay valid: $(cat "$ids_dir/out")"
+sed 's/steps: Import; Review; Own exceptions/steps: Import SPIKE-001; Review; Own exceptions/' "$example" >"$ids_dir/cell.md"
+rc=0; uvpy "$checker" "$ids_dir/cell.md" >"$ids_dir/out" 2>&1 || rc=$?
+[ "$rc" = 1 ] && grep -Eq "BLOCKING.*vocabulary.*visual cell uses HELIX vocabulary 'SPIKE-001'" "$ids_dir/out" \
+  || fail "a record id in a visual cell should block (exit $rc): $(cat "$ids_dir/out")"
 uvpy - "$checker" "$repo_root/skills/helix/scripts" "$repo_root/workflows/activities" <<'PYEOF' || fail "record identifiers should be HELIX vocabulary in a deck and prose_slop findings in a document"
 import ast, importlib.util, re, sys
 from pathlib import Path

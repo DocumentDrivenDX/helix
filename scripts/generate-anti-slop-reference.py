@@ -217,7 +217,7 @@ def main() -> int:
     w("| Rule | Applies to | Trigger | Flagged example (from the upstream fixture) |")
     w("| --- | --- | --- | --- |")
     triggers = {
-        "ContrastiveReversal": "any of: " + "; ".join(code(pattern_text(p)) for p in sr._REVERSAL),
+        "ContrastiveReversal": "any of: " + "; ".join(code(pattern_text(p)) for p in sr._REVERSAL + sr._REVERSAL_BUT),
         "ColonList": code(r"(?<!\d):(?!\d|//)") + " followed by two or more items split on commas or `and`/`or` (clock times, ratios, and URLs are exempt)",
         "ColonReveal": "the same colon followed by one item",
         "ImperativeChain": "three or more clauses (split on `,` `;` `.`) that open with an imperative verb from the list below",
@@ -261,7 +261,7 @@ def main() -> int:
         ("Internal taxonomy codes (regular expressions)", sr._TAXONOMY),
         ("Marketing register (regular expressions)", sr._MARKETING),
         ("Flattery (regular expressions)", [pattern_text(p) for p in sr._FLATTERY]),
-        ("Aphorism (regular expressions)", [pattern_text(p) for p in sr._APHORISM]),
+        ("Aphorism (regular expressions)", [pattern_text(p) for p in sr._APHORISM + sr._APHORISM_CLOSERS]),
         ("Container nouns", alternation(sr._CONTAINER_NOUNS)),
         ("Listicle nouns", alternation(sr._LISTICLE_NOUNS)),
         ("Group nouns (universal claim)", alternation(sr._GROUP_NOUNS)),
@@ -274,6 +274,26 @@ def main() -> int:
         w("")
         w(code_list(items))
         w("")
+
+    # ---- prose.style: the same rules on a document's prose
+    w("## Document prose (`prose.style`)")
+    w("")
+    w("`validate-instance.py` runs `prose_slop` on each sentence and table cell of a type with `prose.audience: human` "
+      "(unless its `meta.yml` sets `prose.style: false`). It applies the shape rules above except the ones that misfire "
+      "on evidence prose: " + ", ".join(code(pattern_text(p)) for p in sr._REVERSAL_BUT + sr._APHORISM_CLOSERS) +
+      ", trailing commentary and negative parallelism. It adds mannered phrases, narration, the phrase lists below, "
+      "a list item that opens with a bold label, and record identifiers (" + code(pattern_text(sr.RECORD_ID)) + "). "
+      "A finding is a `prose.style` warning, blocking with `--strict-prose` or `.helix.yml` `prose.strict`. "
+      "The examples are computed from the code.")
+    w("")
+    w("| Sentence | Findings |")
+    w("| --- | --- |")
+    for sentence in ("This brief weighs ADR-009 and RISK-004.", "The store serves as the system of record.",
+                     "The vendor does not publish a price, but quotes per contract.", "Pricing is quoted per contract.",
+                     "—"):
+        found = "; ".join(m.split(";")[0] for m in sr.prose_slop(sentence)) or "none"
+        w(f"| {sentence} | {found.replace('|', '/')} |")
+    w("")
 
     # ---- restatement and horizontal logic
     w("## Restatement")

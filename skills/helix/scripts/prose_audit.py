@@ -25,6 +25,7 @@ TAG = re.compile(r"<[^>]+>")
 EMPHASIS = re.compile(r"(?<!\w)([*_])(\S(?:.*?\S)?)\1(?!\w)")
 MENTION = re.compile(r'"[^"]*"|“[^”]*”|`[^`]*`')
 GENERATED_OPEN = re.compile(r"^<!-- ([\w-]+): [^>]*-->$")
+FENCE = re.compile(r"^(`{3,}|~{3,})")
 ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "vs.")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Za-z0-9`\"(\[*_])")
 SNIPPET_WORDS = 8
@@ -69,7 +70,7 @@ class _Scanner:
     def __init__(self, closers: set[str], skip: list[re.Pattern[str]]) -> None:
         self.closers = closers  # generated-block names whose closing marker exists
         self.skip = skip  # lines that hold machine-read fields, not prose
-        self.fence = False
+        self.fence = ""  # the open fence's marker (``` or ~~~, at least that long), or ""
         self.comment = False
         self.generated: str | None = None
         self.details = False
@@ -84,23 +85,41 @@ class _Scanner:
             self.units.append(Unit(self.start, plain(raw), "paragraph", not self.details, raw if self.item else ""))
             self.current = []
 
-    def skipped(self, stripped: str) -> bool:
-        if stripped.startswith("```"):
-            self.fence = not self.fence
-            return True
+    def hidden(self, stripped: str) -> bool:
+        """Fenced code and generated blocks, including their marker lines."""
         if self.fence:
+            if stripped.startswith(self.fence) and not stripped.lstrip(self.fence[0]):
+                self.fence = ""
+            return True
+        if not self.comment and (opened := FENCE.match(stripped)):
+            self.fence = opened[1]
             return True
         if self.generated:
             if stripped.startswith(f"<!-- /{self.generated}"):
                 self.generated = None
             return True
         opened = GENERATED_OPEN.match(stripped)
-        if opened and opened[1] in self.closers:
+        if opened and opened[1] in self.closers and not self.comment:
             self.generated = opened[1]
             return True
-        if stripped.startswith("<!--") or self.comment:
-            self.comment = "-->" not in stripped
-            return True
+        return False
+
+    def uncomment(self, line: str) -> str:
+        """The line without HTML comments, which may open or close mid-line; visible text on either side stays."""
+        out = ""
+        while True:
+            if self.comment:
+                end = line.find("-->")
+                if end < 0:
+                    return out
+                line, self.comment = line[end + 3:], False
+            else:
+                start = line.find("<!--")
+                if start < 0:
+                    return out + line
+                out, line, self.comment = out + line[:start], line[start + 4:], True
+
+    def skipped(self, stripped: str) -> bool:
         if any(pattern.search(stripped) for pattern in self.skip):
             return True
         if stripped.startswith("<details"):
@@ -110,6 +129,10 @@ class _Scanner:
         return stripped.startswith(("<details", "</details", "<summary"))
 
     def take(self, number: int, line: str) -> None:
+        if self.hidden(line.strip()):
+            self.close()
+            return
+        line = self.uncomment(line)
         stripped = line.strip()
         if self.skipped(stripped):
             self.close()
@@ -139,7 +162,7 @@ def units(body: str, base: int, skip_lines: list[str] | None = None) -> list[Uni
     return scanner.units
 
 
-def _snippet(text: str) -> str:
+def snippet(text: str) -> str:
     head = text.split()[:SNIPPET_WORDS]
     return " ".join(head) + (" ..." if words(text) > SNIPPET_WORDS else "")
 
@@ -165,25 +188,23 @@ def limits_for(voice: dict, profile: str, budget_words: int = 0) -> Limits | Non
     )
 
 
-def audit(
-    body: str, base: int, limits: Limits, avoid: dict[str, str], skip_lines: list[str] | None = None
-) -> list[tuple[str, str, int]]:
-    """Each breach as (check, message, line)."""
+def audit(units: list[Unit], base: int, limits: Limits, avoid: dict[str, str]) -> list[tuple[str, str, int]]:
+    """Each breach in the prose units (from `units()`) as (check, message, line)."""
     found: list[tuple[str, str, int]] = []
     counted = 0
-    for unit in units(body, base, skip_lines):
+    for unit in units:
         counted += words(unit.text) if unit.counted else 0
         if unit.kind == "cell" and words(unit.text) > limits.cell_words:
-            found.append(("prose.cell", f"{words(unit.text)} words, limit {limits.cell_words}: {_snippet(unit.text)}", unit.line))
+            found.append(("prose.cell", f"{words(unit.text)} words, limit {limits.cell_words}: {snippet(unit.text)}", unit.line))
         if unit.kind == "paragraph":
             parts = sentences(unit.text)
             found += [
-                ("prose.sentence", f"{words(s)} words, limit {limits.sentence_words}: {_snippet(s)}", unit.line)
+                ("prose.sentence", f"{words(s)} words, limit {limits.sentence_words}: {snippet(s)}", unit.line)
                 for s in parts
                 if words(s) > limits.sentence_words
             ]
             if len(parts) > limits.paragraph_sentences:
-                found.append(("prose.paragraph", f"{len(parts)} sentences, limit {limits.paragraph_sentences}: {_snippet(unit.text)}", unit.line))
+                found.append(("prose.paragraph", f"{len(parts)} sentences, limit {limits.paragraph_sentences}: {snippet(unit.text)}", unit.line))
         used = MENTION.sub(" ", unit.text)
         found += [
             ("prose.avoid", f'"{phrase}": {instead}', unit.line)

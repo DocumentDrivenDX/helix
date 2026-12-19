@@ -15,7 +15,7 @@ Titles run through every rule marked *title*; a deck title is a slide title for 
 
 | Rule | Applies to | Trigger | Flagged example (from the upstream fixture) |
 | --- | --- | --- | --- |
-| ContrastiveReversal (`contrastive reversal`) | title, shape | any of: `\b(?:(?:is|are|was|were|do|does|did|has|have|had|will|can|could|should)\s+not|(?:isn|aren|wasn|weren|doesn|don|hasn|haven)(?:'|’)t)\s*[.!]?$`; `,\s*not\s+(?:a|an|the|your|our|their|just|only|merely|simply|because)\b`; `^not\s+(?:a|an|the|just|only|because)\b`; `\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w`; `\b(?:isn(?:'|’)t|aren(?:'|’)t|is not|are not|doesn(?:'|’)t|don(?:'|’)t)\b[^,;.]{1,60}[,;.]\s*(?:it(?:'|’)s|it is|they(?:'|’)re|they are|but)\b`; `^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b` | `AI-assisted development is now the default, and the practice behind it is not` |
+| ContrastiveReversal (`contrastive reversal`) | title, shape | any of: `\b(?:(?:is|are|was|were|do|does|did|has|have|had|will|can|could|should)\s+not|(?:isn|aren|wasn|weren|doesn|don|hasn|haven)(?:'|’)t)\s*[.!]?$`; `,\s*not\s+(?:a|an|the|your|our|their|just|only|merely|simply|because)\b`; `^not\s+(?:a|an|the|just|only|because)\b`; `^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b`; `\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w`; `\b(?:isn(?:'|’)t|aren(?:'|’)t|is not|are not|doesn(?:'|’)t|don(?:'|’)t)\b[^,;.]{1,60}[,;.]\s*(?:it(?:'|’)s|it is|they(?:'|’)re|they are|but)\b` | `AI-assisted development is now the default, and the practice behind it is not` |
 | ColonList (`colon list`) | title | `(?<!\d):(?!\d|//)` followed by two or more items split on commas or `and`/`or` (clock times, ratios, and URLs are exempt) | `Three failures repeat on every AI-assisted team: drift, local decisions, lost context` |
 | ColonReveal (`colon reveal`) | title | the same colon followed by one item | `The best part: it learns` |
 | ImperativeChain (`imperative chain`) | title | three or more clauses (split on `,` `;` `.`) that open with an imperative verb from the list below | `Write the brief, check alignment, plan the work, run it in your own factory` |
@@ -186,8 +186,6 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 - `\bdone right\b`
 - `\bis (?:a|the) (?:feature|superpower|multiplier|moat|journey|mindset)\b`
 - `\bis (?:a|an) (?:nice-to-have|luxury)\b`
-- `\b(?:wins|matters|counts)\s*[.!]?$`
-- `\bat scale\s*[.!]?$`
 - `\bthe hard way\b`
 - `\bchanges everything\b`
 - `\bhere to stay\b`
@@ -197,6 +195,8 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 - `^that is what makes\b`
 - `^(?:this|that) is (?:what|how|why) \w+ (?:works|matters|wins|scales|holds)\b`
 - `\beverything else is (?:detail|plumbing|noise|downstream)\b`
+- `\b(?:wins|matters|counts)\s*[.!]?$`
+- `\bat scale\s*[.!]?$`
 
 ### Container nouns
 
@@ -485,6 +485,18 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 - `verify`
 - `watch`
 - `write`
+
+## Document prose (`prose.style`)
+
+`validate-instance.py` runs `prose_slop` on each sentence and table cell of a type with `prose.audience: human` (unless its `meta.yml` sets `prose.style: false`). It applies the shape rules above except the ones that misfire on evidence prose: `\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w`, `\b(?:isn(?:'|’)t|aren(?:'|’)t|is not|are not|doesn(?:'|’)t|don(?:'|’)t)\b[^,;.]{1,60}[,;.]\s*(?:it(?:'|’)s|it is|they(?:'|’)re|they are|but)\b`, `\b(?:wins|matters|counts)\s*[.!]?$`, `\bat scale\s*[.!]?$`, trailing commentary and negative parallelism. It adds mannered phrases, narration, the phrase lists below, a list item that opens with a bold label, and record identifiers (`\b(?:(?:ADR|API|CONTRACT|DEL|FEAT|NFR|POC|PRD|RISK|SPIKE|STP|UJM)-\d+|(?:DB|FR|PP|SD|TA|TD|TP|TS|UF|US)-\d{3})(?:-AC\d+)?\b`). A finding is a `prose.style` warning, blocking with `--strict-prose` or `.helix.yml` `prose.strict`. The examples are computed from the code.
+
+| Sentence | Findings |
+| --- | --- |
+| This brief weighs ADR-009 and RISK-004. | narration 'This brief'; record identifier 'ADR-009'; record identifier 'RISK-004' |
+| The store serves as the system of record. | copula avoidance 'serves as' |
+| The vendor does not publish a price, but quotes per contract. | none |
+| Pricing is quoted per contract. | none |
+| — | none |
 
 ## Restatement
 

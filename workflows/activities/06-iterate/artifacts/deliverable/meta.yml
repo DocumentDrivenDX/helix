@@ -147,7 +147,7 @@ tags:
   - presentation
   - human-facing
 
-version: 1.1.0
+version: 1.2.0
 
 # The `**Visual**:` line is a pipe-delimited spec the renderers parse (deliverables/visual-specs.md),
 # not prose, so the prose audit does not read it. check-deliverable.py runs the style rules on the

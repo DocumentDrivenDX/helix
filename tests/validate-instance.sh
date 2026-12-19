@@ -597,6 +597,17 @@ open(sys.argv[2], "w", encoding="utf-8").write(text + """
 | Cache | — |
 | Store | Per SPIKE-002 |
 | Quoted | "ADR-010" |
+
+Visible text. <!--
+- **Hidden:** note
+-->
+- **Aftercomment**: a visible label after the comment closes.
+
+~~~
+- **Tilde:** fenced
+```
+~~~
+- **Afterfence**: a visible label after the fence closes.
 """)
 PYEOF
 mkdir -p "$tmpdir/stylecat/activities/02-design/artifacts"
@@ -617,7 +628,11 @@ $(cat "$tmpdir/case.out")"
 done
 grep -Eq "^WARNING +prose.avoid .*serves as" "$tmpdir/case.out" || fail "serves as is a voice-profile phrase:
 $(cat "$tmpdir/case.out")"
-for quiet in "Private" "Generated" "Skipped" "ADR-010" "'serves as'"; do
+for seen in Aftercomment Afterfence; do
+  grep -Eq "^WARNING +prose.style +bold-label bullet .\*\*$seen" "$tmpdir/case.out" || fail "a visible label after a hidden region should be read ($seen):
+$(cat "$tmpdir/case.out")"
+done
+for quiet in "Private" "Generated" "Skipped" "Hidden" "Tilde" "ADR-010" "'serves as'"; do
   grep -E "prose.style" "$tmpdir/case.out" | grep -Fq "$quiet" && fail "prose.style should not report $quiet:
 $(cat "$tmpdir/case.out")"
 done
@@ -626,6 +641,16 @@ $(cat "$tmpdir/case.out")"
 rc=0; style_case --strict-prose || rc=$?
 [ "$rc" = 1 ] && grep -Eq "^BLOCKING +prose.style " "$tmpdir/case.out" || fail "--strict-prose should make the style findings blocking (exit $rc):
 $(cat "$tmpdir/case.out")"
+# In a flow whose default tier is structure-only, --strict-prose warns at the default tier and blocks at publish.
+cp "$tmpdir/db-slop.md" "$proj/knowledge/DB-001.md"
+rc=0; uvpy "$validator" "$proj/knowledge/DB-001.md" --type decision-brief --catalog "$repo_root/workflows" --strict-prose >"$tmpdir/case.out" 2>&1 || rc=$?
+[ "$rc" = 0 ] && grep -Eq "^WARNING +prose.style " "$tmpdir/case.out" && ! grep -Eq "^BLOCKING +prose.style " "$tmpdir/case.out" \
+  || fail "strict prose should warn at an atlas flow's default tier (exit $rc):
+$(cat "$tmpdir/case.out")"
+rc=0; uvpy "$validator" "$proj/knowledge/DB-001.md" --type decision-brief --catalog "$repo_root/workflows" --strict-prose --tier publish >"$tmpdir/case.out" 2>&1 || rc=$?
+[ "$rc" = 1 ] && grep -Eq "^BLOCKING +prose.style " "$tmpdir/case.out" || fail "strict prose should block at the publish tier (exit $rc):
+$(cat "$tmpdir/case.out")"
+rm "$proj/knowledge/DB-001.md"
 
 # The guard docsync runs on a shared draft's edits. docsync hands it a copy outside the project.
 guard="$repo_root/skills/helix/scripts/assessment-tables-guard"

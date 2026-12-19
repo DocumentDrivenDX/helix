@@ -896,18 +896,17 @@ def prose_audited(meta: dict, instance: Path, settings: dict, root: Path | None)
     return True
 
 
-def check_prose_style(body: str, base: int, skip_lines: list | None, avoided: set, severity: str, report: Report) -> None:
+def check_prose_style(units: list, avoid: dict, severity: str, report: Report) -> None:
     """The human-facing avoid list (voice.yml) on the units the prose audit reads, with style_rules.py's rules.
-    A phrase the voice profile's list already reported on that line (`avoided`) is not reported twice."""
-    for unit in prose_audit.units(body, base, skip_lines):
-        text = prose_audit.MENTION.sub(" ", unit.text)
+    The voice profile's own phrases (`avoid`) are reported as prose.avoid, so they are masked here, not reported twice."""
+    listed = re.compile("|".join(rf"(?<![\w-]){re.escape(p)}(?![\w-])" for p in avoid) or r"(?!)", re.I)
+    for unit in units:
+        text = listed.sub(" ", prose_audit.MENTION.sub(" ", unit.text))
         parts = [text] if unit.kind == "cell" else prose_audit.sentences(text)
-        found = [(m, unit.item) for m in style_rules.bold_label(unit.item)]
+        found = [(m, unit.item) for m in style_rules.bold_label(unit.item)] if unit.item else []
         found += [(m, part) for part in parts for m in style_rules.prose_slop(part)]
         for message, where in found:
-            quoted = re.search(r"'([^']+)'", message)
-            if not (quoted and (unit.line, quoted.group(1).lower()) in avoided):
-                report.add(severity, "prose.style", f"{message}: {prose_audit._snippet(where)}", unit.line)
+            report.add(severity, "prose.style", f"{message}: {prose_audit.snippet(where)}", unit.line)
 
 
 def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool, report: Report) -> None:
@@ -924,12 +923,12 @@ def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool
     if limits is None:
         return
     severity = "blocking" if strict else "warning"
-    found = prose_audit.audit(body, base, limits, prose_audit.phrases(voice), prose.get("skip_lines"))
-    for check, message, line in found:
+    units = prose_audit.units(body, base, prose.get("skip_lines"))
+    avoid = prose_audit.phrases(voice)
+    for check, message, line in prose_audit.audit(units, base, limits, avoid):
         report.add(severity, check, message, line)
     if prose.get("style", True):
-        avoided = {(line, message.split('"')[1].lower()) for check, message, line in found if check == "prose.avoid"}
-        check_prose_style(body, base, prose.get("skip_lines"), avoided, severity, report)
+        check_prose_style(units, avoid, severity, report)
 
 
 # --- main ---------------------------------------------------------------------

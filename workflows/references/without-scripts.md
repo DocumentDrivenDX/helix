@@ -9,7 +9,7 @@ HELIX needs a host that can read, write, and search files. No mode requires runn
 3. **Say what was done which way.** In the handoff, name each script that did not run, what you checked by hand, and what you did not check. A hand check is never reported as a script passing.
 4. **A script that fails to start has checked nothing.** Report the error and work by hand.
 
-The scripts' other files (`prose_audit.py`, `figure_attributes.py`, `structured_blocks.py`) are parts of `validate-instance.py` and `assessment-tables.py`. Their rules are in those two sections.
+The scripts' other files (`prose_audit.py`, `figure_attributes.py`, `structured_blocks.py`) are parts of `validate-instance.py` and `assessment-tables.py`, and `style_rules.py` is shared by `validate-instance.py` and `check-deliverable.py`. Their rules are in those sections.
 
 ## validate-instance.py
 
@@ -95,7 +95,7 @@ Run these over a deck, brief, or one-pager script. Read `deliverables/slide-patt
 - **Titles:** unless the flow's `heading_style` is `label`, the document title and every unit title outside `appendix-sources` makes a claim: at least three words, and not a label such as Overview, Background, Results, Summary, or Next steps. A title has no "N of M" count. A brief or one-pager writes titles in sentence case. At most 10 words (aim for 8).
 - **Title and shape writing:** apply the headline pass and shape pass in `modes/present.md` and the human-facing voice profile to titles, bullets, and visual cells: no contrastive reversal, colon list, imperative chain, listicle count, stacked negation, forced triplet, flattery, slogan, universal claim, mannered or marketing phrase, invented status, internal code, catalog count, hedge, em dash, or narration of the document. This is judgement. The script also matches fixed phrase lists that are not repeated here, so report that those lists were not matched.
 - **Visuals:** specific, at least six words, saying what is shown, its series, and its source. In a `kind:` spec no field value contains a period followed by a space. Any owner, date, or likelihood and impact grade in a spec appears in Sources or in Assumptions and gaps.
-- **Vocabulary:** no HELIX ids or terms (artifact ids, work item, acceptance criteria, artifact graph, ddx, activity names used as stages) in a title, body, or notes. Warn on project jargon the audience would need defined.
+- **Vocabulary:** no HELIX ids or terms (artifact ids, work item, acceptance criteria, artifact graph, ddx, activity names used as stages) in a title, body, notes, or visual cell (a spec's list items, cells, captions and node labels). A path in the Sources table is provenance and may name an id. Warn on project jargon the audience would need defined.
 - **Numbers:** every figure of two or more characters in a body or visual spec appears in the Sources table. Layout fields in a spec do not count.
 - **Limits (warnings):** the pattern's bullet, word, and title limits. For a brief or one-pager, multiply word limits by 2.5 and bullet counts by 1.5. Warn on more consecutive units of one pattern than the density limit (double it for documents), a one-pager over `max_words_one_pager` (450), two shapes on a slide that say the same thing, neighboring titles with no content word in common, and a deck with more than 12 content slides.
 - **Deck order:** `title` first. End with `ask-next-steps` then `appendix-sources`; when the flow does not require the ask, end with `appendix-sources`.

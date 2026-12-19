@@ -32,7 +32,7 @@ except ImportError:  # pragma: no cover
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from style_rules import (  # noqa: E402  (sibling module: the human-facing style rules, shared with validate-instance.py)
-    RECORD_ID, _COUNT_OF, _HEADING_NUMBERS, _NARRATION, _TITLE_CASE,
+    RECORD_ID, COUNT_OF, HEADING_NUMBERS, NARRATION, TITLE_CASE,
     content_words, label_slop, restatements, shape_slop, title_slop,
 )
 
@@ -283,9 +283,9 @@ def main() -> int:
             add("BLOCKING", "title.claim", f"document title is a label, not a claim: {h1_text!r}", h1_line)
         for msg in title_slop(h1_text, slide=True, label_heading=label_headings):
             add("BLOCKING", "title.slop", f"document title: {msg}", h1_line)
-        if re.search(_COUNT_OF, h1_text, re.I):
+        if re.search(COUNT_OF, h1_text, re.I):
             add("BLOCKING", "title.count", f"document title carries a count: {h1_text!r}; the finding goes in the introduction, the title names the subject", h1_line)
-        if re.fullmatch(_TITLE_CASE, h1_text) and words(h1_text) >= 4:
+        if re.fullmatch(TITLE_CASE, h1_text) and words(h1_text) >= 4:
             add("BLOCKING", "title.case", f"document title is in Title Case: {h1_text!r}; write it as a sentence", h1_line)
 
     content_off = fm_lines + secs["Content"][0]
@@ -323,9 +323,9 @@ def main() -> int:
         if pattern != "appendix-sources":
             for msg in title_slop(t, slide=True, label_heading=label_headings):
                 add("BLOCKING", "title.slop", f"unit {u['n']} title: {msg}", u["line"])
-            if re.search(_COUNT_OF, t, re.I):
+            if re.search(COUNT_OF, t, re.I):
                 add("BLOCKING", "title.count", f"unit {u['n']} title carries a count: {t!r}; the finding goes in the first sentence of the body", u["line"])
-            if is_doc and re.fullmatch(_TITLE_CASE, t) and words(t) >= 4:
+            if is_doc and re.fullmatch(TITLE_CASE, t) and words(t) >= 4:
                 add("BLOCKING", "title.case", f"unit {u['n']} heading is in Title Case: {t!r}; write it as a sentence", u["line"])
         for name in ("Pattern", "Body", "Visual", "Notes", "Sources"):
             if name not in f:
@@ -365,7 +365,9 @@ def main() -> int:
         btext = "\n".join([bodyf.get("text", "")] + bodyf.get("lines", []))
         notes = f.get("Notes", {})
         ntext = "\n".join([notes.get("text", "")] + notes.get("lines", []))
-        for label, txt, ln in (("body", btext, bodyf.get("line")), ("notes", ntext, notes.get("line")), ("title", t, u["line"])):
+        cells_text = "\n".join(c for c, _ in visual_shapes(vtext))  # the rendered cells; a Sources path is not checked
+        for label, txt, ln in (("body", btext, bodyf.get("line")), ("notes", ntext, notes.get("line")), ("title", t, u["line"]),
+                               ("visual cell", cells_text, vis.get("line"))):
             for m in HELIX_VOCAB.finditer(txt):
                 add("BLOCKING", "vocabulary", f"unit {u['n']} {label} uses HELIX vocabulary {m.group(0)!r}; move it to Sources", ln)
         for label, txt, ln in (("body", btext, bodyf.get("line")), ("title", t, u["line"])):
@@ -380,7 +382,7 @@ def main() -> int:
             for sh in [re.sub(r"^[-*•]\s+", "", b.strip()) for b in bullets]:
                 for msg in shape_slop(sh):
                     add("BLOCKING", "shape.slop", f"unit {u['n']} introduction {sh[:50]!r}: {msg}", bodyf.get("line"))
-                if _NARRATION.search(sh):
+                if NARRATION.search(sh):
                     add("BLOCKING", "shape.narration", f"unit {u['n']} introduction narrates the document: {sh[:50]!r}; open with the reader's situation", bodyf.get("line"))
         if pattern not in ("appendix-sources", "title"):
             bullet_shapes = [re.sub(r"^[-*•]\s+", "", b.strip()) for b in bullets]
@@ -388,7 +390,7 @@ def main() -> int:
             for sh in bullet_shapes:
                 for msg in shape_slop(sh):
                     add("BLOCKING", "shape.slop", f"unit {u['n']} bullet {sh[:50]!r}: {msg}", bodyf.get("line"))
-                if is_doc and _NARRATION.search(sh):
+                if is_doc and NARRATION.search(sh):
                     add("BLOCKING", "shape.narration", f"unit {u['n']} bullet narrates the document: {sh[:50]!r}; give the finding", bodyf.get("line"))
             for sh, node in cells_:
                 for msg in (label_slop(sh, container=False) if node else shape_slop(sh)):
@@ -433,7 +435,7 @@ def main() -> int:
         vcells = re.sub(r"\b(?:columns|highlight|n|cols|rows_max|width|size):\s*\d+", " ", vtext)
         for m in NUMBER.finditer(vcells):
             num = m.group(0).strip().rstrip(",.")
-            if re.fullmatch(r"\d", num) or num in _HEADING_NUMBERS:
+            if re.fullmatch(r"\d", num) or num in HEADING_NUMBERS:
                 continue
             if not re.search(rf"(?<![\w.]){re.escape(num)}(?![\w.])", sources_text):
                 add("BLOCKING", "numbers.sourced", f"unit {u['n']}: figure {num!r} in the Visual spec is not in the Sources table", vis.get("line"))
