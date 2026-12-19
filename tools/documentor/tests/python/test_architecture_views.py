@@ -1,5 +1,6 @@
 """The generated architecture views and the checks that keep them true (HELIX's architecture views)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -176,21 +177,45 @@ def test_a_view_past_the_ceiling_or_a_group_outside_its_view_is_reported(tmp_pat
 @pytest.mark.parametrize(
     ("view_type", "plate", "count", "rejected_at"),
     [
+        (None, "", 15, None),
+        (None, "", 16, 15),
         ("deployment", "", 16, None),
         ("deployment", "", 40, None),
         ("deployment", "", 41, 40),
+        ("deployment", "plate.svg", 15, None),
         ("deployment", "plate.svg", 16, 15),
-        ("flowchart", "", 15, None),
         ("flowchart", "", 16, 15),
         ("field-guide", "", 16, 15),
     ],
 )
 def test_view_ceiling_depends_on_type(
-    tmp_path: Path, view_type: str, plate: str, count: int, rejected_at: int | None
+    tmp_path: Path, view_type: str | None, plate: str, count: int, rejected_at: int | None
 ) -> None:
-    elements = [_element(f"e{n}", tier=n // 5 + 1, zone=f"Zone {n // 5 + 1}") for n in range(count)]
-    view = View("map", "LR", tuple(e.id for e in elements), type=view_type, plate=plate)
-    problems = model_problems(_model(*elements, views=(view,)), _root(tmp_path))
+    root = _root(tmp_path)
+    ids = [f"part-{n}" for n in range(count)]
+    entries = [
+        f'''[[element]]
+id = "{ident}"
+name = "{ident}"
+kind = "container"
+status = "built"
+tier = 1
+zone = "Services"
+evidence = [{{ path = "app.py", contains = "APP" }}]
+'''
+        for ident in ids
+    ]
+    view = ["[[view]]", 'id = "map"', f"elements = {json.dumps(ids)}"]
+    if view_type is not None:
+        view.append(f'type = "{view_type}"')
+    if plate:
+        view.append(f'plate = "{plate}"')
+    source = root / "architecture-model.toml"
+    source.write_text("\n".join([*entries, *view]), encoding="utf-8")
+
+    model = load(source)
+    assert model.views["map"].type == (view_type or "flowchart")
+    problems = model_problems(model, root)
     expected = [] if rejected_at is None else [f"view map: {count} elements, ceiling {rejected_at}"]
     assert problems == expected
 

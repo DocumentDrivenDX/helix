@@ -62,7 +62,7 @@ Rules:
 - **A plan reference documents a `decided` or `unknown` element or relation.** Use `source = { kind = "plan", ref = "Search rollout, step 2" }` with a non-empty reference. These statuses require file evidence or a plan reference. `documentor views --check` and `documentor check` report each plan reference as unverified without failing the check. Any file evidence on the same claim still has to pass.
 - **Owner decides the color.** An element is the project's own (`owner` = the `[system]` id: the accent outline), a `person`, or `platform` (everything the project uses but does not build). Systems and containers default to the project's own; stores and externals default to `platform`. A data project whose tables are its product sets `owner` on its own stores.
 - **Status is drawn.** `built` is solid; a `placeholder` (a stand-in such as static entitlements) and a `decided` element take the project's lifecycle colors; `unknown` is dashed.
-- **A view holds at most 15 elements.** A model view declared as `type = "deployment"` without a hand-drawn `plate` can hold up to **40 elements**, the ceiling for `umf.visual` 1.5.0 `flow/architecture`. Set the view type explicitly when preparing a larger architecture visual. In that visual, use `node.parts[]` for internal sub-components and `presentation = "implicit"` for cross-cutting foundation bindings. Split a denser view. A relation is drawn in every view that holds both ends.
+- **A view holds at most 15 elements.** Omitting `type` selects `flowchart`, even when the elements have tiers and zones. For a larger architecture view, declare `type = "deployment"` in its `[[view]]` and give every element a positive `tier` and a `zone`. Without a hand-drawn `plate`, this view can hold up to **40 elements**, the ceiling for `umf.visual` 1.5.0 `flow/architecture`. A hand-drawn plate keeps the 15-element limit. In a `flow/architecture` visual, use `node.parts[]` for internal sub-components and `presentation = "implicit"` for cross-cutting foundation bindings. Split a denser view. A relation is drawn in every view that holds both ends.
 - **Only the text between markers is generated.** A view sits between `<!-- architecture-view: <id> -->` and `<!-- /architecture-view -->` in its document. The project's generator writes it; the project's check fails when it is stale.
 - **Declared systems are claimed.** When `[system] facts` names a script, its `declared_facts(root)` returns short keys for what the configuration declares (an MCP server, an app resource, a private package: whatever the project's configuration can name). Each key must appear in an element's `facts`, and each claim must still be declared, so a system added to the configuration without a place in the views fails the check. The script is the project's own; HELIX defines only the contract.
 - **No host, credential, or identifier belongs in the model.** Names of workspace objects are fine; connection strings and tokens are not.
@@ -99,6 +99,11 @@ why = "one governed, metered path"  # deployment: shown beside the label
 [[zone]]                            # optional: a zone's caption
 name = "Data"
 caption = "Provisioned by the infrastructure repository"
+
+[[view]]
+id = "deployment"
+type = "deployment"                 # up to 40 elements when no plate is declared
+elements = ["gateway"]
 
 [[journey]]
 id = "nda-review"
