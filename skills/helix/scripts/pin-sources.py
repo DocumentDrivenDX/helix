@@ -90,9 +90,9 @@ def declared_at(repo: Path, rev: str, skipped: list[str], ident: str) -> str | N
     """The not-indexed file that declared `ident` as its ddx.id at a git: rev, so a source whose front
     matter broke after the pin is still found."""
     for rel in skipped if rev.startswith("git:") else []:
-        r = subprocess.run(["git", "-C", str(repo), "show", f"{rev[4:]}:{rel}"], capture_output=True)
+        blob = show(repo, rev[4:], rel)
         try:
-            if r.returncode == 0 and str(read_ddx(r.stdout.decode("utf-8"))[1].get("id")) == ident:
+            if blob is not None and str(read_ddx(blob.decode("utf-8"))[1].get("id")) == ident:
                 return rel
         except (UnicodeDecodeError, BadFrontMatter):
             continue
@@ -156,10 +156,13 @@ def rev_line(text: str, i: int) -> tuple[int, str] | None:
 
 
 def pinned_content(repo: Path, rev: str, rel: str) -> bytes | None:
-    if rev.startswith("git:"):
-        r = subprocess.run(["git", "-C", str(repo), "show", f"{rev[4:]}:{rel}"], capture_output=True)
-        return r.stdout if r.returncode == 0 else None
-    return None
+    return show(repo, rev[4:], rel) if rev.startswith("git:") else None
+
+
+def show(repo: Path, commit: str, rel: str) -> bytes | None:
+    """The bytes of `rel` at `commit`, or None when that blob does not exist."""
+    r = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", f"{commit}:{rel}"], capture_output=True)
+    return r.stdout if r.returncode == 0 else None
 
 
 def main(argv: list[str]) -> int:
@@ -196,7 +199,7 @@ def main(argv: list[str]) -> int:
                 print(f"pinned    {ident} {rev}"); continue
             if "rev" in link:
                 print(f"MISSING   {ident}: `rev:` is present but blank; fill it or delete the key"); status = 1; continue
-            commit = git(repo, "log", "-1", "--format=%H", "--", rel).strip()
+            commit = git(repo, "--literal-pathspecs", "log", "-1", "--format=%H", "--", rel).strip()
             if not commit:
                 print(f"MISSING   {ident}: {rel} has no commit; commit it before pinning"); status = 1; continue
             at = rev_line(text, i)
@@ -204,7 +207,7 @@ def main(argv: list[str]) -> int:
                 print(f"MISSING   {ident}: cannot place rev safely (flow form, alias, or a nested last value); add rev by hand"); status = 1; continue
             inserts.append((at[0], f"{at[1]}rev: git:{commit}\n", (i, f"git:{commit}")))
             print(f"pinned    {ident} git:{commit}")
-            if git(repo, "status", "--porcelain", "--", rel).strip():
+            if git(repo, "--literal-pathspecs", "status", "--porcelain", "--", rel).strip():
                 print(f"note      {ident}: {rel} has uncommitted changes; they are not in the pin")
         else:
             if not rev:

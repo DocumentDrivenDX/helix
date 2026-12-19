@@ -273,6 +273,33 @@ uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&
   || fail "materialize should write the broken source's pinned bytes"
 echo "OK: a source broken after its pin is still found"
 
+# A bracketed filename is a literal path, never a pattern matching another file's commit.
+printf -- '---\nddx:\n  id: br1\n---\n# Br1\n' > "$repo/knowledge/br1.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m br1
+printf -- '---\nddx:\n  id: br-bracket\n---\n# Bracket\n\nbracketed\n' > "$repo/knowledge/br[1].md"
+printf -- '---\nddx:\n  id: DEL-010\n  links:\n    - id: "knowledge/br[1].md"\n      kind: evaluates\n---\n# Cites br[1]\n' > "$repo/publications/br.md"
+git -C "$repo" add .
+cp "$repo/publications/br.md" "$tmp/br.before"
+set +e; uvpy "$pinner" pin "$repo/publications/br.md" >"$tmp/br.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && cmp -s "$repo/publications/br.md" "$tmp/br.before" && grep -q "has no commit" "$tmp/br.out" \
+  || fail "pin should refuse a staged, uncommitted bracketed file and write nothing (exit $rc):
+$(cat "$tmp/br.out")"
+br1=$(git -C "$repo" log -1 --format=%H -- knowledge/br1.md)
+sed "s|kind: evaluates|kind: evaluates\n      rev: git:$br1|" "$tmp/br.before" > "$repo/publications/br.md"
+set +e; uvpy "$pinner" materialize "$repo/publications/br.md" "$tmp/br-none" >"$tmp/br.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "MISSING   knowledge/br\[1\].md: .* not found at git:" "$tmp/br.out" && [ ! -e "$tmp/br-none/knowledge/br[1].md" ] \
+  || fail "materialize should report a bracketed file absent at its rev as MISSING (exit $rc):
+$(cat "$tmp/br.out")"
+cp "$tmp/br.before" "$repo/publications/br.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m bracket
+uvpy "$pinner" pin "$repo/publications/br.md" >"$tmp/br.out" 2>&1 || fail "pin should pin a committed bracketed file:
+$(cat "$tmp/br.out")"
+grep -q "rev: git:$(git -C "$repo" log -1 --format=%H -- 'knowledge/br[[]1].md')" "$repo/publications/br.md" || fail "pin should use the bracketed file's own commit"
+uvpy "$pinner" materialize "$repo/publications/br.md" "$tmp/br" >/dev/null 2>&1 && cmp -s "$tmp/br/knowledge/br[1].md" "$repo/knowledge/br[1].md" \
+  || fail "materialize should write the bracketed file byte-identical"
+git -C "$repo" rm -qf "knowledge/br1.md" "knowledge/br[1].md" publications/br.md && git -C "$repo" commit -q -m "drop bracket"
+echo "OK: bracketed filenames are literal paths"
+
 # The document's own front matter is an input error (exit 2, no write); a path that is not tracked is missing.
 for bad in 'ddx: true' 'title: [bad' 'date: 2026-02-30' $'ddx:\n  links: true' $'ddx:\n  links: false' $'ddx:\n  links: {}'; do
   printf -- '---\n%s\n---\n# X\n' "$bad" > "$repo/publications/bad.md"
