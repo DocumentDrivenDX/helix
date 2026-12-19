@@ -64,7 +64,9 @@ write outside scope: refuse, surface the scoping marker entry and the offending
 path, and ask whether to (a) broaden the marker, (b) redirect under scope, or
 (c) cancel. With several flows, the flow whose root contains cwd wins;
 otherwise follow `workflows/modes/check.md` §Flow disambiguation. Never invent a
-selector outside the marker.
+selector outside the marker. Reading or citing a file outside every root, such
+as a report another tool builds (§Research and Reports), is not a write and
+needs no broadening.
 
 ### Frontmatter Round-Trip
 
@@ -72,6 +74,30 @@ Never rewrite unknown frontmatter keys. When editing a body, keep `ddx.id`,
 `ddx.review`, `ddx.links`, vendor-namespaced (`x-*`), and legacy
 (`relationships:`, `depends_on:`) keys byte-equivalent and in order. Legacy →
 new key translation is explicit migration work, never a side effect.
+
+## Research and Reports
+
+This describes the path for a request to research a question, report on a
+subject, or compare options for a decision. There is no separate mode, and
+each step applies only where the active flow's profile selects the type it
+names (§Marker Format and Flow Profiles):
+
+1. `frame`: a research plan (`research-plan`) before any sourcing. Under
+   `technology-atlas`, which does not select it, a comparison with evidence
+   in hand goes to a decision brief.
+2. Sourcing and the report: the project's research or citation tool does this;
+   HELIX names no tool commands.
+3. `design`: a decision brief (`decision-brief`) for each decision the
+   findings bear on.
+4. `present`: a deliverable for the person deciding, when one is asked for.
+5. `runtime-handoff`: source control, when authorized.
+
+A report a tool builds can live outside the flow root, in the tool's own
+project folder; HELIX does not write there. A tracked Markdown report in the
+same repository is linked by its path with kind `informed_by`, `evaluates`, or
+`supported_by` and pinned (`workflows/artifact-schema.md` §`ddx.links`). A
+PDF, an untracked build output, or a report in another repository is cited in
+the text as an external source, which the pinner cannot verify.
 
 ## Autonomy and Stop Triggers
 
