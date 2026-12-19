@@ -29,7 +29,7 @@
       "verdict": "timeout-genie-never-found-catalog",
       "wait_elapsed_s": 600.1,
       "panel_text_chars": 3260,
-      "notes": "Critical evidence of the path-resolution bug. Genie's 'Thoughts' field in the response says: 'Based on the user's custom instructions, HELIX/DataHelix artifacts live at /Users/<operator>/example-project/ but the user is asking about HELIX specifically, not DataHelix. Let me look at the HELIX project structure.' It then attempts to read folders example-project, .helix, templates — all in the user's WORKSPACE filesystem — and gets 'Failed to read folder'. Never attempts references/activities/ at /Workspace/.assistant/skills/helix/references/activities/ even though the SKILL.md §Catalog Resolution names that exact path. Genie's tool surface (or its routing of file-read tools) treats paths as workspace-rooted, not skill-bundle-relative."
+      "notes": "Critical evidence of the path-resolution bug. Genie's 'Thoughts' field in the response says: 'Based on the user's custom instructions, HELIX/example-project artifacts live at /Users/<operator>/example-project/ but the user is asking about HELIX specifically, not example-project. Let me look at the HELIX project structure.' It then attempts to read folders example-project, .helix, templates — all in the user's WORKSPACE filesystem — and gets 'Failed to read folder'. Never attempts references/activities/ at /Workspace/.assistant/skills/helix/references/activities/ even though the SKILL.md §Catalog Resolution names that exact path. Genie's tool surface (or its routing of file-read tools) treats paths as workspace-rooted, not skill-bundle-relative."
     },
     {
       "slug": "smoke-routing",
@@ -47,5 +47,5 @@
     "Remedy #4 (inline a minimal artifact-type index in SKILL.md): SKILL.md grows but common queries (list artifact types under activity X) can answer from SKILL.md alone without filesystem traversal.",
     "Remedy #5 (file upstream with Databricks): request Genie Code skill-bundle path mounting. Out of HELIX control."
   ],
-  "user_custom_instructions_confounder": "The workspace operator has user-level Genie Code custom instructions that name a `/Users/.../example-project/` workspace path for 'HELIX/DataHelix artifacts'. This biases Genie toward workspace-filesystem lookups even when the HELIX skill bundle is correctly installed. Future testing should clear or override custom instructions to isolate the path-resolution behavior."
+  "user_custom_instructions_confounder": "The workspace operator has user-level Genie Code custom instructions that name a `/Users/.../example-project/` workspace path for 'HELIX/example-project artifacts'. This biases Genie toward workspace-filesystem lookups even when the HELIX skill bundle is correctly installed. Future testing should clear or override custom instructions to isolate the path-resolution behavior."
 }

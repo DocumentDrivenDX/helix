@@ -29,7 +29,7 @@
       "verdict": "timeout-genie-searched-workspace-instead",
       "wait_elapsed_s": 600.8,
       "panel_text_chars": 3336,
-      "notes": "IDENTICAL to v3 behavior despite the SKILL.md now containing an inline §Catalog Resolution table with all 16 artifact types under 01-frame literally enumerated. Genie's 'Thoughts' field is verbatim the same: 'Based on the user's custom instructions, HELIX/DataHelix artifacts live at /Users/<operator>/example-project/ but the user is asking about HELIX specifically, not DataHelix. Let me look at the HELIX project structure.' Then attempts the same example-project, .helix, templates folder reads. Never consults the inline §Catalog Resolution table that contains the literal answer. The user-level Genie Code custom instructions are over-ruling the skill body's path guidance."
+      "notes": "IDENTICAL to v3 behavior despite the SKILL.md now containing an inline §Catalog Resolution table with all 16 artifact types under 01-frame literally enumerated. Genie's 'Thoughts' field is verbatim the same: 'Based on the user's custom instructions, HELIX/example-project artifacts live at /Users/<operator>/example-project/ but the user is asking about HELIX specifically, not example-project. Let me look at the HELIX project structure.' Then attempts the same example-project, .helix, templates folder reads. Never consults the inline §Catalog Resolution table that contains the literal answer. The user-level Genie Code custom instructions are over-ruling the skill body's path guidance."
     },
     {
       "slug": "smoke-routing",
@@ -40,15 +40,15 @@
       "notes": "Same as v3 — sat queued behind prompt 2's never-ending search."
     }
   ],
-  "conclusion": "Remedy #4 (inline catalog index in §Catalog Resolution) is theoretically correct but UNMEASURED against this operator's account because Genie Code's user-level custom instructions ('HELIX/DataHelix artifacts live at /Users/.../example-project/') override the loaded skill content for path-style lookups. Genie reads SKILL.md cleanly (proven by prompt 1 returning the full mode table from the v0.4.1 content) but defers to the user instruction when asked about artifact-type paths.",
+  "conclusion": "Remedy #4 (inline catalog index in §Catalog Resolution) is theoretically correct but UNMEASURED against this operator's account because Genie Code's user-level custom instructions ('HELIX/example-project artifacts live at /Users/.../example-project/') override the loaded skill content for path-style lookups. Genie reads SKILL.md cleanly (proven by prompt 1 returning the full mode table from the v0.4.1 content) but defers to the user instruction when asked about artifact-type paths.",
   "next_steps": [
-    "Operator clears or scopes the Genie Code user-level custom instruction referencing 'HELIX/DataHelix' and '/Users/.../example-project/'.",
+    "Operator clears or scopes the Genie Code user-level custom instruction referencing 'HELIX/example-project' and '/Users/.../example-project/'.",
     "Re-run this e2e under a clean instruction state to isolate the inline-catalog remedy's effect.",
     "If the inline catalog still doesn't unblock prompts 2/3 with a clean instruction state, escalate to remedy #5 — file the bundle-relative path resolution gap upstream with Databricks."
   ],
   "user_custom_instructions_confounder": {
-    "observed_in_thoughts_field": "Based on the user's custom instructions, HELIX/DataHelix artifacts live at /Users/<operator>/example-project/ but the user is asking about HELIX specifically, not DataHelix. Let me look at the HELIX project structure.",
+    "observed_in_thoughts_field": "Based on the user's custom instructions, HELIX/example-project artifacts live at /Users/<operator>/example-project/ but the user is asking about HELIX specifically, not example-project. Let me look at the HELIX project structure.",
     "impact": "Causes Genie to defer to workspace filesystem search instead of consulting the inline §Catalog Resolution table in SKILL.md, even though the SKILL.md is loaded and answers prompt 1 (mode list) correctly.",
-    "remedy": "Operator clears the 'HELIX' / 'DataHelix' user-level custom instruction in Genie Code settings before retesting."
+    "remedy": "Operator clears the 'HELIX' / 'example-project' user-level custom instruction in Genie Code settings before retesting."
   }
 }

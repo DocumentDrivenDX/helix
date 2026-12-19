@@ -10,14 +10,14 @@ ddx:
     - TP-014-A
   status: draft
   review:
-    self_hash: 8e303e528f2522da30634e8027dd15ecda620a239650023b6c74b84cf4829848
+    self_hash: 3d23a2c7adeda813a8e6efc389efb50a6700cee03876b74cd11e9a4dc4a06cc9
     deps:
       FEAT-013: 7e30f9582a9ce9523e212c1e6f74b414b4261ebd46005847015d08b656d2161d
       FEAT-016: 96e30d04c80aea4fb37bdd6f3ab0a659ad52c44b9defd506a13cc13a52b6696e
       TP-014: a1fb374c792a8ae86e2360dfcd515c5d30084fef29307c0ab1bdba7176eb8c99
       TP-014-A: f6dccc0982940d7561e87e683cc6488a6198d7abb9fe73caa38e594fe497a0bd
       helix.prd: 737c97c32adcc5cc62efa4cb7a3b3e0c8bc3b3247b013c3bf0e8f539b29964c6
-    reviewed_at: "2026-12-19T00:52:45Z"
+    reviewed_at: "2026-12-19T01:20:32Z"
 ---
 
 # Feature Specification: FEAT-014 — Workflow Coverage
@@ -218,7 +218,7 @@ against expectations, no-LLM scenarios pass).
 | FIX-01..03 | Fixture sanity | clean repo at HEAD | `find tests/workflows/fixtures/recipe-app -type f \| wc -l` | ≥ 15 files (5 seed + 5 baseline + 5+ expectations) |
 | VER-01 | Section verifier passes on baseline | `recipe-app/baseline/docs/helix/01-frame/prd.md` | `bash tests/workflows/shared/verify-sections.sh <prd> <expected-prd.txt>` | exit 0 |
 | RT-01 | Per-runtime images build | `tests/workflows/<runtime>/Dockerfile` | `docker build -t helix-workflow-test:<runtime> .` | exit 0, image present |
-| SCN-01..10 | TP-014 scenarios pass on DDx + Claude Code | functional env vars set; static checks already pass | `TEST_FUNCTIONAL=1 bash tests/workflows/run-all.sh` | 10 scenarios pass on DDx + Claude Code (a Genie catalog-reachability regression is tagged `genie:catalog-unreachable` per RT-03) |
+| SCN-01..10 | TP-014 scenarios pass on DDx + Claude Code | functional env vars set; static checks already pass | `TEST_FUNCTIONAL=1 bash tests/workflows/run-all.sh` | 10 scenarios pass on DDx + Claude Code (a Genie catalog-reachability failure is tagged `genie:catalog-unreachable` per RT-03) |
 | SCN-11..14 | TP-014-A extensions implemented | scenario fixtures staged | per-scenario verify scripts run | exit 0 on each |
 | SCN-15..18 | Refusal hardening evidence | bare-`do-it` / scope-complaint / blocker-pushback / check-improvising fixtures | run scenario | runtime refuses to improvise; output names the expected route or clarifying question |
 | ENT-01..03 | Harness entry works | clean repo | `just workflow-test` then `just workflow-test-functional` | both exit 0 |
@@ -323,8 +323,10 @@ implementations, harness entry, release).
 
 ## Edge Cases and Error Handling
 
-- **Genie catalog reachability**: Genie may fail to read catalog files by bundle-relative path; scenarios
-  2/4/5/6 are affected. Tag such failures `genie:catalog-unreachable` per RT-03 and treat them as a runtime gap, not a release blocker.
+- **Genie catalog reachability**: Genie may fail to read catalog files
+  by bundle-relative path; scenarios 2/4/5/6 are affected. Tag such
+  failures `genie:catalog-unreachable` per RT-03 and treat them as a
+  runtime gap, not a release blocker.
 - **Copilot CLI long-form authoring**: scenarios 2, 3, 5 on
   Copilot CLI MUST allow up to three turns. If still failing,
   emit `copilot-cli:multi-file-authoring` skip and document an
