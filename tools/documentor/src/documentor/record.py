@@ -23,6 +23,8 @@ import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
+import yaml
+
 # Activity directory name in source -> display label.
 ACTIVITIES: dict[str, str] = {
     "00-discover": "Discover",
@@ -42,6 +44,19 @@ EXPORT_ITEM_RE = re.compile(r"^\s*-\s*(\S+)\s*$", re.MULTILINE)
 # Inline markdown links and images: [text](target) / ![alt](target).
 LINK_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 EXTERNAL_PREFIXES = ("http://", "https://", "//", "mailto:", "tel:", "data:", "javascript:")
+
+
+
+
+def superseded_by(fm: str) -> str | None:
+    """A nonempty string ddx.superseded_by from front matter text, else None."""
+    try:
+        data = yaml.safe_load(fm)
+    except (yaml.YAMLError, ValueError, TypeError):  # ValueError: e.g. `date: 2026-02-30`
+        return None
+    ddx = data.get("ddx") if isinstance(data, dict) else None
+    value = ddx.get("superseded_by") if isinstance(ddx, dict) else None
+    return (value.strip() or None) if isinstance(value, str) else None
 
 
 def split_frontmatter(text: str) -> tuple[str, str]:
@@ -82,6 +97,7 @@ def collect_artifacts(source: Path) -> list[dict]:
           "collection": str | None,      # "features", "adr", ... or None for top-level
           "slug": str,                   # file stem
           "title": str,                  # H1 or derived from stem
+          "superseded_by": str | None,   # ddx.superseded_by, shown in the collection index
         }
     """
     records: list[dict] = []
@@ -103,8 +119,9 @@ def collect_artifacts(source: Path) -> list[dict]:
                 dest_rel = Path(*parts)
 
             text = md.read_text(encoding="utf-8")
-            _, body = split_frontmatter(text)
+            fm, body = split_frontmatter(text)
             title = extract_title(body, slug)
+            superseded = superseded_by(fm)
 
             records.append({
                 "src": md,
@@ -114,6 +131,7 @@ def collect_artifacts(source: Path) -> list[dict]:
                 "collection": collection,
                 "slug": slug,
                 "title": title,
+                "superseded_by": superseded,
             })
     return records
 
@@ -298,7 +316,8 @@ def render_collection_index(name: str, items: list[dict], weight: int, opts: dic
     for it in sorted(items, key=lambda r: r["slug"]):
         # Hugo lowercases page URLs; the link must match or it 404s on a
         # case-sensitive host (it did in production: caps stems vs lowercase dirs).
-        lines.append(f"- [{it['title']}]({it['slug'].lower()}/)")
+        note = f" _(superseded by {it['superseded_by']})_" if it.get("superseded_by") else ""
+        lines.append(f"- [{it['title']}]({it['slug'].lower()}/){note}")
     lines.append("")
     return "\n".join(lines)
 

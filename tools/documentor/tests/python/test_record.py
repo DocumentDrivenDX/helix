@@ -69,3 +69,24 @@ class RecordOptionsTests(unittest.TestCase):
             self.assertIn("From the governed record", page)
             self.assertIn("(https://git.example/org/ex/blob/main/README.md)", page)
             self.assertIn("(/record/prd/)", (root / "out/_index.md").read_text())
+
+
+class CollectionIndexTests(unittest.TestCase):
+    def test_superseded_record_is_marked_in_its_collection_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            contracts = root / 'docs/helix/02-design/contracts'
+            contracts.mkdir(parents=True)
+            (contracts / 'C-1.md').write_text('---\nddx:\n  id: C-1\n  superseded_by: C-2\n---\n# Old\n')
+            (contracts / 'C-2.md').write_text('---\nddx:\n  id: C-2\n---\n# New\n')
+            (contracts / 'C-3.md').write_text('---\nddx:\n  id: C-3\nother:\n  superseded_by: C-4\n---\n# Live\n')
+            (contracts / 'C-5.md').write_text('---\nddx: {id: C-5, superseded_by: C-6}\n---\n# Flow\n')
+            (contracts / 'C-7.md').write_text('---\nddx:\n  id: C-7\n  superseded_by:\n  review: {}\n---\n# Empty\n')
+            dest = root / 'published'
+            self.assertEqual(publisher.publish(root / 'docs/helix', dest, 'Example', opts(root)), 0)
+            index = (dest / 'contracts/_index.md').read_text()
+            self.assertIn('- [Old](c-1/) _(superseded by C-2)_', index)
+            self.assertIn('- [New](c-2/)\n', index)
+            self.assertIn('- [Live](c-3/)\n', index)  # another namespace's superseded_by
+            self.assertIn('- [Flow](c-5/) _(superseded by C-6)_', index)
+            self.assertIn('- [Empty](c-7/)\n', index)

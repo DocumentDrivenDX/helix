@@ -10,10 +10,27 @@ collection: contracts
 
 > **Example from HELIX's own docs.** This generated page comes from `docs/helix/`. Use it to see the method in practice; start with the [artifact-type catalog](/artifact-types/) for reusable templates. Historical plans and reports may describe retired architecture.
 
+> **Source identity** (from `02-design/contracts/API-001-helix-tracker-mutation.md`):
+
+```yaml
+ddx:
+  id: API-001
+  superseded_by: CONTRACT-003
+  authoring:
+    home: repo
+  review:
+    self_hash: 8bff0f32ddbfbd66e79ecb0cc8cab489a1052c10de0202b9f7afc9a3615cfee9
+    deps: {}
+    reviewed_at: "2026-12-19T00:28:49Z"
+```
+
 # API Contract: HELIX Tracker Mutation Surface [FEAT-002]
 
 **Contract ID**: API-001
 **Type**: CLI | Library
+**Status**: Superseded by [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/).
+HELIX ships content and one skill; it sets no tracker fields. The tracker
+surface below belongs to the runtime.
 
 ## CLI Interface
 

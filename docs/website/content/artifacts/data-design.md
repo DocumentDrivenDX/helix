@@ -11,8 +11,13 @@ generated: true
 
 # Data Design — HELIX Bead Tracker
 
-**Scope**: The `.ddx/beads.jsonl` issue tracker that anchors HELIX execution.
-**Status**: Complete
+**Scope**: The `.ddx/beads.jsonl` issue tracker that anchored HELIX execution.
+**Status**: Historical
+
+> **Historical record.** This repository no longer runs its own work through the
+> DDx tracker, and HELIX sets no tracker fields. The tracker and its schema belong
+> to the DDx runtime ([CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/),
+> which supersedes CONTRACT-001 and API-001). Nothing below is normative.
 
 ## Data Summary
 

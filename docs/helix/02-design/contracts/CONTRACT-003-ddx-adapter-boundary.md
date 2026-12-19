@@ -5,17 +5,18 @@ ddx:
     home: repo
   type: contract
   activity: design
+  supersedes:
+    - CONTRACT-001
+    - API-001
   depends_on:
     - helix.prd
-    - CONTRACT-001
     - CONTRACT-002
   review:
-    self_hash: 7c2fb59f847a930555679eed989233d20f23fe0896bcd50761bbeb4d77352010
+    self_hash: a47b93693cc9bdead4d1c90fa337afaaf85e55a65194a832f74cb1b7362b325f
     deps:
-      CONTRACT-001: dc76185009f91bf32c34a6d4480d655c97ff6bcc2dea91b0b6d3778363d922c4
-      CONTRACT-002: d4de625233449d6d880fdad497c72871454f6e4b97a966a53dba03ab84bffaa6
-      helix.prd: e11b46de6300cc84460245fcfd6739210ce38406a76f90e32d26685938302eb1
-    reviewed_at: "2026-06-14T03:20:37Z"
+      CONTRACT-002: 75c418661aac79f4a5874abe84f352065b75b1c1ba37d6c5560fc51b80906399
+      helix.prd: 0e0e39a9ec590dcc5761abd9102f9bc0a42a71799ff4c174bc67a732955706ea
+    reviewed_at: "2026-12-19T04:11:31Z"
 ---
 
 # CONTRACT-003: DDx Adapter Boundary
@@ -24,7 +25,6 @@ ddx:
 **Owner:** HELIX maintainers
 **Related:** [PRD](../../01-frame/prd.md) (R-4, R-7),
 [Minimal Runtime Contract](../../../docs/install/README.md#minimal-runtime-contract),
-[CONTRACT-001](CONTRACT-001-ddx-helix-boundary.md),
 [CONTRACT-002](CONTRACT-002-helix-execution-doc-conventions.md),
 [Artifact Schema](../../../workflows/artifact-schema.md)
 
@@ -40,12 +40,9 @@ This contract redraws the boundary in that new shape:
 > portable behavior ends at the minimal runtime contract; DDx-specific behavior
 > begins there.**
 
-CONTRACT-001 captured the old shape, where HELIX was built on DDx and delegated
-execution, tracking, and queue management to it. That remains a useful guide to
-shared integration objects but reads the relationship in the wrong direction
-after the collapse. CONTRACT-003 supersedes the directional framing of
-CONTRACT-001; it does not invalidate the shared-object definitions or audit
-findings therein.
+CONTRACT-001 and API-001 captured the old shape, where HELIX was built on DDx
+and delegated execution, tracking, and queue management to it. CONTRACT-003
+supersedes both; they remain as historical records only.
 
 ## What HELIX Provides (DDx Consumes)
 
@@ -113,10 +110,9 @@ beads. DDx does.
 
 ### 2. Execute-loop and dispatch
 
-`ddx agent ddx work` is DDx's queue-drain primitive. `ddx agent execute-bead`
-is the single-bead primitive. HELIX routing skill may invoke `build` or `run`
-modes that ultimately call these, but the invocation path goes through the
-agent session, not through a HELIX-owned subprocess. DDx owns harness
+DDx drains its queue with `ddx work` and can also execute a single work item;
+its operator guide gives the syntax. HELIX never calls either: its `runtime-handoff` mode hands
+governed work to the runtime (see Execution handoff below). DDx owns harness
 selection, model routing, and session management.
 
 ### 3. Evidence and metrics
@@ -181,15 +177,15 @@ a full-capability HELIX runtime. The DDx adapter may expose additional surfaces
 (bead tracker, ddx work, metrics), but those are DDx extensions, not HELIX
 requirements.
 
-### Execute-loop result surface (DDx → HELIX skill)
+### Execution handoff (HELIX skill → runtime)
 
-When the HELIX routing skill's `build` or `run` modes delegate to
-`ddx agent ddx work --once --json`, the skill reads
-`results[].bead_id` for post-cycle bookkeeping and `results[].status`
-(`success`, `no_changes`, `execution_failed`, `land_conflict`,
-`post_run_check_failed`, `structural_validation_failed`) to decide workflow
-continuation. Full payload shape and status semantics are defined in
-CONTRACT-001 §DDx -> HELIX, which remains authoritative for this surface.
+The HELIX skill does not run or parse an execution loop. Its `runtime-handoff`
+mode hands governed work to the runtime and points to the runtime's install or
+operator guide for concrete commands
+([runtime-handoff](../../../../workflows/modes/runtime-handoff.md)). In DDx, the
+`ddx work` result payload (work-item ids and result statuses) and any
+post-cycle policy belong to the runtime; HELIX reads only the governed
+artifacts and repository state that execution leaves behind.
 
 ## What Is NOT in Scope
 
@@ -202,9 +198,8 @@ CONTRACT-001 §DDx -> HELIX, which remains authoritative for this surface.
   body.
 - DDx plugin manifest format. HELIX does not own or define the
   `.ddx/plugins/helix/` layout; it only defines the source content.
-- DDx model-routing, harness selection, or power-class labels. HELIX skill may
-  request a tier constraint in `build`/`run` modes, but must not embed DDx
-  model names or harness names in its normative body.
+- DDx model-routing, harness selection, or power-class labels. HELIX content
+  must not embed DDx model names or harness names in its normative body.
 
 ### DDx must not require
 
@@ -272,17 +267,16 @@ of them to the canonical source-relative form `workflows/...` (and to the
 `<plugin-root>/workflows/...` neutral form in `SKILL.md`). The schema note that
 originally justified "Resolved" stands; the catalog body now matches it.
 
-### LEAK-5 — CONTRACT-001 already carries a pre-collapse supersession note
+### LEAK-5 — CONTRACT-001 carries a supersession note
 
 - **Status:** Resolved
 - **Evidence:** `docs/helix/02-design/contracts/CONTRACT-001-ddx-helix-boundary.md`
 header note
 
 The earlier leak was the directional framing in CONTRACT-001 that described
-DDx as HELIX's "platform substrate" without any scope-collapse context. The
-current document already opens with a note that marks that framing as
-pre-collapse and points readers to CONTRACT-003 for the current runtime-adapter
-boundary.
+DDx as HELIX's "platform substrate" without any scope-collapse context.
+CONTRACT-001 is now marked superseded by this contract (`ddx.superseded_by`)
+and opens with a note that it is a historical record.
 
 ### LEAK-6 — The path-check hook enforced the leak instead of preventing it
 
@@ -384,5 +378,5 @@ The adapter boundary is healthy when all of the following are true:
 - [Install guide, Claude Code section](../../../docs/install/README.md#claude-code)
 - [Artifact Schema](../../../workflows/artifact-schema.md)
 - [Routing Skill](../../../skills/helix/SKILL.md)
-- [CONTRACT-001: DDx / HELIX Boundary Contract](CONTRACT-001-ddx-helix-boundary.md) — pre-collapse shared-object definitions, still authoritative for ddx work result surface
+- [CONTRACT-001: DDx / HELIX Boundary Contract](CONTRACT-001-ddx-helix-boundary.md) — superseded by this contract; historical record
 - [CONTRACT-002: HELIX Execution-Document Conventions](CONTRACT-002-helix-execution-doc-conventions.md)
