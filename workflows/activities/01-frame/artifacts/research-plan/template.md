@@ -43,7 +43,7 @@ plan was written, so a reviewer can check that every request has an answer. -->
 
 | Date | Request | Answered By |
 |------|---------|-------------|
-| [YYYY-MM-DD] | [What was asked, in one sentence] | [The question, finding, or decision brief that answers it] |
+| [YYYY-MM-DD] | [What was asked, in one sentence] | [The question, finding, or decision brief that answers it, by title] |
 
 ## Research Methods
 

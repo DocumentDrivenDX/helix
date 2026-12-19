@@ -36,7 +36,8 @@ memo, one-pager, or client-ready document → `present`; repo docs, guide,
 onboarding, what's new, or documentation site → `guide`; defining, packaging,
 pricing, piloting, or launching a service for clients → `frame`; researching,
 reporting on, or comparing options for a decision → `frame` (research plan
-first where the profile selects it). Resolve missing artifact paths from the marker and catalog.
+first where the profile selects it). Resolve missing artifact paths from the
+marker and catalog.
 
 ## Routing Axes
 
