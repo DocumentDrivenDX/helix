@@ -6,7 +6,7 @@
 <!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
 <!-- helix:source src/documentor/visuals.py sha256:1d4bb1fa77dff99e -->
 <!-- helix:source tests/python/test_visuals.py sha256:57cb84573b68f713 -->
-<!-- helix:source tests/python/test_architecture_views.py sha256:ee3156de54b63a12 -->
+<!-- helix:source tests/python/test_architecture_views.py sha256:dd09bae6017ef207 -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->

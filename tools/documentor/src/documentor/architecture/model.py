@@ -54,6 +54,7 @@ def default_model(root: Path) -> Path:
 class Evidence:
     path: str
     contains: str
+    repo: str | None = None
 
 
 @dataclass(frozen=True)
@@ -162,6 +163,7 @@ class Model:
     journeys: dict[str, Journey] = field(default_factory=dict)
     # A deployment zone's caption, by zone name: what deploys or provisions it, say.
     zones: dict[str, str] = field(default_factory=dict)
+    repos: dict[str, str] = field(default_factory=dict)
 
 
 def default_owner(kind: str, system: str = "system") -> str:
@@ -170,7 +172,7 @@ def default_owner(kind: str, system: str = "system") -> str:
 
 
 def _evidence(entry: dict) -> tuple[Evidence, ...]:
-    return tuple(Evidence(e["path"], e["contains"]) for e in entry.get("evidence", []))
+    return tuple(Evidence(e["path"], e["contains"], e.get("repo")) for e in entry.get("evidence", []))
 
 
 def _plan_ref(entry: dict) -> str | None:
@@ -293,7 +295,17 @@ def load(path: Path | None = None) -> Model:
     theme = DEFAULT_THEME | project_theme(path, own.pop("name", None)) | own
     journeys = {j.id: j for j in map(_journey, raw.get("journey", []))}
     zones = {z["name"]: z.get("caption", "") for z in raw.get("zone", [])}
-    return Model(elements, relations, views, tuple(problems), system, theme, journeys, zones)
+    repos: dict[str, str] = {}
+    entries = raw.get("repos", {})
+    if not isinstance(entries, dict):
+        problems.append("[repos] must map repository aliases to local checkout paths")
+    else:
+        for alias, checkout in entries.items():
+            if not alias.strip() or not isinstance(checkout, str) or not checkout.strip():
+                problems.append(f"repo {alias!r}: expected a non-empty alias and checkout path")
+            else:
+                repos[alias] = checkout
+    return Model(elements, relations, views, tuple(problems), system, theme, journeys, zones, repos)
 
 
 # --- checks -------------------------------------------------------------------------------------
@@ -304,7 +316,40 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def _evidence_problems(owner: str, claim: Element | Relation, root: Path) -> list[str]:
+def _file_evidence_problem(owner: str, item: Evidence, model: Model, root: Path) -> str | None:
+    alias = item.repo
+    if alias is None:
+        name, target = item.path, root / item.path
+    else:
+        if not isinstance(alias, str) or not alias.strip():
+            return f"{owner}: evidence repo must be a non-empty alias"
+        if alias == model.system.id:
+            checkout = root
+        elif alias in model.repos:
+            checkout = root / model.repos[alias]
+        else:
+            return f"{owner}: unknown evidence repo {alias!r} for {item.path}"
+        name = f"{alias}:{item.path}"
+        if not checkout.is_dir():
+            return f"{owner}: evidence {name} is unverifiable (repo {alias!r} not available)"
+        relative = Path(item.path)
+        if relative.is_absolute() or ".." in relative.parts:
+            return f"{owner}: evidence path {name} must stay inside its checkout"
+        try:
+            checkout = checkout.resolve()
+            target = (checkout / relative).resolve()
+        except (OSError, RuntimeError):
+            return f"{owner}: unable to resolve evidence path {name}"
+        if not target.is_relative_to(checkout):
+            return f"{owner}: evidence path {name} must stay inside its checkout"
+    if not target.is_file():
+        return f"{owner}: evidence file {name} does not exist"
+    if _flat(item.contains) not in _flat(target.read_text(encoding="utf-8")):
+        return f"{owner}: {name} no longer contains {item.contains!r}"
+    return None
+
+
+def _evidence_problems(owner: str, claim: Element | Relation, model: Model, root: Path) -> list[str]:
     problems: list[str] = []
     plan_ref = claim.plan_ref
     allows_plan = claim.status in PLAN_STATUSES
@@ -315,16 +360,13 @@ def _evidence_problems(owner: str, claim: Element | Relation, root: Path) -> lis
     if not claim.evidence and not (plan_ref and allows_plan):
         problems.append(f"{owner}: no evidence")
     for item in claim.evidence:
-        target = root / item.path
-        if not target.is_file():
-            problems.append(f"{owner}: evidence file {item.path} does not exist")
-        elif _flat(item.contains) not in _flat(target.read_text(encoding="utf-8")):
-            problems.append(f"{owner}: {item.path} no longer contains {item.contains!r}")
+        if problem := _file_evidence_problem(owner, item, model, root):
+            problems.append(problem)
     return problems
 
 
 def _element_problems(model: Model, root: Path) -> list[str]:
-    owners = {"person", "platform", model.system.id}
+    owners = {"person", "platform", model.system.id, *model.repos}
     problems: list[str] = []
     for element in model.elements.values():
         owner = f"element {element.id}"
@@ -334,7 +376,7 @@ def _element_problems(model: Model, root: Path) -> list[str]:
             problems.append(f"{owner}: unknown status {element.status}")
         if element.owner not in owners:
             problems.append(f"{owner}: unknown owner {element.owner}")
-        problems += _evidence_problems(owner, element, root)
+        problems += _evidence_problems(owner, element, model, root)
     return problems
 
 
@@ -346,7 +388,7 @@ def _relation_problems(model: Model, root: Path) -> list[str]:
         problems += [f"{owner}: unknown element {end}" for end in missing]
         if relation.status not in STATUSES:
             problems.append(f"{owner}: unknown status {relation.status}")
-        problems += _evidence_problems(owner, relation, root)
+        problems += _evidence_problems(owner, relation, model, root)
     return problems
 
 

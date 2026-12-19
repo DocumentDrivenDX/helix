@@ -14,7 +14,7 @@
 <!-- helix:source src/documentor/record.py sha256:ab468e2c1eef452a -->
 <!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
-<!-- helix:source src/documentor/architecture/model.py sha256:26b2a965fcf57b63 -->
+<!-- helix:source src/documentor/architecture/model.py sha256:c12a0ce856767e79 -->
 <!-- helix:source src/documentor/architecture/tour.py sha256:80f840c2fe35c2c1 -->
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 # Overview
