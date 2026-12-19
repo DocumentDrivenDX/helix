@@ -12,6 +12,7 @@ own tests already have in CI.
 import importlib.util
 import re
 import tomllib
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -362,6 +363,12 @@ def _view_problems(model: Model) -> list[str]:
         )
         if len(view.elements) > ceiling:
             problems.append(f"{owner}: {len(view.elements)} elements, ceiling {ceiling}")
+        elif ceiling == MAX_DEPLOYMENT_ELEMENTS:  # a tier is one row of boxes: past 15 they have no width
+            tiers = Counter(model.elements[e].tier for e in view.elements if e in model.elements)
+            problems += [
+                f"{owner}: tier {tier} holds {n} elements, ceiling {MAX_VIEW_ELEMENTS} per tier; move some to another tier"
+                for tier, n in sorted(tiers.items()) if n > MAX_VIEW_ELEMENTS
+            ]
         if view.present and view.type != "deployment":
             problems.append(f"{owner}: present = true needs a deployment view (each element with a tier and zone)")
         if view.journey and view.present and view.journey not in model.journeys:

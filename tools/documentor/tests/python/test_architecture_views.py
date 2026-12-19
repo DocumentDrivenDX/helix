@@ -1,6 +1,7 @@
 """The generated architecture views and the checks that keep them true (HELIX's architecture views)."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -199,11 +200,11 @@ id = "{ident}"
 name = "{ident}"
 kind = "container"
 status = "built"
-tier = 1
+tier = {n // 5 + 1}
 zone = "Services"
 evidence = [{{ path = "app.py", contains = "APP" }}]
 '''
-        for ident in ids
+        for n, ident in enumerate(ids)
     ]
     view = ["[[view]]", 'id = "map"', f"elements = {json.dumps(ids)}"]
     if view_type is not None:
@@ -218,6 +219,47 @@ evidence = [{{ path = "app.py", contains = "APP" }}]
     problems = model_problems(model, root)
     expected = [] if rejected_at is None else [f"view map: {count} elements, ceiling {rejected_at}"]
     assert problems == expected
+
+
+def _deployment(tmp_path: Path, placement: list[tuple[int, str]]) -> Path:
+    """A deployment view with one element per (tier, zone) entry, and its document."""
+    root = _root(tmp_path)
+    entries = [
+        f'''[[element]]
+id = "part-{n}"
+name = "Part {n}"
+kind = "container"
+status = "built"
+tier = {tier}
+zone = "{zone}"
+evidence = [{{ path = "app.py", contains = "APP" }}]
+'''
+        for n, (tier, zone) in enumerate(placement)
+    ]
+    ids = json.dumps([f"part-{n}" for n in range(len(placement))])
+    view = f'[[view]]\nid = "map"\ntype = "deployment"\ndocument = "map.md"\nelements = {ids}\n'
+    (root / "architecture-model.toml").write_text("\n".join([*entries, view]), encoding="utf-8")
+    (root / "map.md").write_text("<!-- architecture-view: map -->\n<!-- /architecture-view -->\n", encoding="utf-8")
+    return root
+
+
+@pytest.mark.parametrize("zones", [1, 29])
+def test_a_deployment_tier_past_15_elements_is_rejected_before_drawing(tmp_path: Path, zones: int) -> None:
+    root = _deployment(tmp_path, [(1, f"Zone {n % zones}") for n in range(29)])
+    before = (root / "map.md").read_text()
+    problems = run(check=False, directory=root, model_path=root / "architecture-model.toml")
+    assert problems == ["view map: tier 1 holds 29 elements, ceiling 15 per tier; move some to another tier"]
+    assert (root / "map.md").read_text() == before
+
+
+def test_a_40_element_deployment_across_tiers_draws_every_box_with_width(tmp_path: Path) -> None:
+    root = _deployment(tmp_path, [(n // 5 + 1, f"Zone {n % 5}") for n in range(40)])
+    model = root / "architecture-model.toml"
+    assert run(check=False, directory=root, model_path=model) == []
+    widths = [float(w) for w in re.findall(r'<rect[^>]* width="(-?[0-9.]+)"', "".join(
+        p.read_text() for p in root.rglob("*") if p.suffix in (".md", ".svg")))]
+    assert len(widths) >= 40 and min(widths) > 0
+    assert run(check=True, directory=root, model_path=model) == []
 
 
 def test_a_declared_fact_needs_an_element_and_a_claim_needs_a_declaration() -> None:

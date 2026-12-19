@@ -9,7 +9,7 @@
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/theme.py sha256:17adf6a5c35f2e4d -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
-<!-- helix:source src/documentor/architecture/model.py sha256:2cc84924c947db9d -->
+<!-- helix:source src/documentor/architecture/model.py sha256:26b2a965fcf57b63 -->
 <!-- helix:source src/documentor/architecture/views.py sha256:fa615ece72bb9f83 -->
 <!-- helix:source src/documentor/architecture/draft.py sha256:011428f478bbe9d4 -->
 <!-- helix:source src/documentor/architecture/estate.py sha256:00bdd63951c4abf6 -->
