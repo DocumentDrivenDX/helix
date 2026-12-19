@@ -30,7 +30,7 @@ ddx:
 | Authors of decision briefs | Briefs keep record ids out of the text, and derived figures name their inputs and method | HELIX plugin and skill bundles |
 | Projects that pin sources | Content pins that survive a rebase, and fixes for crashes on unusual front matter | HELIX plugin and skill bundles |
 | Projects with `prose.strict: true` | New blocking style findings on types people read | HELIX plugin and skill bundles |
-| Architecture model authors | Planned sources are reported as unverified, and deployment views hold up to 40 elements | HELIX plugin and documentor |
+| Architecture model authors | Evidence can cite another repository's code, planned sources are reported as unverified, and deployment views are larger | HELIX plugin and documentor |
 | HELIX contributors | Agent instructions no longer use the DDx tracker | Source checkout |
 
 ## Highlights
@@ -63,6 +63,7 @@ ddx:
 | Pinned sources | `pin --sha256` writes content pins; `check` and `materialize` resolve them through git history | #159 |
 | Architecture model | Elements and relations marked `decided` or `unknown` may cite a plan; `documentor check` reports these as unverified | #163 |
 | Architecture model | Deployment views hold up to 40 elements, at most 15 per tier | #171 |
+| Architecture model | `documentor` checks evidence that cites another repository against that repository's local checkout. Each citation keeps its repository on the estate page and in visuals | #172 |
 
 ### Fixes
 
@@ -115,12 +116,13 @@ Pin `v0.29.0` to return to the previous release. A `sha256:` pin written by `v0.
 ## Known Issues and Support
 
 - `documentor check-pages` does not yet run the new style rules, so guide pages are not held to them.
+- A model that cites another repository's code fails its evidence check wherever that checkout is missing, including CI. Cite a peer only when CI has its checkout.
 - ADR, position paper and technology assessment still look for their id anywhere in the body rather than in `ddx.id`.
 - Open a GitHub issue in the HELIX repository for support.
 
 ## References
 
 - Deployment checklist: [deployment-checklist.md](deployment-checklist.md)
-- Pull requests: #156 to #171
+- Pull requests: #156 to #172
 - Release changes: https://github.com/DocumentDrivenDX/helix/compare/v0.29.0...v0.30.0
 - Bundle publication: `.github/workflows/release-genie-bundle.yml`
