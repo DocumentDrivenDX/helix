@@ -26,11 +26,11 @@ ddx:
     - helix.prd
     - CONTRACT-002
   review:
-    self_hash: 4cd1ff17fb43cad54ee2be45ba6a5f2de0219f7acc76625cfd55da76093841f0
+    self_hash: a47b93693cc9bdead4d1c90fa337afaaf85e55a65194a832f74cb1b7362b325f
     deps:
       CONTRACT-002: 75c418661aac79f4a5874abe84f352065b75b1c1ba37d6c5560fc51b80906399
       helix.prd: 0e0e39a9ec590dcc5761abd9102f9bc0a42a71799ff4c174bc67a732955706ea
-    reviewed_at: "2026-12-19T00:28:18Z"
+    reviewed_at: "2026-12-19T04:11:31Z"
 ```
 
 # CONTRACT-003: DDx Adapter Boundary
@@ -124,8 +124,8 @@ beads. DDx does.
 
 ### 2. Execute-loop and dispatch
 
-`ddx work` is DDx's queue-drain primitive and `ddx agent execute-bead` its
-single-bead primitive. HELIX never calls them: its `runtime-handoff` mode hands
+DDx drains its queue with `ddx work` and can also execute a single work item;
+its operator guide gives the syntax. HELIX never calls either: its `runtime-handoff` mode hands
 governed work to the runtime (see Execution handoff below). DDx owns harness
 selection, model routing, and session management.
 

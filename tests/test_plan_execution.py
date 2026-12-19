@@ -31,7 +31,10 @@ class PlanExecutionTests(unittest.TestCase):
     def test_live_runtime_contract_leaves_result_parsing_to_the_runtime(self):
         contract = read('docs/helix/02-design/contracts/CONTRACT-003-ddx-adapter-boundary.md')
         front = yaml.safe_load(contract.split('---')[1])['ddx']
-        self.assertEqual(front['supersedes'], ['CONTRACT-001', 'API-001'])
+        self.assertLessEqual({'CONTRACT-001', 'API-001'}, set(front['supersedes']))
+        for old in ('CONTRACT-001-ddx-helix-boundary.md', 'API-001-helix-tracker-mutation.md'):
+            old_front = yaml.safe_load(read('docs/helix/02-design/contracts/' + old).split('---')[1])['ddx']
+            self.assertEqual(old_front['superseded_by'], 'CONTRACT-003', old)
         self.assertNotIn('CONTRACT-001', front.get('depends_on', []))
         self.assertNotIn('results[].bead_id', contract)
         self.assertNotIn('remains authoritative', contract)

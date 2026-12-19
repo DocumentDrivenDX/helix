@@ -23,6 +23,8 @@ import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
+import yaml
+
 # Activity directory name in source -> display label.
 ACTIVITIES: dict[str, str] = {
     "00-discover": "Discover",
@@ -44,7 +46,17 @@ LINK_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 EXTERNAL_PREFIXES = ("http://", "https://", "//", "mailto:", "tel:", "data:", "javascript:")
 
 
-SUPERSEDED_RE = re.compile(r"^\s+superseded_by:\s*['\"]?([^'\"\s]+)", re.M)  # ddx.superseded_by
+
+
+def superseded_by(fm: str) -> str | None:
+    """A nonempty string ddx.superseded_by from front matter text, else None."""
+    try:
+        data = yaml.safe_load(fm)
+    except (yaml.YAMLError, ValueError, TypeError):  # ValueError: e.g. `date: 2026-02-30`
+        return None
+    ddx = data.get("ddx") if isinstance(data, dict) else None
+    value = ddx.get("superseded_by") if isinstance(ddx, dict) else None
+    return (value.strip() or None) if isinstance(value, str) else None
 
 
 def split_frontmatter(text: str) -> tuple[str, str]:
@@ -109,7 +121,7 @@ def collect_artifacts(source: Path) -> list[dict]:
             text = md.read_text(encoding="utf-8")
             fm, body = split_frontmatter(text)
             title = extract_title(body, slug)
-            superseded = SUPERSEDED_RE.search(fm)
+            superseded = superseded_by(fm)
 
             records.append({
                 "src": md,
@@ -119,7 +131,7 @@ def collect_artifacts(source: Path) -> list[dict]:
                 "collection": collection,
                 "slug": slug,
                 "title": title,
-                "superseded_by": superseded.group(1) if superseded else None,
+                "superseded_by": superseded,
             })
     return records
 
