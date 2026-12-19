@@ -8,13 +8,15 @@ in a table cell, at the end of a list item, or at the end of a paragraph:
 
     | Support window | five years per major | {basis=published accessed=2026-11-06 source="postgresql.org/support/versioning"} |
 
-`basis` is `published` (the maker states it), `third-party` (someone else estimated it), or
-`not-published` (searched and absent). Unless the basis is `not-published`, `source` and `accessed`
-are required, and `accessed` is a YYYY-MM-DD date. This turns the vocabulary in a brief's "How to
+`basis` is `published` (the maker states it), `third-party` (someone else estimated it),
+`not-published` (searched and absent), or `derived` (computed from other figures). A `derived` figure
+needs `inputs` (the cited figures it is computed from) and `method` (the formula, or the script that
+computes it), so a reader can recompute it. A `published` or `third-party` figure needs `source` and
+`accessed`, and `accessed` is a YYYY-MM-DD date. This turns the vocabulary in a brief's "How to
 Read This Profile" table into a rule.
 
-Reading rules. The check is opt-in by presence: an attribute list that names `basis`, `source` or
-`accessed` is held to the rule, and other lists (`{keys=pg role=evaluates}`) are ignored. Names are
+Reading rules. The check is opt-in by presence: an attribute list that names `basis`, `source`,
+`accessed`, `inputs` or `method` is held to the rule, and other lists (`{keys=pg role=evaluates}`) are ignored. Names are
 case-insensitive and may have spaces around `=`; a value is a bare word or a double-quoted string
 (which may contain braces); a list may run over several lines; an attribute written twice is an
 error. Code (fenced with backticks or tildes, or inline with any number of backticks), HTML
@@ -25,8 +27,8 @@ from __future__ import annotations
 import datetime
 import re
 
-BASES = ("published", "third-party", "not-published")
-OURS = {"basis", "source", "accessed"}
+BASES = ("published", "third-party", "not-published", "derived")
+OURS = {"basis", "source", "accessed", "inputs", "method"}
 MAX_LIST = 600  # characters; a longer run is prose, not an attribute list
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*$")
@@ -120,6 +122,11 @@ def find(body: str) -> list[tuple[int, str, str]]:
                         f"{'' if basis is None else f', not {basis!r}'}{hint}"))
             continue
         if basis == "not-published":
+            continue
+        if basis == "derived":
+            for need in ("inputs", "method"):
+                if not attrs.get(need):
+                    out.append((offset, f"figure.{need}", f"a derived figure needs {need}= so a reader can recompute it"))
             continue
         for need in ("source", "accessed"):
             if not attrs.get(need):
