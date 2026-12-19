@@ -188,11 +188,14 @@ def limits_for(voice: dict, profile: str, budget_words: int = 0) -> Limits | Non
     )
 
 
-def audit(units: list[Unit], base: int, limits: Limits, avoid: dict[str, str]) -> list[tuple[str, str, int]]:
-    """Each breach in the prose units (from `units()`) as (check, message, line)."""
+def audit(
+    body: str, base: int, limits: Limits, avoid: dict[str, str], skip_lines: list[str] | None = None,
+    parsed: list[Unit] | None = None,
+) -> list[tuple[str, str, int]]:
+    """Each breach as (check, message, line). `parsed` reuses units already read from the body."""
     found: list[tuple[str, str, int]] = []
     counted = 0
-    for unit in units:
+    for unit in parsed if parsed is not None else units(body, base, skip_lines):
         counted += words(unit.text) if unit.counted else 0
         if unit.kind == "cell" and words(unit.text) > limits.cell_words:
             found.append(("prose.cell", f"{words(unit.text)} words, limit {limits.cell_words}: {snippet(unit.text)}", unit.line))

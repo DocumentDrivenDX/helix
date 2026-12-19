@@ -925,7 +925,7 @@ def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool
     severity = "blocking" if strict else "warning"
     units = prose_audit.units(body, base, prose.get("skip_lines"))
     avoid = prose_audit.phrases(voice)
-    for check, message, line in prose_audit.audit(units, base, limits, avoid):
+    for check, message, line in prose_audit.audit(body, base, limits, avoid, parsed=units):
         report.add(severity, check, message, line)
     if prose.get("style", True):
         check_prose_style(units, avoid, severity, report)

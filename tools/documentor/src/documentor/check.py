@@ -286,7 +286,7 @@ def check_prose(page: Page, strict: bool, findings: Findings) -> None:
     if limits is None:
         return
     severity = "blocking" if strict else "warning"
-    for check, message, line in prose.audit(prose.units(page.body, page.body_line), page.body_line, limits, prose.phrases(voice)):
+    for check, message, line in prose.audit(page.body, page.body_line, limits, prose.phrases(voice)):
         findings.add(severity, check, page.path, message, line)
 
 
