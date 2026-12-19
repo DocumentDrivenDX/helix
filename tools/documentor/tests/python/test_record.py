@@ -69,3 +69,18 @@ class RecordOptionsTests(unittest.TestCase):
             self.assertIn("From the governed record", page)
             self.assertIn("(https://git.example/org/ex/blob/main/README.md)", page)
             self.assertIn("(/record/prd/)", (root / "out/_index.md").read_text())
+
+
+class CollectionIndexTests(unittest.TestCase):
+    def test_superseded_record_is_marked_in_its_collection_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            contracts = root / 'docs/helix/02-design/contracts'
+            contracts.mkdir(parents=True)
+            (contracts / 'C-1.md').write_text('---\nddx:\n  id: C-1\n  superseded_by: C-2\n---\n# Old\n')
+            (contracts / 'C-2.md').write_text('---\nddx:\n  id: C-2\n---\n# New\n')
+            dest = root / 'published'
+            self.assertEqual(publisher.publish(root / 'docs/helix', dest, 'Example', opts(root)), 0)
+            index = (dest / 'contracts/_index.md').read_text()
+            self.assertIn('- [Old](c-1/) _(superseded by C-2)_', index)
+            self.assertIn('- [New](c-2/)\n', index)

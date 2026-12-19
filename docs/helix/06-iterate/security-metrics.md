@@ -10,7 +10,7 @@
 **Review Window**: 2026-04-01 → 2026-04-30
 **Authority**: [`security-architecture.md`](../02-design/security-architecture.md),
 [`security-owasp` concern](../../../workflows/concerns/security-owasp/),
-[`CONTRACT-001`](../02-design/contracts/CONTRACT-001-ddx-helix-boundary.md).
+[`CONTRACT-003`](../02-design/contracts/CONTRACT-003-ddx-adapter-boundary.md).
 
 ## Incident Response
 

@@ -10,6 +10,16 @@ collection: contracts
 
 > **Example from HELIX's own docs.** This generated page comes from `docs/helix/`. Use it to see the method in practice; start with the [artifact-type catalog](/artifact-types/) for reusable templates. Historical plans and reports may describe retired architecture.
 
+> **Source identity** (from `02-design/contracts/API-001-helix-tracker-mutation.md`):
+
+```yaml
+ddx:
+  id: API-001
+  superseded_by: CONTRACT-003
+  authoring:
+    home: repo
+```
+
 # API Contract: HELIX Tracker Mutation Surface [FEAT-002]
 
 **Contract ID**: API-001

@@ -4,10 +4,10 @@ ddx:
   authoring:
     home: repo
   review:
-    self_hash: d4de625233449d6d880fdad497c72871454f6e4b97a966a53dba03ab84bffaa6
+    self_hash: 75c418661aac79f4a5874abe84f352065b75b1c1ba37d6c5560fc51b80906399
     deps:
-      FEAT-011: 905c11d3cfbeb7ad9563d300562b3cf4757ad5726d51a2fcbb78a472b01c4a3f
-    reviewed_at: "2026-06-14T03:20:37Z"
+      FEAT-011: 3c133c88adf48b102a02a7baeec29f235c10504c0b1a66f28fe2d22f92940ef4
+    reviewed_at: "2026-12-19T00:28:18Z"
 ---
 
 # CONTRACT-002: HELIX Execution-Document Conventions

@@ -21,7 +21,7 @@ generated: true
 **Review Window**: 2026-04-01 → 2026-04-30
 **Authority**: [`security-architecture.md`](/artifacts/security-architecture/),
 [`security-owasp` concern](https://github.com/DocumentDrivenDX/helix/blob/main/workflows/concerns/security-owasp),
-[`CONTRACT-001`](/artifacts/contracts/contract-001-ddx-helix-boundary/).
+[`CONTRACT-003`](/artifacts/contracts/contract-003-ddx-adapter-boundary/).
 
 ## Incident Response
 

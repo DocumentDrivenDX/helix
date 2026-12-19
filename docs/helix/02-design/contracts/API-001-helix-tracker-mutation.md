@@ -1,3 +1,15 @@
+---
+ddx:
+  id: API-001
+  superseded_by: CONTRACT-003
+  authoring:
+    home: repo
+  review:
+    self_hash: 8bff0f32ddbfbd66e79ecb0cc8cab489a1052c10de0202b9f7afc9a3615cfee9
+    deps: {}
+    reviewed_at: "2026-12-19T00:28:49Z"
+---
+
 # API Contract: HELIX Tracker Mutation Surface [FEAT-002]
 
 **Contract ID**: API-001

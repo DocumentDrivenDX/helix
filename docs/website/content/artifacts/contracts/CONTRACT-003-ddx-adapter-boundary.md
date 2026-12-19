@@ -26,11 +26,11 @@ ddx:
     - helix.prd
     - CONTRACT-002
   review:
-    self_hash: 0a983afdffef4919db9d3d630c6b5ce4184e5465225d1a0bba8f75594f864e42
+    self_hash: 4cd1ff17fb43cad54ee2be45ba6a5f2de0219f7acc76625cfd55da76093841f0
     deps:
       CONTRACT-002: 75c418661aac79f4a5874abe84f352065b75b1c1ba37d6c5560fc51b80906399
       helix.prd: 0e0e39a9ec590dcc5761abd9102f9bc0a42a71799ff4c174bc67a732955706ea
-    reviewed_at: "2026-12-18T23:55:16Z"
+    reviewed_at: "2026-12-19T00:28:18Z"
 ```
 
 # CONTRACT-003: DDx Adapter Boundary
@@ -124,10 +124,9 @@ beads. DDx does.
 
 ### 2. Execute-loop and dispatch
 
-`ddx agent ddx work` is DDx's queue-drain primitive. `ddx agent execute-bead`
-is the single-bead primitive. HELIX routing skill may invoke `build` or `run`
-modes that ultimately call these, but the invocation path goes through the
-agent session, not through a HELIX-owned subprocess. DDx owns harness
+`ddx work` is DDx's queue-drain primitive and `ddx agent execute-bead` its
+single-bead primitive. HELIX never calls them: its `runtime-handoff` mode hands
+governed work to the runtime (see Execution handoff below). DDx owns harness
 selection, model routing, and session management.
 
 ### 3. Evidence and metrics
@@ -213,9 +212,8 @@ artifacts and repository state that execution leaves behind.
   body.
 - DDx plugin manifest format. HELIX does not own or define the
   `.ddx/plugins/helix/` layout; it only defines the source content.
-- DDx model-routing, harness selection, or power-class labels. HELIX skill may
-  request a tier constraint in `build`/`run` modes, but must not embed DDx
-  model names or harness names in its normative body.
+- DDx model-routing, harness selection, or power-class labels. HELIX content
+  must not embed DDx model names or harness names in its normative body.
 
 ### DDx must not require
 
