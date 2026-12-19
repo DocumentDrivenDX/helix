@@ -1,5 +1,5 @@
 <!-- helix:publish audience=data page=cli kind=reference voice=onboarding generated=cli-commands -->
-<!-- helix:source pyproject.toml sha256:026c9c242abe1c3f -->
+<!-- helix:source pyproject.toml sha256:4e102999500e371e -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 # Cli
 
