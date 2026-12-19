@@ -163,6 +163,162 @@ uvpy "$pinner" pin "$repo/publications/pub.md" >/dev/null && git -C "$repo" diff
   || fail "re-pinning must not move an existing pin"
 echo "OK: pinned publications"
 
+# Unreadable front matter elsewhere is named and skipped; path-form ids (root, relative, non-ASCII)
+# and legacy `target:` ids resolve; pin writes each rev under its own link only.
+printf -- '---\nddx: true\n---\n# Odd\n' > "$repo/knowledge/odd.md"
+printf -- '---\ntitle: [bad\n---\n# Bad\n' > "$repo/knowledge/bad.md"
+printf -- '---\ndate: 2026-02-30\n---\n# Bad date\n' > "$repo/knowledge/baddate.md"
+printf -- '# No front matter\n' > "$repo/knowledge/plain.md"
+printf -- '# Café\n' > "$repo/knowledge/café.md"
+cat > "$repo/publications/paths.md" <<'MD'
+---
+ddx:
+  id: DEL-002
+  type: deliverable
+  authoring:
+    home: repo
+  links:
+    - id: knowledge/plain.md
+      kind: informed_by
+    - id: ../knowledge/odd.md
+      kind: informed_by
+    - id: knowledge/café.md
+      kind: informed_by
+    - id: ../knowledge/café.md
+      kind: evaluates
+    - target: pg-brief
+      kind: informed_by
+      graph: elsewhere
+      rev: git:0000000
+    - target: pg-brief
+      kind: evaluates
+    - id: pg-brief
+      kind: supported_by
+---
+# Paths
+MD
+git -C "$repo" add . && git -C "$repo" commit -q -m paths
+uvpy "$pinner" pin "$repo/publications/paths.md" >"$tmp/paths.out" 2>&1 || fail "pin with path-form ids should succeed:
+$(cat "$tmp/paths.out")"
+for f in odd bad baddate; do
+  grep -q "skipped   knowledge/$f.md: its ddx.id is not indexed" "$tmp/paths.out" || fail "pin should name knowledge/$f.md as not indexed"
+done
+grep -q "legacy    pg-brief" "$tmp/paths.out" || fail "pin should say a target: link is read as id:"
+uvpy - "$repo/publications/paths.md" <<'PYEOF' || fail "each pinnable link should carry exactly its own rev; the external link must be untouched"
+import sys, yaml
+text = open(sys.argv[1], encoding="utf-8").read()
+links = yaml.safe_load(text.split("---")[1])["ddx"]["links"]
+assert text.count("rev: ") == len(links), text  # one rev per link, none written twice
+assert "      graph: elsewhere\n      rev: git:0000000\n    - target" in text, text
+assert links[5]["rev"] == links[6]["rev"] != links[0]["rev"], links  # pg-brief and the paths commit differ
+PYEOF
+uvpy "$pinner" check "$repo/publications/paths.md" >"$tmp/paths.out" 2>&1 || fail "check should pass after pin:
+$(cat "$tmp/paths.out")"
+echo "OK: pin writes each link's own rev"
+
+# Links pin cannot edit safely are refused, and the file stays byte-identical: a value that is an alias,
+# a last value that is a block list, a blank `rev:`. A `./` root path resolves; a list kind is skipped.
+cat > "$repo/publications/refuse.md" <<'MD'
+---
+kind: &kind evaluates
+ddx:
+  id: DEL-004
+  links:
+    - id: ./knowledge/plain.md
+      kind: *kind
+    - id: pg-brief
+      kind: informed_by
+      sections:
+        - one
+        - two
+    - id: knowledge/café.md
+      kind: evaluates
+      rev:
+    - id: pg-brief
+      kind: [evaluates]
+---
+# Refuse
+MD
+git -C "$repo" add . && git -C "$repo" commit -q -m refuse
+cp "$repo/publications/refuse.md" "$tmp/refuse.before"
+set +e; uvpy "$pinner" pin "$repo/publications/refuse.md" >"$tmp/refuse.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && cmp -s "$repo/publications/refuse.md" "$tmp/refuse.before" \
+  || fail "pin should refuse unsafe edits with exit 1 and leave the file byte-identical (exit $rc):
+$(cat "$tmp/refuse.out")"
+[ "$(grep -c 'add rev by hand' "$tmp/refuse.out")" = 2 ] && grep -q "MISSING   knowledge/café.md: .rev:. is present but blank" "$tmp/refuse.out" \
+  && ! grep -q "MISSING   ./knowledge/plain.md: no tracked" "$tmp/refuse.out" \
+  || fail "pin should name the alias and block-list links (add rev by hand) and the blank rev:
+$(cat "$tmp/refuse.out")"
+git -C "$repo" rm -q publications/refuse.md && git -C "$repo" commit -q -m "drop refuse"
+# A link entry or list that is itself an alias is refused too.
+for links in $'  links:\n    - *l\n    - *l' '  links: *s' $'  links:\n    - &m\n      id: knowledge/plain.md\n      kind: evaluates\n    - *m'; do
+  printf -- '---\nanchor: &l\n  id: knowledge/plain.md\n  kind: informed_by\nlist: &s\n  - *l\nddx:\n  id: DEL-008\n%s\n---\n# Alias\n' "$links" > "$repo/publications/alias.md"
+  cp "$repo/publications/alias.md" "$tmp/alias.before"
+  set +e; uvpy "$pinner" pin "$repo/publications/alias.md" >"$tmp/alias.out" 2>&1; rc=$?; set -e
+  [ "$rc" = 1 ] && cmp -s "$repo/publications/alias.md" "$tmp/alias.before" && grep -q "add rev by hand" "$tmp/alias.out" \
+    || fail "pin should refuse an aliased link entry or list and write nothing (exit $rc):
+$(cat "$tmp/alias.out")"
+done
+rm "$repo/publications/alias.md"
+echo "OK: pin refuses links it cannot edit safely"
+
+# A cited source whose front matter breaks after a git pin is still found at its pinned revision.
+printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$repo/knowledge/brk.md"
+printf -- '---\nddx:\n  id: DEL-005\n  links:\n    - id: brk\n      kind: informed_by\n---\n# Cites brk\n' > "$repo/publications/brk.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m brk
+uvpy "$pinner" pin "$repo/publications/brk.md" >/dev/null 2>&1 && git -C "$repo" commit -qam "pin brk" || fail "pin brk should succeed"
+printf -- '---\nddx: true\n---\n# Brk\n\nedited\n' > "$repo/knowledge/brk.md" && git -C "$repo" commit -qam "break brk"
+uvpy "$pinner" check "$repo/publications/brk.md" 2>/dev/null | grep -q "^ok        brk git:" || fail "check should find a broken source at its pinned revision"
+uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&1 && grep -q original "$tmp/brk/knowledge/brk.md" \
+  || fail "materialize should write the broken source's pinned bytes"
+echo "OK: a source broken after its pin is still found"
+
+# A bracketed filename is a literal path, never a pattern matching another file's commit.
+printf -- '---\nddx:\n  id: br1\n---\n# Br1\n' > "$repo/knowledge/br1.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m br1
+printf -- '---\nddx:\n  id: br-bracket\n---\n# Bracket\n\nbracketed\n' > "$repo/knowledge/br[1].md"
+printf -- '---\nddx:\n  id: DEL-010\n  links:\n    - id: "knowledge/br[1].md"\n      kind: evaluates\n---\n# Cites br[1]\n' > "$repo/publications/br.md"
+git -C "$repo" add .
+cp "$repo/publications/br.md" "$tmp/br.before"
+set +e; uvpy "$pinner" pin "$repo/publications/br.md" >"$tmp/br.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && cmp -s "$repo/publications/br.md" "$tmp/br.before" && grep -q "has no commit" "$tmp/br.out" \
+  || fail "pin should refuse a staged, uncommitted bracketed file and write nothing (exit $rc):
+$(cat "$tmp/br.out")"
+br1=$(git -C "$repo" log -1 --format=%H -- knowledge/br1.md)
+sed "s|kind: evaluates|kind: evaluates\n      rev: git:$br1|" "$tmp/br.before" > "$repo/publications/br.md"
+set +e; uvpy "$pinner" materialize "$repo/publications/br.md" "$tmp/br-none" >"$tmp/br.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "MISSING   knowledge/br\[1\].md: .* not found at git:" "$tmp/br.out" && [ ! -e "$tmp/br-none/knowledge/br[1].md" ] \
+  || fail "materialize should report a bracketed file absent at its rev as MISSING (exit $rc):
+$(cat "$tmp/br.out")"
+cp "$tmp/br.before" "$repo/publications/br.md"
+git -C "$repo" add . && git -C "$repo" commit -q -m bracket
+uvpy "$pinner" pin "$repo/publications/br.md" >"$tmp/br.out" 2>&1 || fail "pin should pin a committed bracketed file:
+$(cat "$tmp/br.out")"
+grep -q "rev: git:$(git -C "$repo" log -1 --format=%H -- 'knowledge/br[[]1].md')" "$repo/publications/br.md" || fail "pin should use the bracketed file's own commit"
+uvpy "$pinner" materialize "$repo/publications/br.md" "$tmp/br" >/dev/null 2>&1 && cmp -s "$tmp/br/knowledge/br[1].md" "$repo/knowledge/br[1].md" \
+  || fail "materialize should write the bracketed file byte-identical"
+git -C "$repo" rm -qf "knowledge/br1.md" "knowledge/br[1].md" publications/br.md && git -C "$repo" commit -q -m "drop bracket"
+echo "OK: bracketed filenames are literal paths"
+
+# The document's own front matter is an input error (exit 2, no write); a path that is not tracked is missing.
+for bad in 'ddx: true' 'title: [bad' 'date: 2026-02-30' $'ddx:\n  links: true' $'ddx:\n  links: false' $'ddx:\n  links: {}'; do
+  printf -- '---\n%s\n---\n# X\n' "$bad" > "$repo/publications/bad.md"
+  cp "$repo/publications/bad.md" "$tmp/bad.before"
+  set +e; uvpy "$pinner" pin "$repo/publications/bad.md" >/dev/null 2>"$tmp/bad.err"; rc=$?; set -e
+  [ "$rc" = 2 ] && grep -q "error: .*bad.md" "$tmp/bad.err" && cmp -s "$repo/publications/bad.md" "$tmp/bad.before" \
+    || fail "pin on a document with front matter '$bad' should exit 2 naming it and write nothing (exit $rc)"
+  case "$bad" in *links:*)
+    uvpy "$validator" "$repo/publications/bad.md" --type deliverable --catalog "$repo_root/workflows" --format json >"$tmp/bad.json" || true
+    uvpy -c 'import json,sys; sys.exit(0 if any(f["check"] == "links" and f["severity"] == "blocking" for f in json.load(sys.stdin)["findings"]) else 1)' <"$tmp/bad.json" \
+      || fail "validate-instance should block on front matter '$bad' (ddx.links must be a list)";;
+  esac
+done
+printf -- '---\nddx:\n  id: DEL-003\n  links:\n    - id: knowledge/missing.md\n      kind: informed_by\n---\n# X\n' > "$repo/publications/bad.md"
+set +e; uvpy "$pinner" check "$repo/publications/bad.md" >"$tmp/bad.out" 2>&1; rc=$?; set -e
+[ "$rc" = 1 ] && grep -q "MISSING   knowledge/missing.md" "$tmp/bad.out" || fail "an untracked path id should be MISSING, exit 1 (exit $rc)"
+rm "$repo/publications/bad.md"
+echo "OK: pin input errors"
+
 # Scenario (SD-003 acceptance): Node.js vs Python. Reusable briefs live
 # in an atlas repo; a client graph in another repo holds the Decision Brief and
 # a publication that cites them by graph and pinned revision.
@@ -219,6 +375,21 @@ uvpy "$validator" "$tmp/knowledge/advisory.md" --catalog "$repo_root/workflows" 
 if uvpy "$validator" "$tmp/knowledge/governing.md" --catalog "$repo_root/workflows" >/dev/null; then fail "a governing cross-graph link must fail under an advisory-only profile"; fi
 { uvpy "$validator" "$tmp/docs/helix/governing-in-flow.md" --catalog "$repo_root/workflows" --format json || true; } | uvpy -c 'import json,sys; d=json.load(sys.stdin); sys.exit(1 if any(f["check"].startswith("links.") and f["severity"]=="blocking" for f in d["findings"]) else 0)' \
   || fail "positional authority inside a software-delivery flow must be unchanged"
+authdoc '    - {target: A-1, kind: informed_by}' > "$tmp/knowledge/target.md"
+{ uvpy "$validator" "$tmp/knowledge/target.md" --catalog "$repo_root/workflows" --format json || true; } | uvpy -c 'import json,sys; d=json.load(sys.stdin); f=d["findings"]; sys.exit(0 if any(x["check"]=="links.0.target" and x["severity"]=="warning" for x in f) and not any(x["check"].startswith("links.") and x["severity"]=="blocking" for x in f) else 1)' \
+  || fail "a legacy target: link should be read as id: with a warning, not rejected"
+printf -- '---\nddx: true\n---\n# DB-010\n' > "$tmp/knowledge/ddx-bool.md"
+{ uvpy "$validator" "$tmp/knowledge/ddx-bool.md" --catalog "$repo_root/workflows" --type decision-brief --format json || true; } | uvpy -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if any(x["check"]=="frontmatter.ddx" for x in d["findings"]) else 1)' \
+  || fail "a ddx: that is not a mapping should be a finding, not a crash"
+authdoc '    - {id: "", target: A-1, kind: informed_by}' > "$tmp/knowledge/empty-id.md"
+{ uvpy "$validator" "$tmp/knowledge/empty-id.md" --catalog "$repo_root/workflows" --format json || true; } | uvpy -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if any(x["check"]=="links.0" and x["severity"]=="blocking" for x in d["findings"]) else 1)' \
+  || fail "an explicit empty id must not fall back to target:"
+printf -- '---\nddx:\n  id: DB-011\n  links: true\n---\n# DB-011\n' > "$tmp/knowledge/links-bool.md"
+{ uvpy "$validator" "$tmp/knowledge/links-bool.md" --catalog "$repo_root/workflows" --type decision-brief --format json || true; } | uvpy -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if any(x["check"]=="links" and x["severity"]=="blocking" for x in d["findings"]) else 1)' \
+  || fail "ddx.links that is not a list should be a blocking finding, not a crash"
+printf -- '---\ndate: 2026-02-30\n---\n# X\n' > "$tmp/knowledge/bad-date.md"
+set +e; uvpy "$validator" "$tmp/knowledge/bad-date.md" --catalog "$repo_root/workflows" --type decision-brief >/dev/null 2>"$tmp/bad-date.err"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -q "front matter is not valid YAML" "$tmp/bad-date.err" || fail "invalid front matter should be a named input error, exit 2 (exit $rc)"
 echo "OK: authority and contradictions"
 
 # Service offering: each selected type's example, at the path the profile gives it, is clean at both

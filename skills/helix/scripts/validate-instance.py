@@ -179,7 +179,10 @@ def split_frontmatter(text: str) -> tuple[dict | None, str, int]:
         return None, text, 1
     raw = text[4:end]
     body = text[end + 5:]
-    data = yaml.safe_load(raw) or {}
+    try:
+        data = yaml.safe_load(raw) or {}
+    except (yaml.YAMLError, ValueError, TypeError) as e:  # ValueError: e.g. `date: 2026-02-30`
+        die(f"front matter is not valid YAML ({type(e).__name__}: {e})")
     return (data if isinstance(data, dict) else {}), body, raw.count("\n") + 4
 
 
@@ -293,7 +296,7 @@ def resolve_type(fm: dict | None, explicit: str | None, instance: Path, catalog:
             return parts[1]
         return value if value in catalog else None
 
-    ddx = (fm or {}).get("ddx") or {}
+    ddx = ddx_of(fm)
     candidates = [
         ("ddx.type", ddx.get("type")),
         ("ddx.id", from_id(str(ddx["id"])) if ddx.get("id") else None),
@@ -314,15 +317,30 @@ def resolve_type(fm: dict | None, explicit: str | None, instance: Path, catalog:
 
 # --- checks -------------------------------------------------------------------
 
+def ddx_of(fm: dict | None) -> dict:
+    """The `ddx:` block, or {} when it is absent or not a mapping (check_frontmatter reports that)."""
+    ddx = (fm or {}).get("ddx")
+    return ddx if isinstance(ddx, dict) else {}
+
+
+def normalized_links(ddx: dict) -> list:
+    """ddx.links with a legacy `target:` read as `id:` when `id` is absent; [] when links is absent, empty
+    or not a list (check_links reports a non-list)."""
+    links = ddx.get("links")
+    if not isinstance(links, list):
+        return []
+    return [{**l, "id": l["target"]} if isinstance(l, dict) and "id" not in l and "target" in l else l for l in links]
+
+
 def check_frontmatter(fm: dict | None, report: Report) -> None:
     # Prose and unrelated frontmatter remain valid; graph addressability is
     # optional, not a housekeeping warning. Explicit ddx blocks still obey the
     # identity and authoring-home contract so edits cannot silently fork sources.
-    if fm is None or "ddx" not in fm:
+    if fm is None or fm.get("ddx") is None:  # absent or empty `ddx:`
         return
     ddx = fm.get("ddx")
     if not isinstance(ddx, dict):
-        report.add("blocking", "frontmatter.ddx", "frontmatter has no `ddx:` block", 1)
+        report.add("blocking", "frontmatter.ddx", "`ddx:` must be a mapping (it is not one here)", 1)
         return
     if not ddx.get("id"):
         report.add("blocking", "frontmatter.id", "ddx.id is missing", 1)
@@ -336,15 +354,27 @@ LINK_KINDS = {"informed_by", "informs", "addresses", "evaluates", "supported_by"
 
 def check_links(fm: dict | None, profile: dict, report: Report) -> None:
     """ddx.links shape, vocabulary, and the profile's authority grant (ADR-018)."""
-    ddx = (fm or {}).get("ddx") or {}
+    ddx = ddx_of(fm)
     authority = profile.get("authority") or {}
-    for i, link in enumerate(ddx.get("links") or []):
+    raw_links = ddx.get("links")
+    if raw_links is None:  # absent or empty `links:`
+        return
+    if not isinstance(raw_links, list):
+        report.add("blocking", "links", "`ddx.links` must be a list")
+        return
+    for i, (raw, link) in enumerate(zip(raw_links, normalized_links(ddx))):
         if isinstance(link, str):
             continue  # bare id: an upstream reference
-        if not isinstance(link, dict) or not link.get("id"):
-            report.add("blocking", f"links.{i}", "a ddx.links entry must be an id string or a mapping with `id`")
+        if raw is not link:
+            report.add("warning", f"links.{i}.target",
+                       f"link '{link['id']}' uses the legacy key `target:`; it is read as `id:` for now. Rename `target:` to `id:`")
+        if not isinstance(link, dict) or not isinstance(link.get("id"), str) or not link["id"]:
+            report.add("blocking", f"links.{i}", "a ddx.links entry must be an id string or a mapping with a string `id`")
             continue
         kind = link.get("kind")
+        if kind is not None and not isinstance(kind, str):
+            report.add("blocking", f"links.{i}.kind", f"link '{link['id']}' kind must be one word, not {type(kind).__name__}")
+            continue
         if kind is not None and kind not in LINK_KINDS:
             report.add("warning", f"links.{i}.kind", f"link '{link['id']}' has unknown kind '{kind}'")
         allowed = profile.get("edge_kinds")
@@ -366,12 +396,12 @@ def check_links(fm: dict | None, profile: dict, report: Report) -> None:
 
 
 def check_pinned_links(fm: dict | None, pin: dict, report: Report) -> None:
-    ddx = (fm or {}).get("ddx") or {}
+    """Publish-tier pins; `fm` carries the links main() already normalized."""
     if not pin:
         return
     kinds = set(pin.get("kinds") or [])
-    for i, link in enumerate(ddx.get("links") or []):
-        if not isinstance(link, dict) or link.get("kind") not in kinds:
+    for i, link in enumerate(ddx_of(fm).get("links") or []):
+        if not isinstance(link, dict) or not isinstance(link.get("kind"), str) or link["kind"] not in kinds:
             continue
         rev = str(link.get("rev") or "")
         if not structured_blocks.PIN_RE.match(rev):
@@ -865,7 +895,7 @@ def main() -> int:
     validation = entry["meta"].get("validation") or {}
     template = entry["dir"] / ((entry["meta"].get("template") or {}).get("file") or "template.md")
 
-    ddx = (fm or {}).get("ddx") or {}
+    ddx = ddx_of(fm)
     scoped = (validation.get("by_scope") or {}).get(str(ddx.get("scope"))) or {}
     validation = {**validation, **{k: v for k, v in scoped.items() if k in ("required_sections", "pattern_checks", "automated_checks")}}
     profile = find_profile(args.instance, activities)
@@ -874,6 +904,8 @@ def main() -> int:
     report = Report()
     check_frontmatter(fm, report)
     check_links(fm, profile, report)
+    if ddx:  # later checks read the links as check_links does
+        fm = {**fm, "ddx": {**ddx, "links": normalized_links(ddx)}}
     structured_blocks.check(fm, type_id, args.instance, report.add, publish=args.tier == "publish")
     structural = len(report.findings)
     markdown = str((entry["meta"].get("output") or {}).get("format") or "markdown").lower() == "markdown"

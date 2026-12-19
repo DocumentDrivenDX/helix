@@ -73,7 +73,8 @@ def target_from_link(value: Any) -> tuple[str | None, str]:
     if isinstance(value, str):
         return value, "depends_on"
     if isinstance(value, dict):
-        target = value.get("to") or value.get("target") or value.get("id")
+        # `target:` (legacy) and `to:` count only when `id` is absent, as in validate-instance.py
+        target = value["id"] if "id" in value else value.get("target", value.get("to"))
         kind = value.get("kind") or "depends_on"
         if isinstance(target, str):
             return target, str(kind)

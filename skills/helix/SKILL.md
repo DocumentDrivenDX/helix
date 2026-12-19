@@ -195,8 +195,11 @@ Three levels (`low`: ask before each step; `medium` default: pause on ambiguity
 or conflict; `high`: proceed recording assumptions unless a hard stop blocks)
 govern pause threshold, never which activities run. Precedence: per-invocation
 override → governing artifact frontmatter `autonomy:` → project policy
-(`.helix.yml` `autonomy:`) → `medium`; a value other than the three levels
-counts as unset.
+(`.helix.yml` `autonomy:` or `autonomy.level:`) → `medium`. A value other
+than the three levels counts as unset: say so in the first text block, naming
+its source (the file, or the invocation), the value, and the level used. When an
+artifact and project policy disagree, the artifact wins; record the conflict as
+an alignment finding.
 
 Hard stops apply at every level. Stop and surface to a human when two
 higher-or-equal-authority artifacts have a material conflict that existing
