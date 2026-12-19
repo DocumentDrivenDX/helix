@@ -608,6 +608,10 @@ Visible text. <!--
 ```
 ~~~
 - **Afterfence**: a visible label after the fence closes.
+
+See `<!--` in the text here.
+
+- **Aftercode**: a visible label after an inline-code comment opener.
 """)
 PYEOF
 mkdir -p "$tmpdir/stylecat/activities/02-design/artifacts"
@@ -628,7 +632,7 @@ $(cat "$tmpdir/case.out")"
 done
 grep -Eq "^WARNING +prose.avoid .*serves as" "$tmpdir/case.out" || fail "serves as is a voice-profile phrase:
 $(cat "$tmpdir/case.out")"
-for seen in Aftercomment Afterfence; do
+for seen in Aftercomment Afterfence Aftercode; do
   grep -Eq "^WARNING +prose.style +bold-label bullet .\*\*$seen" "$tmpdir/case.out" || fail "a visible label after a hidden region should be read ($seen):
 $(cat "$tmpdir/case.out")"
 done

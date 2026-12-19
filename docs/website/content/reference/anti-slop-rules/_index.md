@@ -500,7 +500,7 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 
 ## Restatement
 
-Within one slide, the title and every shape the layout draws are compared pairwise on content words (lowercase words of three or more letters, minus 66 stopwords). Two units with at least 4 content words each whose Jaccard overlap is 0.5 or higher are a `restatement` (warning). Bullets count only on patterns whose layout draws them (agenda, ask-next-steps, claim-evidence, quote, section-divider, statement); node labels in a figure (center, columns, layers, left, milestones, right, steps and the first cell of items, risks, rows, spokes, stats) skip the container-title rule.
+Within one slide, the title and every shape the layout draws are compared pairwise on content words (lowercase words of three or more letters, minus 66 stopwords). Two units with at least 4 content words each whose Jaccard overlap is 0.5 or higher are a `restatement` (warning). Bullets count only on patterns whose layout draws them (agenda, ask-next-steps, claim-evidence, quote, section-divider, statement); node labels in a figure (center, layers, left, milestones, right, steps and the first cell of items, risks, rows, spokes, stats) skip the container-title rule.
 
 Stopwords: `a`, `all`, `an`, `and`, `any`, `are`, `as`, `at`, `be`, `been`, `being`, `but`, `by`, `can`, `did`, `do`, `does`, `each`, `every`, `for`, `from`, `had`, `has`, `have`, `he`, `her`, `his`, `how`, `if`, `in`, `into`, `is`, `it`, `its`, `no`, `not`, `of`, `on`, `one`, `or`, `our`, `she`, `so`, `than`, `that`, `the`, `their`, `then`, `these`, `they`, `this`, `those`, `three`, `to`, `two`, `was`, `we`, `were`, `what`, `when`, `which`, `who`, `will`, `with`, `you`, `your`
 

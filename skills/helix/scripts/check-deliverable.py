@@ -172,14 +172,24 @@ def words(s: str) -> int:
     return len(re.findall(r"[A-Za-z0-9$%][\w$%.,'-]*", s))
 
 
+def visual_spec(vline: str) -> str:
+    """The spec part of a Visual line (before the first sentence end); "" when it is not a spec."""
+    if not vline.startswith("kind:"):
+        return ""
+    end = re.search(r"\.\s|\.$", vline)
+    return vline[: end.start()] if end else vline
+
+
+def visual_text(vline: str) -> str:
+    """Every value a Visual spec renders (cells, headers, owners, dates, labels), with the field keys removed."""
+    return "\n".join(re.sub(r"^[\w-]+:\s*", "", part) for part in visual_spec(vline).split(" | "))
+
+
 def visual_shapes(vline: str) -> list[str]:
     """The text cells a Visual spec puts on the slide: list items, cells, captions, verdicts, headers, the hub label."""
-    if not vline.startswith("kind:"):
+    spec_text = visual_spec(vline)
+    if not spec_text:
         return []
-    spec_text = vline
-    end = re.search(r"\.\s|\.$", vline)
-    if end:
-        spec_text = vline[: end.start()]
     out: list[tuple[str, bool]] = []
     for part in spec_text.split(" | "):
         kv = re.match(r"^([\w-]+):\s*(.*)$", part)
@@ -196,7 +206,7 @@ def visual_shapes(vline: str) -> list[str]:
 
 
 # Visual fields whose values label parts of a figure rather than stand as titles: the container-title rule is off for them.
-NODE_FIELDS = {"steps", "layers", "milestones", "center", "columns", "left", "right"}
+NODE_FIELDS = {"steps", "layers", "milestones", "center", "left", "right"}
 NODE_FIRST_CELL = {"spokes", "items", "rows", "stats", "risks"}
 # Patterns whose layout draws the body bullets on the slide; elsewhere the bullets are the script's evidence of record.
 BODY_ON_SLIDE = {"claim-evidence", "agenda", "quote", "ask-next-steps", "statement", "section-divider"}
@@ -365,7 +375,7 @@ def main() -> int:
         btext = "\n".join([bodyf.get("text", "")] + bodyf.get("lines", []))
         notes = f.get("Notes", {})
         ntext = "\n".join([notes.get("text", "")] + notes.get("lines", []))
-        cells_text = "\n".join(c for c, _ in visual_shapes(vtext))  # the rendered cells; a Sources path is not checked
+        cells_text = visual_text(vtext)  # every rendered value, headers included; a Sources path is not checked
         for label, txt, ln in (("body", btext, bodyf.get("line")), ("notes", ntext, notes.get("line")), ("title", t, u["line"]),
                                ("visual cell", cells_text, vis.get("line"))):
             for m in HELIX_VOCAB.finditer(txt):

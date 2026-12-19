@@ -23,6 +23,10 @@ sed 's/steps: Import; Review; Own exceptions/steps: Import SPIKE-001; Review; Ow
 rc=0; uvpy "$checker" "$ids_dir/cell.md" >"$ids_dir/out" 2>&1 || rc=$?
 [ "$rc" = 1 ] && grep -Eq "BLOCKING.*vocabulary.*visual cell uses HELIX vocabulary 'SPIKE-001'" "$ids_dir/out" \
   || fail "a record id in a visual cell should block (exit $rc): $(cat "$ids_dir/out")"
+sed 's#columns: Year one line / Amount#columns: Year one line per SPIKE-001 / Amount#' "$example" >"$ids_dir/header.md"
+rc=0; uvpy "$checker" "$ids_dir/header.md" >"$ids_dir/out" 2>&1 || rc=$?
+[ "$rc" = 1 ] && grep -Eq "BLOCKING.*vocabulary.*visual cell uses HELIX vocabulary 'SPIKE-001'" "$ids_dir/out" \
+  || fail "a record id in a table header should block (exit $rc): $(cat "$ids_dir/out")"
 uvpy - "$checker" "$repo_root/skills/helix/scripts" "$repo_root/workflows/activities" <<'PYEOF' || fail "record identifiers should be HELIX vocabulary in a deck and prose_slop findings in a document"
 import ast, importlib.util, re, sys
 from pathlib import Path

@@ -3,7 +3,8 @@
 check-deliverable.py runs them on a deliverable's titles and slide units; validate-instance.py runs
 prose_slop() on the prose of every type with `prose.audience: human`. The phrase lists marked vendored are
 copied from sloptimizer; tests/validate-headline-sync.sh keeps them and title_slop() equal to it.
-scripts/generate-anti-slop-reference.py publishes them. Standard library only.
+scripts/generate-anti-slop-reference.py publishes them; it and the sync test read the underscored lists by
+design. Standard library only.
 """
 from __future__ import annotations
 
@@ -353,7 +354,8 @@ def shape_slop(text: str, document: bool = False) -> list[str]:
     m = _BORROWED_AUTHORITY.search(t)
     if m:
         out.append(f"borrowed authority {m.group(0)!r}; name the source or drop the claim")
-    out.extend(bold_label(t))
+    if not document:  # a document's units arrive with emphasis stripped; validate-instance checks list items
+        out.extend(bold_label(t))
     return out
 
 

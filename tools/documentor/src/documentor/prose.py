@@ -105,7 +105,8 @@ class _Scanner:
         return False
 
     def uncomment(self, line: str) -> str:
-        """The line without HTML comments, which may open or close mid-line; visible text on either side stays."""
+        """The line without HTML comments, which may open or close mid-line; visible text on either side stays.
+        A `<!--` inside an inline code span does not open a comment."""
         out = ""
         while True:
             if self.comment:
@@ -113,8 +114,8 @@ class _Scanner:
                 if end < 0:
                     return out
                 line, self.comment = line[end + 3:], False
-            else:
-                start = line.find("<!--")
+            else:  # a `<!--` inside an inline code span is text, not a comment
+                start = re.sub(r"`[^`]*`", lambda m: " " * len(m.group()), line).find("<!--")
                 if start < 0:
                     return out + line
                 out, line, self.comment = out + line[:start], line[start + 4:], True
@@ -192,7 +193,8 @@ def audit(
     body: str, base: int, limits: Limits, avoid: dict[str, str], skip_lines: list[str] | None = None,
     parsed: list[Unit] | None = None,
 ) -> list[tuple[str, str, int]]:
-    """Each breach as (check, message, line). `parsed` reuses units already read from the body."""
+    """Each breach as (check, message, line). `parsed` reuses units already read from the body; when it
+    is given, `body` and `skip_lines` are not read again, so pass units from this same body."""
     found: list[tuple[str, str, int]] = []
     counted = 0
     for unit in parsed if parsed is not None else units(body, base, skip_lines):
