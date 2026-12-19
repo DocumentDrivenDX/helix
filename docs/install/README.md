@@ -172,10 +172,9 @@ levels control how often a workflow pauses, never which activities run:
 default) creates deterministic non-conflict artifacts and pauses on
 ambiguity or conflict; `high` creates downstream artifacts without pausing
 unless a hard stop blocks, recording assumptions instead of asking.
-The skill's "Autonomy" section gives the order in which the level is
-resolved. Stop triggers (marker edits, branch or merge
-operations, secret reads, large diffs, `apply`-class commands) are a hard
-floor at every level; the full table is the skill's "Autonomy" section.
+Stop triggers (marker edits, branch or merge operations, secret reads, large
+diffs, `apply`-class commands) are a hard floor at every level. The skill's
+"Autonomy" section gives the resolution order and the full trigger table.
 
 ## Verification
 

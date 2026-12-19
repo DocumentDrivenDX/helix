@@ -106,7 +106,7 @@ autonomy infers concerns
 | Success Metric | Review Trigger |
 |----------------|----------------|
 | No dangling FEAT-011 / TD-011 references remain | Any action or contract still cites a missing autonomy artifact |
-| Active level resolves deterministically by the precedence chain | An action resolves autonomy from `CLAUDE.md` or a runtime config |
+| Active level resolves deterministically by the precedence chain | An action resolves autonomy from `CLAUDE.md` or a runtime config, or ignores an artifact or `.helix.yml` level |
 | High-autonomy runs infer concerns and still honor hard stops | A high-autonomy run overwrites `concerns.md` or passes a hard stop |
 | Every required activity runs at every level | A high-autonomy run skips an activity or flattens the loop |
 
