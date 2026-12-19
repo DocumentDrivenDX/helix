@@ -5,7 +5,7 @@ generated: true
 description: "Every deterministic rule the deliverable gate, the prose lint, and the visual gate enforce, generated from the scripts that enforce them."
 ---
 
-This page is generated from the code that enforces the rules, so it cannot drift from them: `skills/helix/scripts/check-deliverable.py` (the script gate), the vendored sloptimizer fixture, `workflows/deliverables/slide-patterns.yml` (limits), the Vale styles under `.vale/styles/Helix`, `tools/documentor/src/documentor/deliverable/deck-qa.py` (the visual gate), and `tools/documentor/src/documentor/deliverable/render-deck.js`. The narrative on [Anti-slop](../../use/anti-slop/) says why each rule exists and how the passes are sequenced.
+This page is generated from the code that enforces the rules, so it cannot drift from them: `skills/helix/scripts/style_rules.py` (the style rules, which `validate-instance.py` also applies to human-read records), `skills/helix/scripts/check-deliverable.py` (the script gate), the vendored sloptimizer fixture, `workflows/deliverables/slide-patterns.yml` (limits), the Vale styles under `.vale/styles/Helix`, `tools/documentor/src/documentor/deliverable/deck-qa.py` (the visual gate), and `tools/documentor/src/documentor/deliverable/render-deck.js`. The narrative on [Anti-slop](../../use/anti-slop/) says why each rule exists and how the passes are sequenced.
 
 Severities: **blocking** stops the deliverable at the gate; **warning** is reported and left to judgment. Every title check is a suggestion in sloptimizer and a block here, because a deck title is read aloud in sequence and cannot carry a footnote.
 
@@ -15,7 +15,7 @@ Titles run through every rule marked *title*; a deck title is a slide title for 
 
 | Rule | Applies to | Trigger | Flagged example (from the upstream fixture) |
 | --- | --- | --- | --- |
-| ContrastiveReversal (`contrastive reversal`) | title, shape | any of: `\b(?:(?:is|are|was|were|do|does|did|has|have|had|will|can|could|should)\s+not|(?:isn|aren|wasn|weren|doesn|don|hasn|haven)(?:'|’)t)\s*[.!]?$`; `,\s*not\s+(?:a|an|the|your|our|their|just|only|merely|simply|because)\b`; `^not\s+(?:a|an|the|just|only|because)\b`; `\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w`; `\b(?:isn(?:'|’)t|aren(?:'|’)t|is not|are not|doesn(?:'|’)t|don(?:'|’)t)\b[^,;.]{1,60}[,;.]\s*(?:it(?:'|’)s|it is|they(?:'|’)re|they are|but)\b`; `^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b` | `AI-assisted development is now the default, and the practice behind it is not` |
+| ContrastiveReversal (`contrastive reversal`) | title, shape | any of: `\b(?:(?:is|are|was|were|do|does|did|has|have|had|will|can|could|should)\s+not|(?:isn|aren|wasn|weren|doesn|don|hasn|haven)(?:'|’)t)\s*[.!]?$`; `,\s*not\s+(?:a|an|the|your|our|their|just|only|merely|simply|because)\b`; `^not\s+(?:a|an|the|just|only|because)\b`; `^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b`; `\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w`; `\b(?:isn(?:'|’)t|aren(?:'|’)t|is not|are not|doesn(?:'|’)t|don(?:'|’)t)\b[^,;.]{1,60}[,;.]\s*(?:it(?:'|’)s|it is|they(?:'|’)re|they are|but)\b` | `AI-assisted development is now the default, and the practice behind it is not` |
 | ColonList (`colon list`) | title | `(?<!\d):(?!\d|//)` followed by two or more items split on commas or `and`/`or` (clock times, ratios, and URLs are exempt) | `Three failures repeat on every AI-assisted team: drift, local decisions, lost context` |
 | ColonReveal (`colon reveal`) | title | the same colon followed by one item | `The best part: it learns` |
 | ImperativeChain (`imperative chain`) | title | three or more clauses (split on `,` `;` `.`) that open with an imperative verb from the list below | `Write the brief, check alignment, plan the work, run it in your own factory` |
@@ -186,8 +186,6 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 - `\bdone right\b`
 - `\bis (?:a|the) (?:feature|superpower|multiplier|moat|journey|mindset)\b`
 - `\bis (?:a|an) (?:nice-to-have|luxury)\b`
-- `\b(?:wins|matters|counts)\s*[.!]?$`
-- `\bat scale\s*[.!]?$`
 - `\bthe hard way\b`
 - `\bchanges everything\b`
 - `\bhere to stay\b`
@@ -197,6 +195,8 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 - `^that is what makes\b`
 - `^(?:this|that) is (?:what|how|why) \w+ (?:works|matters|wins|scales|holds)\b`
 - `\beverything else is (?:detail|plumbing|noise|downstream)\b`
+- `\b(?:wins|matters|counts)\s*[.!]?$`
+- `\bat scale\s*[.!]?$`
 
 ### Container nouns
 
@@ -486,9 +486,21 @@ Vendored from sloptimizer at commit `a269347`; `tests/validate-headline-sync.sh`
 - `watch`
 - `write`
 
+## Document prose (`prose.style`)
+
+`validate-instance.py` runs `prose_slop` on each sentence and table cell of a type with `prose.audience: human` (unless its `meta.yml` sets `prose.style: false`). It applies the shape rules above except the ones that misfire on evidence prose: `\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w`, `\b(?:isn(?:'|’)t|aren(?:'|’)t|is not|are not|doesn(?:'|’)t|don(?:'|’)t)\b[^,;.]{1,60}[,;.]\s*(?:it(?:'|’)s|it is|they(?:'|’)re|they are|but)\b`, `\b(?:wins|matters|counts)\s*[.!]?$`, `\bat scale\s*[.!]?$`, trailing commentary and negative parallelism. It adds mannered phrases, narration, the phrase lists below, a list item that opens with a bold label, and record identifiers (`\b(?:(?:ADR|API|CONTRACT|DEL|FEAT|NFR|POC|PRD|RISK|SPIKE|STP|UJM)-\d+|(?:DB|FR|PP|SD|TA|TD|TP|TS|UF|US)-\d{3})(?:-AC\d+)?\b`). A finding is a `prose.style` warning, blocking with `--strict-prose` or `.helix.yml` `prose.strict`. The examples are computed from the code.
+
+| Sentence | Findings |
+| --- | --- |
+| This brief weighs ADR-009 and RISK-004. | narration 'This brief'; record identifier 'ADR-009'; record identifier 'RISK-004' |
+| The store serves as the system of record. | copula avoidance 'serves as' |
+| The vendor does not publish a price, but quotes per contract. | none |
+| Pricing is quoted per contract. | none |
+| — | none |
+
 ## Restatement
 
-Within one slide, the title and every shape the layout draws are compared pairwise on content words (lowercase words of three or more letters, minus 66 stopwords). Two units with at least 4 content words each whose Jaccard overlap is 0.5 or higher are a `restatement` (warning). Bullets count only on patterns whose layout draws them (agenda, ask-next-steps, claim-evidence, quote, section-divider, statement); node labels in a figure (center, columns, layers, left, milestones, right, steps and the first cell of items, risks, rows, spokes, stats) skip the container-title rule.
+Within one slide, the title and every shape the layout draws are compared pairwise on content words (lowercase words of three or more letters, minus 66 stopwords). Two units with at least 4 content words each whose Jaccard overlap is 0.5 or higher are a `restatement` (warning). Bullets count only on patterns whose layout draws them (agenda, ask-next-steps, claim-evidence, quote, section-divider, statement); node labels in a figure (center, layers, left, milestones, right, steps and the first cell of items, risks, rows, spokes, stats) skip the container-title rule.
 
 Stopwords: `a`, `all`, `an`, `and`, `any`, `are`, `as`, `at`, `be`, `been`, `being`, `but`, `by`, `can`, `did`, `do`, `does`, `each`, `every`, `for`, `from`, `had`, `has`, `have`, `he`, `her`, `his`, `how`, `if`, `in`, `into`, `is`, `it`, `its`, `no`, `not`, `of`, `on`, `one`, `or`, `our`, `she`, `so`, `than`, `that`, `the`, `their`, `then`, `these`, `they`, `this`, `those`, `three`, `to`, `two`, `was`, `we`, `were`, `what`, `when`, `which`, `who`, `will`, `with`, `you`, `your`
 
@@ -547,7 +559,7 @@ Every check `check-deliverable.py` can report, with its severity. A title that i
 
 Patterns the vocabulary, number, placeholder, and visual checks use:
 
-- HELIX vocabulary (blocking in a title, body, or notes): `\b(?:FR|US|FEAT|ADR|TD|SD|TP|PRD|DEL|CONTRACT|WS)-\d+|\bbeads?\b|\bratchets?\b|\bwork items?\b|\bacceptance criteri(?:a|on)\b|\bAC\d+\b|\bartifact graph\b|\b(?:discover|frame|build|deploy|iterate) activity\b|\bddx\b|\bstoryboard beats?\b|\bflow beats?\b|\bcandidate-briefing\b|\bkeep_when_short\b`
+- HELIX vocabulary (blocking in a title, body, or notes): `(?-i:\b(?:(?:ADR|API|CONTRACT|DEL|FEAT|NFR|POC|PRD|RISK|SPIKE|STP|UJM)-\d+|(?:DB|FR|PP|SD|TA|TD|TP|TS|UF|US)-\d{3})(?:-AC\d+)?\b|\bWS-\d+\b)|\bbeads?\b|\bratchets?\b|\bwork items?\b|\bacceptance criteri(?:a|on)\b|\bAC\d+\b|\bartifact graph\b|\b(?:discover|frame|build|deploy|iterate) activity\b|\bddx\b|\bstoryboard beats?\b|\bflow beats?\b|\bcandidate-briefing\b|\bkeep_when_short\b`
 - Jargon (warning): `\b(?:concerns?|stop triggers?|autonomy levels?|quality floors?|ratchets?|framing|[\w-]+ modes?|the record|the profile|spikes?|project artifacts?|sibling profiles?)\b`
 - Placeholder (blocking): `\[NEEDS CLARIFICATION|\[TODO\]|\bTBD\b|\[Fill in\]|<placeholder>|\[\.\.\.\]`; bracketed phrase (warning): `(?<!\[)\[(?:[A-Z][a-z]+)(?:[ /][A-Za-z]+)*\](?!\()`
 - A number in a body that must appear in the Sources table: `(?<![\w.])(?:\$?\d[\d,]*(?:\.\d+)?\s?(?:%|k|K|M|B|x)?)(?![\w.])` (single digits excepted)

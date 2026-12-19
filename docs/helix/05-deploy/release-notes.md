@@ -33,9 +33,9 @@ ddx:
 
 ## Highlights
 
-- **Define a service offering (#154).** The new `service-offering` profile governs a service you deliver to clients: what it commits to, its scope, access, delivery, packages, price, pilot, and launch. It selects 15 artifact types. Ten are new: `buyer-persona`, `offering-definition`, `scope-catalog`, `risk-and-access-model`, `delivery-model`, `service-packages`, `pricing-model`, `pilot-plan`, `engagement-template`, and `go-to-market-plan`. All of them live together under the flow root. Plain requests to define, package, price, pilot, or launch a service for clients load the skill.
-- **Pilot results before sales claims (#154).** The pilot plan records each actual result against its target, the evidence, who made the final decision, and when. Sales claims change only after that. The go-to-market plan compares planned client starts each month with available onboarding slots.
-- **Usability walkthroughs (#152).** A reference for walking a running app's journeys, with facilitator, consent, and observation templates.
+- The new `service-offering` profile (#154) governs a service you deliver to clients: what it commits to, its scope, access, delivery, packages, price, pilot, and launch. It selects 15 artifact types. Ten are new: `buyer-persona`, `offering-definition`, `scope-catalog`, `risk-and-access-model`, `delivery-model`, `service-packages`, `pricing-model`, `pilot-plan`, `engagement-template`, and `go-to-market-plan`. All of them live together under the flow root. Plain requests to define, package, price, pilot, or launch a service for clients load the skill.
+- Pilot results come before sales claims (#154). The pilot plan records each actual result against its target, the evidence, who made the final decision, and when. Sales claims change only after that. The go-to-market plan compares planned client starts each month with available onboarding slots.
+- A new reference covers usability walkthroughs (#152): walking a running app's journeys, with facilitator, consent, and observation templates.
 - **Context digest scripts run without a tracker (#153).** `refresh_context_digests.py` now only reports; its `--apply` option is gone.
 
 ## Required Actions Summary
@@ -74,9 +74,9 @@ Pin `v0.28.0` to return to the previous release. That release does not have the 
 
 `v0.28.0` was published on 2026-12-11 without an entry in this file.
 
-- **Pi support (#150):** HELIX installs as a Pi package.
-- **Restored safeguards (#149):** rules for autonomy, concern loading, experiments, and live environments that #146 had dropped.
-- **Architecture visuals:** the architecture type uses `umf.visual` 1.5.0 flow and architecture diagrams.
+- HELIX installs as a Pi package (#150).
+- #149 restored the rules for autonomy, concern loading, experiments, and live environments that #146 had dropped.
+- The architecture type uses `umf.visual` 1.5.0 flow and architecture diagrams.
 
 ## References
 

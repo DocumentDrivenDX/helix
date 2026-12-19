@@ -39,7 +39,10 @@ Checks run, in order:
   prose              for a type people read (meta.yml prose.audience: human), the voice
                      profile's limits and phrase lists in workflows/voice.yml:
                      long sentences, crowded paragraphs, overfull cells, avoided phrases, and a
-                     word budget when meta.yml sets prose.budget_words. Warnings unless
+                     word budget when meta.yml sets prose.budget_words; and, unless meta.yml
+                     sets prose.style: false, the human-facing avoid list (style_rules.py:
+                     reversals, slogan closers, narration, em dashes, bold-label bullets,
+                     record ids, and the rest) as `prose.style`. Warnings unless
                      --strict-prose or the project's .helix.yml sets `prose: {strict: true}`.
                      Other types, agent context and history, are not audited, nor is a path
                      the project lists in `.helix.yml` prose.exempt. Resolve findings with
@@ -62,11 +65,13 @@ issued document can be checked against its pinned sources (and, for `git:`
 pins and `sha256:` content still in history, reproduced from them).
 `pin-sources.py` fills and verifies pins.
 
-Validation tiers (graph profiles, ADR-017): when the instance sets
-`ddx.status: draft` and its flow's profile (`.helix.yml` `flows[].profile`,
-default software-delivery) does not run `all` checks at draft, content checks
-(required_sections, pattern_checks, automated_checks, placeholder) are reported
-as warnings; frontmatter checks stay blocking. Any other status runs every check.
+Validation tiers (graph profiles, ADR-017): when the flow's profile
+(`.helix.yml` `flows[].profile`, default software-delivery) does not list `all`
+in `validation.default` and `--tier publish` is not given, blocking content
+findings (sections, patterns, rules, placeholders, prose) are reported as
+warnings; frontmatter, link and structured-block findings stay blocking. This
+applies after --strict-prose, so a strict prose finding blocks only at the
+publish tier in such a flow. Lifecycle status selects nothing.
 
 Exit codes: 0 = no blocking findings, 1 = blocking findings, 2 = usage or
 resolution error (instance unreadable, type or catalog unresolvable).
@@ -87,6 +92,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prose_audit  # noqa: E402  (sibling module, found beside this script)
 import figure_attributes  # noqa: E402  (sibling module: {basis=... accessed=... source=...} on figures)
 import structured_blocks  # noqa: E402  (sibling module: assessment and recommendations blocks)
+import style_rules  # noqa: E402  (sibling module: the human-facing style rules check-deliverable.py also applies)
 
 try:
     import yaml
@@ -889,6 +895,19 @@ def prose_audited(meta: dict, instance: Path, settings: dict, root: Path | None)
     return True
 
 
+def check_prose_style(units: list, avoid: dict, severity: str, report: Report) -> None:
+    """The human-facing avoid list (voice.yml) on the units the prose audit reads, with style_rules.py's rules.
+    The voice profile's own phrases (`avoid`) are reported as prose.avoid, so they are masked here, not reported twice."""
+    listed = re.compile("|".join(rf"(?<![\w-]){re.escape(p)}(?![\w-])" for p in avoid) or r"(?!)", re.I)
+    for unit in units:
+        text = listed.sub(" ", prose_audit.MENTION.sub(" ", unit.text))
+        parts = [text] if unit.kind == "cell" else prose_audit.sentences(text)
+        found = [(m, unit.item) for m in style_rules.bold_label(unit.item)] if unit.item else []
+        found += [(m, part) for part in parts for m in style_rules.prose_slop(part)]
+        for message, where in found:
+            report.add(severity, "prose.style", f"{message}: {prose_audit.snippet(where)}", unit.line)
+
+
 def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool, report: Report) -> None:
     """Audit the prose against the type's voice profile (workflows/voice.yml)."""
     voice_path = activities.parent / "voice.yml"
@@ -903,9 +922,12 @@ def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool
     if limits is None:
         return
     severity = "blocking" if strict else "warning"
-    found = prose_audit.audit(body, base, limits, prose_audit.phrases(voice), prose.get("skip_lines"))
-    for check, message, line in found:
+    units = prose_audit.units(body, base, prose.get("skip_lines"))
+    avoid = prose_audit.phrases(voice)
+    for check, message, line in prose_audit.audit(body, base, limits, avoid, parsed=units):
         report.add(severity, check, message, line)
+    if prose.get("style", True):
+        check_prose_style(units, avoid, severity, report)
 
 
 # --- main ---------------------------------------------------------------------

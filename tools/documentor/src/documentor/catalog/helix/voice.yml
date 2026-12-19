@@ -7,7 +7,8 @@ version: 1
 default_profile: artifact-signal
 
 # Measurable rules every profile shares. `skills/helix/scripts/validate-instance.py` audits an
-# instance of a type people read (`prose.audience: human` in its meta.yml) against them and its profile's `limits`, and reports each breach as a `prose.*` finding
+# instance of a type people read (`prose.audience: human` in its meta.yml) against them, its profile's `limits`, and the
+# human-facing `avoid` rules in `skills/helix/scripts/style_rules.py` (`prose.style`), and reports each breach as a `prose.*` finding
 # (a warning unless the run passes --strict-prose). `workflows/references/writing-pass.md` is the
 # procedure that resolves them. A phrase in quotes or a code span is mentioned, not used, and is
 # not matched. Matching is case-insensitive and on whole words.
@@ -189,7 +190,7 @@ profiles:
     required_moves:
       - Open with the situation the reader is in and what it means for them, then the evidence, then the ask. For a reference document, the introduction is the need, the criteria, and the finding in that order ("We need a data store for X, Y, and Z so that A, B, and C. It must do P, Q, and R. We evaluated N against those and found ...").
       - In a deck or a persuasive document, make every title a claim ("Churn falls 12% with prebill review", "A three-month pilot wins back reviewer hours"); "Results" is a label. In a reference document (a flow whose `heading_style` is `label`), use the plain section titles a reader expects: Introduction, Background, Required capabilities, Competitive landscape, Open questions. Either way, keep counts, verdicts, and slogans out of headings; the finding belongs in the first sentence under the heading.
-      - Define or drop every HELIX and engineering term. Artifact IDs, activity names, work-item vocabulary, and acceptance-criterion codes stay out of the body; provenance goes in an appendix or the frontmatter.
+      - Define or drop every HELIX and engineering term. Artifact IDs, activity names, work-item vocabulary, and acceptance-criterion codes stay out of the body; provenance goes in the frontmatter (a governed document's ids and pinned revisions are its `ddx.links`), and an appendix lists sources by title.
       - One idea per paragraph, bullet, or slide. Say the concrete consequence ("reviewers get four hours back a week"), and let the reader judge its value.
       - Give every number a source and trace every claim to a governing artifact section. Name the study, the person, or the record behind a claim, or drop the claim.
       - Say what a thing is with "is", "has", and "does". Write the literal phrase when one exists. Vary sentence length. Keep the actor in the sentence.
@@ -202,7 +203,7 @@ profiles:
       - "Slogan closers: a short final line that restates the point as a maxim ('Skip the tests, and the decision rests on a guess'). End on the last fact or the ask."
       - "Shadowboxing: telling the reader what the piece is not doing, not claiming, or not recommending. Say once, in the ask, what you want. Anything else argues with nobody."
       - "Narrating the document: 'This brief checks...', 'This page names...', 'The next section shows...'. Give the reader the situation and the finding; the structure shows itself."
-      - "Invented or internal terms used as if the reader already owned them ('the catalog', 'the flow', 'component profile', a coined noun repeated as household vocabulary). Name the ordinary thing."
+      - "Invented or internal terms used as if the reader already owned them ('the catalog', 'the flow', 'component profile', a coined noun repeated as household vocabulary), and record identifiers ('ADR-009', 'RISK-004', 'DB-001') the reader does not have. Name the ordinary thing or what is cited; the id belongs in ddx.links. Workstream outcome ids ('WS-1-good') are exempt: a status report traces each outcome row to one, and 'Workstream 2' in prose is still a taxonomy code."
       - "Copula avoidance: 'serves as', 'stands as', 'acts as', 'features', 'boasts' in place of 'is' and 'has'."
       - "Significance inflation and the promotional register: 'pivotal', 'crucial', 'testament', 'vibrant', 'seamless', 'robust', 'leverage', 'delve'. Filler adverbs and hedges: 'really', 'simply', 'arguably', 'it is worth noting'."
       - "A term of art stretched into a metaphor. 'Competitive landscape' is a fixed term and stays; a list of features, vendors, or risks is a list, a table, or a comparison. The same holds for 'ecosystem', 'journey', 'north star', and 'roadmap' outside their fixed uses."
