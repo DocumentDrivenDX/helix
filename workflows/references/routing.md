@@ -82,7 +82,8 @@ subject, or compare options for a decision. There is no separate mode, and
 each step applies only where the active flow's profile selects the type it
 names (§Marker Format and Flow Profiles):
 
-1. `frame`: a research plan (`research-plan`) before any sourcing. Under
+1. `frame`: a research plan (`research-plan`) before any sourcing; a request
+   that changes scope later is a dated row in its Scope Amendments. Under
    `technology-atlas`, which does not select it, a comparison with evidence
    in hand goes to a decision brief.
 2. Sourcing and the report: the project's research or citation tool does this;

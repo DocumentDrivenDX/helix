@@ -18,6 +18,7 @@ Checks run, in order:
                      is the type's id_format.pattern as a full match, with in: ddx.<field>
   automated_checks   rule entries {check, type, field[, severity, message]}
                      with type unique_constraint, module_boundaries, ux_coverage, findings_sources,
+                     scope_amendments,
                      reader_views, limits_table, or not_equals plus `value`;
                      other rule types are reported as unsupported without failing
   placeholder        leftover template markers ([TODO], TBD, [Fill in], ...)
@@ -638,6 +639,30 @@ def check_findings_sources(body: str, base: int, severity: str, report: Report) 
             fail(f"Claim has no Source: {cells[claim] if claim < len(cells) else ''}", i)
 
 
+
+def check_scope_amendments(body: str, base: int, severity: str, report: Report) -> None:
+    """A present Scope Amendments table gives each request a YYYY-MM-DD Date and what answers it."""
+    lines = strip_fences(body).splitlines()
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"##[ \t]+Scope Amendments[ \t]*", l)), None)
+    if start is None:
+        return
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"##[ \t]", lines[i])), len(lines))
+    rows = [(i, [c.strip() for c in lines[i].strip().strip("|").split("|")])
+            for i in range(start + 1, end) if lines[i].lstrip().startswith("|")]
+    rows = [(i, cells) for i, cells in rows if not all(re.fullmatch(r":?-+:?", c) for c in cells)]
+    header = [slugify(c) for c in rows[0][1]] if rows else []
+    if "date" not in header or "answered_by" not in header:
+        report.add(severity, "scope_amendments", "Scope Amendments needs a table with Date and Answered By columns",
+                   base + (rows[0][0] if rows else start))
+        return
+    date, answered = header.index("date"), header.index("answered_by")
+    for i, cells in rows[1:]:
+        cell = lambda k: cells[k] if k < len(cells) else ""
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cell(date)):
+            report.add(severity, "scope_amendments", f"Amendment date {cell(date)!r} is not YYYY-MM-DD", base + i)
+        if cell(answered).lower() in {"", "-", "n/a", "none"}:
+            report.add(severity, "scope_amendments", "Amendment has no Answered By: name the finding, question or brief", base + i)
+
 READER_VIEWS = ("Risk & Compliance", "Finance", "IT Operations", "Apps Dev")
 
 
@@ -758,6 +783,8 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
             check_module_boundaries(body, base, severity, report)
         elif rule == "findings_sources":
             check_findings_sources(body, base, severity, report)
+        elif rule == "scope_amendments":
+            check_scope_amendments(body, base, severity, report)
         elif rule == "limits_table":
             check_limits_table(body, base, severity, report)
         elif rule == "reader_views":
