@@ -11,8 +11,8 @@ are authoritative; the artifact-type catalog (`workflows/activities/*/artifacts/
 is the canonical shape, and `docs/helix/` is HELIX applied to itself.
 
 This repository keeps no issue tracker. Report bugs and requests in a message
-or a pull request; work an approved plan directly. HELIX content never names `ddx` commands (see
-`lefthook.yml` `check-workflow-paths`).
+or a pull request; work an approved plan directly. HELIX content never names
+`ddx` commands (see `lefthook.yml` `check-workflow-paths`).
 
 ## Python and scripts
 

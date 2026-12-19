@@ -231,7 +231,7 @@ bash tests/workflows/genie/run-scenarios.sh
   body at `references/activities/.../template.md` may fail; the inline
   index covers the common queries.
 - User-level custom instructions can shadow HELIX behavior. If Genie
-  reasons about a `datahelix/`-like local path, your workspace has a
+  reasons about an unrelated local workspace path, your workspace has a
   user custom instruction biasing path lookups. Clear or scope those
   instructions if you see unexpected workspace-filesystem search.
 - Multi-user state. Genie is a shared workspace agent: multiple users

@@ -15,7 +15,11 @@ ddx:
 
 **Scope**: `ddx-server` and the agent-execution surface that HELIX delegates
 to (`ddx agent execute-bead`, `ddx agent ddx work`, `ddx server workers`).
-**Status**: Complete
+**Status**: Complete for the DDx runtime
+
+> This describes the DDx runtime's execution surface. This repository does not
+> run its own work through that runtime or its tracker; `.ddx/beads.jsonl` and
+> `.ddx/exec-runs.jsonl` below are the runtime's stores, not HELIX's.
 
 ## Decision
 

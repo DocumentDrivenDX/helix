@@ -62,9 +62,9 @@ recordings as release evidence.
 - **Current situation**: FEAT-013 confirms the install path. Beyond
   install, nobody knows whether the runtimes actually produce the
   right HELIX artifact behavior. Manual spot-checks during Genie e2e
-  on 2026-05-16 already surfaced one real product bug (bead
-  `helix-96f7dd34`: Genie can't resolve bundle-relative catalog
-  paths). Without a workflow test suite, every shipped change to
+  on 2026-05-16 already surfaced one real product bug (Genie could
+  not resolve bundle-relative catalog paths; resolved 2026-05-17 by the
+  inline §Catalog Resolution table). Without a workflow test suite, every shipped change to
   SKILL.md, templates, or runtime adapters is unverified.
 - **Pain points**:
   1. No deterministic check that the routing skill actually routes
@@ -153,8 +153,7 @@ plus a `test-procedure-<scenario>.md` for each scenario covering
 the manual browser steps.
 
 [RT-03]. Where a runtime cannot satisfy a scenario's requirements
-(e.g. Copilot CLI long-form authoring; Genie bundle-catalog
-reachability until bead `helix-96f7dd34` lands), the runtime's
+(e.g. Copilot CLI long-form authoring), the runtime's
 scenario MUST emit a skip with an explicit `<runtime>:<reason>`
 label (e.g. `genie:catalog-unreachable`) rather than fail
 silently.
@@ -219,7 +218,7 @@ against expectations, no-LLM scenarios pass).
 | FIX-01..03 | Fixture sanity | clean repo at HEAD | `find tests/workflows/fixtures/recipe-app -type f \| wc -l` | ≥ 15 files (5 seed + 5 baseline + 5+ expectations) |
 | VER-01 | Section verifier passes on baseline | `recipe-app/baseline/docs/helix/01-frame/prd.md` | `bash tests/workflows/shared/verify-sections.sh <prd> <expected-prd.txt>` | exit 0 |
 | RT-01 | Per-runtime images build | `tests/workflows/<runtime>/Dockerfile` | `docker build -t helix-workflow-test:<runtime> .` | exit 0, image present |
-| SCN-01..10 | TP-014 scenarios pass on DDx + Claude Code | functional env vars set; static checks already pass | `TEST_FUNCTIONAL=1 bash tests/workflows/run-all.sh` | 10 scenarios pass on DDx + Claude Code (Genie scenarios 2/4/5/6 may be marked `genie:catalog-unreachable` per RT-03 until `helix-96f7dd34` resolves) |
+| SCN-01..10 | TP-014 scenarios pass on DDx + Claude Code | functional env vars set; static checks already pass | `TEST_FUNCTIONAL=1 bash tests/workflows/run-all.sh` | 10 scenarios pass on DDx + Claude Code (a Genie catalog-reachability regression is tagged `genie:catalog-unreachable` per RT-03) |
 | SCN-11..14 | TP-014-A extensions implemented | scenario fixtures staged | per-scenario verify scripts run | exit 0 on each |
 | SCN-15..18 | Refusal hardening evidence | bare-`do-it` / scope-complaint / blocker-pushback / check-improvising fixtures | run scenario | runtime refuses to improvise; output names the expected route or clarifying question |
 | ENT-01..03 | Harness entry works | clean repo | `just workflow-test` then `just workflow-test-functional` | both exit 0 |
@@ -324,9 +323,10 @@ implementations, harness entry, release).
 
 ## Edge Cases and Error Handling
 
-- **Genie `helix-96f7dd34` unresolved**: scenarios 2/4/5/6 on Genie
-  may produce `genie:catalog-unreachable` skips per RT-03. Tagged
-  failures are not release blockers until that bead lands.
+- **Genie catalog reachability regresses**: the gap was resolved
+  2026-05-17; if scenarios 2/4/5/6 on Genie again fail to read the
+  catalog, tag them `genie:catalog-unreachable` per RT-03 and treat
+  the failure as a runtime gap.
 - **Copilot CLI long-form authoring**: scenarios 2, 3, 5 on
   Copilot CLI MUST allow up to three turns. If still failing,
   emit `copilot-cli:multi-file-authoring` skip and document an
@@ -344,7 +344,7 @@ implementations, harness entry, release).
 | Metric | Target | Measurement |
 |---|---|---|
 | Static-coverage scenarios passing | 13 / 13 across all 5 runtimes | `just workflow-test` exit 0 |
-| Functional-coverage scenarios passing | 13 / 13 on DDx + Claude Code + Codex CLI (minimum); Copilot CLI ≥ 7 of 13; Genie ≥ 4 of 13 until `helix-96f7dd34` resolves | `TEST_FUNCTIONAL=1 just workflow-test-functional` per release tag |
+| Functional-coverage scenarios passing | 13 / 13 on DDx + Claude Code + Codex CLI (minimum); Copilot CLI ≥ 7 of 13; Genie ≥ 4 of 13 | `TEST_FUNCTIONAL=1 just workflow-test-functional` per release tag |
 | Real-world prompt coverage | Top-5 patterns from TP-014-A §4 each have ≥ 1 scenario or per-scenario variant | per-scenario fixture audit |
 | Recording freshness | ≥ 1 captured recording per (runtime × scenario) per release tag | `tests/workflows/<runtime>/recordings/` inspection |
 
@@ -369,8 +369,8 @@ implementations, harness entry, release).
 - **TP-014-A** (real-world patterns appendix) — defines the four
   extensions (5b, 7d, 8, 9) and the four refusal hardenings
   (SCN-15..18).
-- **Bead `helix-96f7dd34`** (Genie catalog reachability) —
-  unresolved; affects Genie scenario coverage.
+- **Genie catalog reachability** — resolved 2026-05-17 by the
+  inline §Catalog Resolution table (below).
 - **`skills/helix/SKILL.md`** §Catalog Resolution (provides inline
   artifact-type index supporting common queries without filesystem
   traversal) and §Operating Discipline (four new refusal rules
