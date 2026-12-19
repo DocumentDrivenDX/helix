@@ -251,7 +251,7 @@ $(cat "$tmp/refuse.out")"
 $(cat "$tmp/refuse.out")"
 git -C "$repo" rm -q publications/refuse.md && git -C "$repo" commit -q -m "drop refuse"
 # A link entry or list that is itself an alias is refused too.
-for links in $'  links:\n    - *l\n    - *l' '  links: *s'; do
+for links in $'  links:\n    - *l\n    - *l' '  links: *s' $'  links:\n    - &m\n      id: knowledge/plain.md\n      kind: evaluates\n    - *m'; do
   printf -- '---\nanchor: &l\n  id: knowledge/plain.md\n  kind: informed_by\nlist: &s\n  - *l\nddx:\n  id: DEL-008\n%s\n---\n# Alias\n' "$links" > "$repo/publications/alias.md"
   cp "$repo/publications/alias.md" "$tmp/alias.before"
   set +e; uvpy "$pinner" pin "$repo/publications/alias.md" >"$tmp/alias.out" 2>&1; rc=$?; set -e

@@ -135,13 +135,15 @@ def rev_line(text: str, i: int) -> tuple[int, str] | None:
     one-line-ending scalar, so the line after it is still inside the entry."""
     m = FM.match(text)
     root = yaml.compose(m.group(1), Loader=yaml.SafeLoader)
-    ddx = next((v for k, v in root.value if k.value == "ddx"), None)  # None: ddx came from a merge key
-    key, seq = next(((k, v) for k, v in getattr(ddx, "value", []) if k.value == "links"), (None, None))
+    dkey, ddx = next(((k, v) for k, v in root.value if k.value == "ddx"), (None, None))  # None: from a merge key
+    if ddx is None or ddx.start_mark.index < dkey.end_mark.index:  # missing, or `ddx:` is an alias
+        return None
+    key, seq = next(((k, v) for k, v in ddx.value if k.value == "links"), (None, None))
     if seq is None or seq.start_mark.index < key.end_mark.index:  # missing, or `links:` is an alias
         return None
     item = seq.value[i]
-    if item.start_mark.index < seq.start_mark.index:  # the entry is an alias (`- *x`)
-        return None
+    if item.start_mark.index < seq.start_mark.index or sum(v is item for v in seq.value) > 1:
+        return None  # the entry is an alias (`- *x`) of a node outside the list, or of another entry
     if not isinstance(item, yaml.MappingNode) or item.flow_style or not item.value:
         return None
     if any(v.start_mark.index < k.end_mark.index for k, v in item.value):  # an alias points elsewhere
@@ -217,6 +219,8 @@ def main(argv: list[str]) -> int:
                 out = Path(argv[3]) / rel
                 out.parent.mkdir(parents=True, exist_ok=True)
                 out.write_bytes(blob)
+    if len({n for n, _, _ in inserts}) < len(inserts):  # two links resolve to one place
+        print("MISSING   two links would get a rev on the same line; nothing written, add rev by hand"); return 1
     if inserts:
         lines = text.splitlines(keepends=True)
         for n, line, _ in sorted(inserts, reverse=True):
