@@ -60,7 +60,10 @@ class BadFrontMatter(Exception):
 
 def read_ddx(text: str) -> tuple[str, dict]:
     """(text, `ddx:` mapping) of a Markdown file's text; `ddx:` absent or empty reads as {}."""
-    m = FM.match(text)
+    parsed = text.replace("\r\n", "\n")  # parse CRLF as LF; callers keep the original bytes
+    m = FM.match(parsed)
+    if m is None and parsed.startswith("---\n"):
+        raise BadFrontMatter("front matter has no closing `---` line")
     try:
         fm = (yaml.safe_load(m.group(1)) or {}) if m else {}
     except (yaml.YAMLError, ValueError, TypeError) as e:  # ValueError: e.g. `date: 2026-02-30`

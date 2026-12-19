@@ -302,19 +302,32 @@ PYEOF
 git -C "$repo" rm -qf publications/next.md && git -C "$repo" commit -q -m "drop next"
 echo "OK: pin fills blank and orphaned revs in place"
 
-# A cited source whose front matter breaks after a pin, of either scheme, is still found at its pinned content.
+# A cited source whose front matter breaks after a pin, of either scheme, is still found at its pinned content:
+# a non-mapping ddx, stored CRLF line endings, or a missing closing delimiter.
 for scheme in git sha256; do
-  flag=; [ "$scheme" = sha256 ] && flag=--sha256
-  printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$repo/knowledge/brk.md"
-  printf -- '---\nddx:\n  id: DEL-005\n  links:\n    - id: brk\n      kind: informed_by\n---\n# Cites brk\n' > "$repo/publications/brk.md"
-  git -C "$repo" add . && git -C "$repo" commit -q -m "brk $scheme"
-  uvpy "$pinner" pin "$repo/publications/brk.md" $flag >/dev/null 2>&1 && git -C "$repo" commit -qam "pin brk" || fail "pin brk ($scheme) should succeed"
-  printf -- '---\nddx: true\n---\n# Brk\n\nedited\n' > "$repo/knowledge/brk.md" && git -C "$repo" commit -qam "break brk"
-  uvpy "$pinner" check "$repo/publications/brk.md" 2>/dev/null | grep -q "^ok        brk $scheme:" || fail "check should find a broken source at its pinned $scheme revision"
-  rm -rf "$tmp/brk"
-  uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&1 && grep -q original "$tmp/brk/knowledge/brk.md" \
-    || fail "materialize should write the broken source's pinned bytes ($scheme)"
-  git -C "$repo" rm -qf knowledge/brk.md publications/brk.md && git -C "$repo" commit -q -m "drop brk"
+  for broken in mapping crlf unclosed; do
+    flag=; [ "$scheme" = sha256 ] && flag=--sha256
+    printf -- '---\nddx:\n  id: brk\n---\n# Brk\n\noriginal\n' > "$tmp/brk.orig"
+    edit='---\nddx: true\n---\n# Brk\n\nedited\n'
+    case $broken in
+      crlf) perl -pi -e 's/\n/\r\n/' "$tmp/brk.orig"; edit='---\r\nddx: true\r\n---\r\n# Brk\r\n'
+            echo 'knowledge/brk.md -text' > "$repo/.gitattributes" ;;
+      unclosed) edit='---\nddx:\n  id: brk\n--\n# Brk\n\nedited\n' ;;
+    esac
+    cp "$tmp/brk.orig" "$repo/knowledge/brk.md"
+    printf -- '---\nddx:\n  id: DEL-005\n  links:\n    - id: brk\n      kind: informed_by\n---\n# Cites brk\n' > "$repo/publications/brk.md"
+    git -C "$repo" add . && git -C "$repo" commit -q -m "brk $scheme $broken"
+    uvpy "$pinner" pin "$repo/publications/brk.md" $flag >/dev/null 2>&1 && git -C "$repo" commit -qam "pin brk" || fail "pin brk ($scheme, $broken) should succeed"
+    printf -- "$edit" > "$repo/knowledge/brk.md" && git -C "$repo" commit -qam "break brk"
+    uvpy "$pinner" check "$repo/publications/brk.md" >"$tmp/brk.out" 2>&1
+    grep -q "^ok        brk $scheme:.*source has changed" "$tmp/brk.out" && grep -q "^skipped   knowledge/brk.md" "$tmp/brk.out" \
+      || fail "check should name the broken source and find it at its pinned $scheme revision ($broken):
+$(cat "$tmp/brk.out")"
+    rm -rf "$tmp/brk"
+    uvpy "$pinner" materialize "$repo/publications/brk.md" "$tmp/brk" >/dev/null 2>&1 && cmp -s "$tmp/brk/knowledge/brk.md" "$tmp/brk.orig" \
+      || fail "materialize should write the broken source's exact pinned bytes ($scheme, $broken)"
+    git -C "$repo" rm -qf knowledge/brk.md publications/brk.md && rm -f "$repo/.gitattributes" && git -C "$repo" add -A && git -C "$repo" commit -q -m "drop brk"
+  done
 done
 echo "OK: a source broken after its pin is still found"
 
