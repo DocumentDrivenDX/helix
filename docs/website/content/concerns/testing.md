@@ -120,7 +120,7 @@ regression checks and the verification concern's observed-result gate remain.
 ### Test names and requirement citations
 
 Name the observable behavior and relevant condition or failure branch using
-framework conventions: `TestClaim_RejectsAlreadyLeasedBead`,
+framework conventions: `TestClaim_RejectsAlreadyLeasedJob`,
 `test_route_resolution_timeout_releases_lease`, or
 `it("rejects a duplicate submission while pending", ...)`. Avoid vague names
 such as `test_success`, `test_AC1` or names of private implementation steps.
@@ -130,7 +130,7 @@ Use stable story AC IDs in canonical source citations, for example:
 
 ```go
 // @covers US-001-AC2
-func TestClaim_RejectsAlreadyLeasedBead(t *testing.T) { /* assert outcome */ }
+func TestClaim_RejectsAlreadyLeasedJob(t *testing.T) { /* assert outcome */ }
 ```
 
 Prefer comments/annotations to putting IDs into function names. Existing valid

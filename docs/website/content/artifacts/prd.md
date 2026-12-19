@@ -358,10 +358,9 @@ package uses whatever metadata format its target requires.
   packaging mechanics vary but the source content is uniform.
 
 **Dependencies:**
-- **DDx (reference runtime).** HELIX uses DDx for its own bead tracking
-  and execution. This is HELIX-using-DDx, not HELIX-coupled-to-DDx — the
-  relationship is the same one Databricks users would have with their own
-  runtime.
+- **DDx (optional reference runtime).** DDx is one runtime HELIX content
+  works with; HELIX does not depend on it. This repository runs its own work
+  from plans and pull requests.
 - **Markdown/YAML toolchain.** No specialized parser beyond standard YAML
   frontmatter.
 

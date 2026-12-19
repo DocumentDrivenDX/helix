@@ -10,10 +10,9 @@ Methodology specifications and shared templates live under `workflows/`. Both
 are authoritative; the artifact-type catalog (`workflows/activities/*/artifacts/`)
 is the canonical shape, and `docs/helix/` is HELIX applied to itself.
 
-This project uses the DDx tracker for its own work items. Issues live in
-`.ddx/beads.jsonl`, one JSON object per line. The managed DDx block at the end
-of this file covers tracker conventions; HELIX content never names `ddx`
-commands (see `lefthook.yml` `check-workflow-paths`).
+This repository keeps no issue tracker. Report bugs and requests in a message
+or a pull request; work an approved plan directly. HELIX content never names `ddx` commands (see
+`lefthook.yml` `check-workflow-paths`).
 
 ## Python and scripts
 
@@ -116,9 +115,9 @@ Rule: do not add separate public `helix-*` skills. Add or refine a route inside
 `skills/helix/SKILL.md` instead.
 Published `SKILL.md` files must declare `name` and `description`; add
 `argument-hint` when the skill accepts a trailing positional argument such as
-a scope, selector, issue ID, or goal.
+a scope, selector, or goal.
 
-The skill body must stay runtime-neutral: no tracker vocabulary (`bead`), no
+The skill body must stay runtime-neutral: no tracker vocabulary, no
 host invocation commands, no test-bench machinery. `tests/validate-skills.sh`
 enforces this (PRD R-4).
 
@@ -193,15 +192,7 @@ the skills validation (`bash tests/validate-skills.sh`). It checks packaging,
 frontmatter limits, catalog/graph/table drift, references resolution, and
 the runtime-neutrality gate.
 
-If you change context-digest assembly or validation behavior, also run the
-context-digest validator:
-
-- `scripts/refresh_context_digests.py`
-- `scripts/validate_context_digests.py`
-- `workflows/references/context-digest.md`
-- `workflows/modes/input.md`
-- `workflows/modes/review.md`
-- `workflows/modes/align.md`
+If you change the context-digest rules, run `just test-context-digests`.
 
 If you change demo session records, the renderer, or demo assertions, also
 run the demo validator (`bash tests/validate-demos.sh`; CI runs it in
@@ -274,89 +265,11 @@ For new features or major work:
 1. `/helix design [scope]` — create the design document
 2. Author an implementation-ready plan with scope, ordered steps, acceptance
    evidence, verification gates, and completion conditions.
-3. After explicit implementation authorization, the runtime executes the plan
-   through verified completion. Use polish only for explicitly selected tracking.
-
-Do not discover tracker binaries merely because this repository has metadata.
-A coherent goal may run directly from its plan; independent scheduling or
-ownership may justify separate work items.
+3. After explicit implementation authorization, execute the plan through
+   verified completion.
 
 ## Session Completion
 
 When ending a work session: record remaining steps and evidence in a compact
-continuation record; file issues only when tracking is explicitly selected. Run
-quality gates if content changed, update selected issue status, commit, and push.
-
-<!-- DDX-AGENTS:START -->
-<!-- Managed by ddx init / ddx update. Edit outside these markers. -->
-
-# DDx
-
-This project uses [DDx](https://github.com/DocumentDrivenDX/ddx) for
-document-driven development. Use the `ddx` skill for beads, work,
-review, agents, and status — every skills-compatible harness (Claude
-Code, OpenAI Codex, Gemini CLI, etc.) discovers it from
-`.claude/skills/ddx/` and `.agents/skills/ddx/`.
-
-## Default Interactive Mode
-
-Broad conversational DDx prompts — queue orientation, planning, review,
-guidance folding, spec alignment, and bead breakdown — use
-`interactive-steward` / `queue_steward`. Explicit worker commands
-(`ddx work`, `ddx try <id>`, "execute bead `<id>`") route to
-`bead_execution`. Explicit code/doc edit requests route to
-`direct_user_implementation`. Explicit review-only requests route to
-`review`.
-
-`DDX_MODE=bead_execution` overrides only the interactive queue-steward default.
-It **never** overrides tracker, merge, commit, safety, or verification policy —
-those apply in every mode.
-
-### Mutation policy
-
-- **read / plan / fresh-eyes review / fold guidance / align specs** — non-mutating
-  by default; no tracker writes, no code edits.
-- **Tracker mutation** (e.g. `ddx bead create`, `ddx bead update`) requires an
-  explicit durable-output verb: "create a bead", "file this as work",
-  "break down into beads".
-- **Code edits** require explicit implementation intent ("fix this",
-  "implement X") or `bead_execution` mode.
-
-## Files to commit
-
-After modifying any of these paths, stage and commit them:
-
-- `.ddx/beads.jsonl` — work item tracker
-- `.ddx/config.yaml` — project configuration
-- `.agents/skills/ddx/` — the ddx skill (shipped by ddx init)
-- `.claude/skills/ddx/` — same skill, Claude Code location
-- `docs/` — project documentation and artifacts
-
-## Conventions
-
-- Use `ddx bead` for work tracking (not custom issue files).
-- Documents with `ddx:` frontmatter are tracked in the document graph.
-- Run `ddx doctor` to check environment health.
-- Run `ddx doc stale` to find documents needing review.
-
-## Merge Policy
-
-Branches containing `ddx try` or `ddx work` commits
-carry a per-attempt execution audit trail:
-
-- `chore: update tracker (execute-bead <TIMESTAMP>)` — attempt heartbeats
-- `Merge bead <bead-id> attempt <TIMESTAMP>- into <branch>` — successful lands
-- `feat|fix|...: ... [ddx-<id>]` — substantive bead work
-
-Bead records store `closing_commit_sha` pointers into this history. Any
-SHA rewrite breaks the trail. **Never squash, rebase, or filter** these
-branches. Use only:
-
-- `git merge --ff-only` when the target is a strict ancestor, or
-- `git merge --no-ff` when divergence exists
-
-Forbidden on execute-bead branches: `gh pr merge --squash`,
-`gh pr merge --rebase`, `git rebase -i` with fixup/squash/drop,
-`git filter-branch`, `git filter-repo`, and `git commit --amend` on
-any commit already in the trail.
-<!-- DDX-AGENTS:END -->
+continuation record (a message or the pull request description), run quality
+gates if content changed, commit, and push.

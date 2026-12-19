@@ -16,8 +16,8 @@ Claude-specific notes:
 - site content lives under `docs/website/content/` (Hugo machinery stays in
   `website/`); hand-authored prose is governed by `docs/website/CLAUDE.md` and
   linted with `just lint-prose` (Vale)
-- when changing surfaces that touch the runtime boundary (queue, beads,
-  agent dispatch), check:
+- when changing surfaces that touch the runtime boundary (queue, work
+  tracking, agent dispatch), check:
   - `docs/helix/00-discover/product-vision.md` and `docs/helix/01-frame/prd.md`
     for the target shape (content + one skill; DDx owns the runtime)
   - `workflows/principles.md` and `workflows/ratchets.md` for methodology

@@ -376,10 +376,9 @@ both are in active flux.
 
 ## DDx as One Reference Runtime
 
-DDx is the reference runtime for HELIX's own development. HELIX uses DDx for
-bead tracking, ddx work dispatch, and execution evidence on its own work
-items. This is HELIX-using-DDx, not HELIX-coupled-to-DDx — the same
-relationship any adopter has with their chosen runtime.
+DDx is an optional reference runtime: one runtime HELIX content works with,
+the same relationship any adopter has with their chosen runtime. This
+repository runs its own work from plans and pull requests.
 
 The DDx adapter boundary is defined in
 [CONTRACT-003](contracts/CONTRACT-003-ddx-adapter-boundary.md). In brief:

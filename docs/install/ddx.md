@@ -122,9 +122,9 @@ Without `ddx work`, substitute
 `ddx bead execute "$(ddx bead ready --json --execution | ddx jq -r '.[0].id')"`
 for `ddx work --once` in the same loop.
 
-After each `ddx work --once --json`, the HELIX skill parses
-`results[].bead_id` and `results[].status` and applies post-cycle
-supervisory policy to the bead DDx actually executed.
+After each `ddx work --once --json`, the runtime reports
+`results[].bead_id` and `results[].status`; any post-cycle supervisory
+policy belongs to the runtime, not the HELIX skill.
 
 ## Operator entrypoints
 
@@ -138,8 +138,8 @@ the rest of the routing table in the skill) and reach the runtime through
 
 ### Decision guide
 
-- Starting new work or a large scope: `/helix design`, then `/helix polish`,
-  then `ddx work`.
+- Starting new work or a large scope: `/helix design`, then `/helix polish`;
+  then `ddx work` only when the plan selects tracked execution.
 - Starting from sparse user intent instead of a pre-shaped issue:
   `/helix input`, setting autonomy when needed.
 - Ready execution issues exist: `ddx work`.

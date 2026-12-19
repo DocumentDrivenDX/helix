@@ -68,6 +68,8 @@ class FormalMethodsTests(unittest.TestCase):
         self.assertEqual(report["violations"], [])
         self.assertEqual(report["liveness"], "NOT_CHECKED")
         self.assertEqual(report["correspondence"], "UNMAPPED")
+        self.assertEqual(report["tool_version"], "2")
+        self.assertEqual(report["bounds"]["jobs"], 1)
         self.assertEqual(report["model_sha256"], hashlib.sha256(MODEL.read_bytes()).hexdigest())
         for name, witness in report["witnesses"].items():
             final = model.replay(witness["actions"], "safe")[-1]

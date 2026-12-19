@@ -249,16 +249,10 @@ The `docs/helix/` layout:
 ## Tools and Automation
 
 ### Validation
-Use supported HELIX entrypoints to inspect and reconcile the workflow stack:
-```bash
-# Review the artifact stack for drift
-helix align repo
-
-# Decide the next bounded HELIX action for the repository
-helix check repo
-
-# Inspect execution-safe tracked work
-ddx bead ready --execution
+Use the HELIX skill to inspect and reconcile the workflow stack:
+```text
+/helix align repo     # review the artifact stack for drift
+/helix review         # check a scope against its governing artifacts
 ```
 
 ### Templates

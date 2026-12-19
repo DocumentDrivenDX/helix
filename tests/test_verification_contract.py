@@ -74,7 +74,7 @@ class VerificationContractTests(unittest.TestCase):
     def test_names_describe_conditions_and_keep_legacy_citations_valid(self):
         # FEAT-008 FR-6 and FEAT-010 FR-9: names aid discovery, IDs aid linking.
         policy = read('workflows/concerns/testing/practices.md')
-        for term in ('TestClaim_RejectsAlreadyLeasedBead',
+        for term in ('TestClaim_RejectsAlreadyLeasedJob',
                      'test_route_resolution_timeout_releases_lease',
                      '@covers US-001-AC2', 'Parameterized cases',
                      'multiple criteria', 'each with its own `@covers`',

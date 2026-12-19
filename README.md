@@ -55,7 +55,7 @@ HELIX names seven kinds of work in software development:
 | **Frame** | PRD, feature specifications, user stories, principles, cross-cutting requirements |
 | **Design** | Architecture, ADRs, solution designs, technical designs, contracts |
 | **Test** | Test plans, story test plans, security tests |
-| **Build** | Implementation plan, executed work in the runtime's tracker |
+| **Build** | Implementation plan and the work it authorizes |
 | **Deploy** | Runbook, deployment checklist, monitoring setup, release notes |
 | **Iterate** | Metric definitions, metrics dashboard, improvement backlog |
 

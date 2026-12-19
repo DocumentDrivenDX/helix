@@ -56,7 +56,7 @@ tracker mutation was requested. Each slice has concrete files and checks.
 
 ## Pilot Boundaries
 
-Model one bead, two workers, at most two claims using monotonically increasing
+Model one job, two workers, at most two claims using monotonically increasing
 attempt tokens, abstract atomic tracker/git mutations, and interleaved harness
 wait/return/timeout. The bound permits claim A, expire A, claim B, return A.
 Check exclusive valid ownership, stale landing rejection and no mutation lock
