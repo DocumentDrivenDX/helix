@@ -1,20 +1,20 @@
-<!-- helix:publish audience=developer page=embedding kind=how-to voice=onboarding budget=1100 written=codex reviewed=2026-11-27/claude-independent-reader/583726fa4ddfcffb -->
+<!-- helix:publish audience=developer page=embedding kind=how-to voice=onboarding budget=1100 written=codex reviewed=2026-12-21/claude-author-diff-check/de8dce7a80104ae2 -->
 <!-- helix:gap artifact:examples -->
 <!-- helix:source README.md#install sha256:11003d4123be1f55 -->
 <!-- helix:source README.md#what-it-reads-and-writes sha256:55f9002fc000e454 -->
 <!-- helix:source src/documentor/__init__.py sha256:d7a10b0cbd0713d9 -->
-<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
-<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
-<!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
-<!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
-<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
+<!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
+<!-- helix:source src/documentor/report.py sha256:ca259831ba95b789 -->
+<!-- helix:source src/documentor/generate.py sha256:cfe95bf4a6673f90 -->
+<!-- helix:source src/documentor/write.py sha256:896be72d7ebd9de9 -->
+<!-- helix:source src/documentor/lib.py sha256:d10cd55c7e534065 -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
-<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
-<!-- helix:source src/documentor/detect.py sha256:376f1dd87ec38e48 -->
-<!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
-<!-- helix:source src/documentor/site.py sha256:60bd9b82fbedcf7c -->
-<!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
+<!-- helix:source src/documentor/schemas.py sha256:a870fef6b235097e -->
+<!-- helix:source src/documentor/detect.py sha256:45c0829e6d3b2862 -->
+<!-- helix:source src/documentor/umf_tables.py sha256:74c7a30752f8ed36 -->
+<!-- helix:source src/documentor/site.py sha256:1249bbcda9b6dc45 -->
+<!-- helix:source src/documentor/concourse.py sha256:edfa228071833072 -->
 # Embedding the library
 
 A host can embed documentor in three ways. It can run the `documentor` command, call `documentor.cli.main` from Python, or ship a generator that documentor loads. The package exports only `__version__`, so `main` and the generator entry point are the contract.
@@ -242,7 +242,7 @@ These exceptions escape `main`, and a Python host must catch them:
 - `SystemExit(2)` from the argument parser: an unknown command or flag, or a missing argument to `review` or `adopt`.
 - `SystemExit` with `documentor: … is not a HELIX catalog (no voice.yml and publish/audiences)`, when `--catalog` or `DOCUMENTOR_CATALOG` names another directory.
 - A YAML error from a malformed `.helix.yml`.
-- Any exception from importing or running a plug-in generator.
+- Any non-`ValueError` exception from importing or running a plug-in generator.
 
 A project command that exits non-zero or prints nothing is not an error. documentor marks its page empty, and `status` says to add the source or skip the page.
 

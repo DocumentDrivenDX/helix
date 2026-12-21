@@ -1,6 +1,6 @@
 <!-- helix:publish audience=data page=cli kind=reference voice=onboarding generated=cli-commands -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
-<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
+<!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
 # Cli
 
 Every command line the project installs: 1 in all, from `[project.scripts]` in its pyproject files, with each command's purpose from its docstring. Options and arguments are on each command's `--help`.
