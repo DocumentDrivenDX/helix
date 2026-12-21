@@ -27,7 +27,7 @@ from pathlib import Path
 
 import yaml
 
-from documentor.lib import find_root, incidental, repository_files
+from documentor.lib import find_root, incidental, repository_files, read_text, write_text
 
 STORES = re.compile(r"(postgres|mysql|mariadb|redis|mongo|elasticsearch|opensearch|rabbitmq|kafka|minio|clickhouse|memcached|valkey)", re.I)
 FRONTENDS = ("react", "vue", "svelte", "next", "@angular/core", "solid-js")
@@ -99,8 +99,8 @@ def title(text: str) -> str:
 
 def _read(root: Path, path: str) -> str:
     try:
-        return (root / path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+        return read_text(root, root / path)
+    except (OSError, UnicodeDecodeError, ValueError):
         return ""
 
 
@@ -357,8 +357,11 @@ def main(argv: list[str] | None = None) -> int:
     if path.exists() and not args.force:
         print(f"documentor model draft: {path} exists; --force replaces it", file=sys.stderr)
         return 2
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    try:
+        write_text(root, path, text, "architecture model")
+    except ValueError as error:
+        print(f"documentor model draft: {error}", file=sys.stderr)
+        return 1
     print(f"wrote {path} ({len(draft.elements)} elements, {len(draft.relations)} relations, from {len(draft.sources)} files)")
     return 0
 

@@ -7,12 +7,12 @@
 <!-- helix:source docs/helix/01-frame/prd.md#out-of-scope-now sha256:3d376634f9a4f887 -->
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
 <!-- helix:source README.md#what-it-reads-and-writes sha256:55f9002fc000e454 -->
-<!-- helix:source src/documentor/check.py sha256:2ec5ad360a0f527e -->
-<!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
-<!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
-<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
-<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
-<!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
+<!-- helix:source src/documentor/check.py sha256:9aa1a4456c60efa4 -->
+<!-- helix:source src/documentor/write.py sha256:896be72d7ebd9de9 -->
+<!-- helix:source src/documentor/generate.py sha256:cfe95bf4a6673f90 -->
+<!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
+<!-- helix:source src/documentor/schemas.py sha256:a870fef6b235097e -->
+<!-- helix:source src/documentor/umf_tables.py sha256:74c7a30752f8ed36 -->
 # What it is and is not
 
 documentor is a command-line tool that builds a repository's documentation, its *guide*, and keeps it current. It follows your organisation's data rules.

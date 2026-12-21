@@ -32,29 +32,16 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from documentor.lib import (
-    helix_catalog,
-    CREATES,
-    FENCE,
-    HEADER,
-    KINDS,
-    SOURCE,
-    catalog,
-    config_of,
-    expand,
-    find_root,
-    have_yaml,
-    load_yaml,
-    matching,
-    plan,
-    publish_out,
-    repository_files,
-    watches,
+    helix_catalog, CREATES, FENCE, HEADER, KINDS, SOURCE, catalog, config_of, expand, find_root,
+    have_yaml, load_yaml, matching, plan, publish_out, repository_files, watches, is_contained,
+    operator_grant, project_of, read_text, write_text,
 )
 
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -79,6 +66,7 @@ class Page:
 class Findings:
     items: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    granted: tuple[Path, ...] = ()  # what the operator named outside the project
 
     def add(self, severity: str, check: str, page: Path, message: str, line: int = 0) -> None:
         self.items.append({"severity": severity, "check": check, "page": str(page), "message": message, "line": line})
@@ -119,10 +107,10 @@ def digest(text: str) -> str:
 
 def read_glob(root: Path, pattern: str) -> str | None:
     """Every file a glob source matches, named and in order, as one text; None when none match."""
-    files = sorted(p for p in root.glob(pattern) if p.is_file())
+    files = sorted(p for p in root.glob(pattern) if p.is_file() and is_contained(root, p))
     if not files:
         return None
-    parts = [f"--- {p.relative_to(root).as_posix()}\n{p.read_text(encoding='utf-8', errors='replace')}"
+    parts = [f"--- {p.relative_to(root).as_posix()}\n{read_text(root, p, errors='replace')}"
              for p in files]
     return "\n".join(parts)
 
@@ -132,16 +120,16 @@ def read_source(root: Path, spec: str) -> str | None:
     if any(c in path_part for c in "*?["):
         return read_glob(root, path_part)
     target = root / path_part
-    if not target.is_file():
+    if not target.is_file() or not is_contained(root, target):
         return None
-    text = target.read_text(encoding="utf-8", errors="replace")
+    text = read_text(root, target, errors="replace")
     return section(text, slug) if slug else text
 
 
 # --- pages ------------------------------------------------------------------------------------
 
-def parse_page(path: Path) -> Page | None:
-    text = path.read_text(encoding="utf-8")
+def parse_page(path: Path, root: Path | None = None, granted: tuple[Path, ...] = ()) -> Page | None:
+    text = read_text(root or project_of(path), path, "page", granted)
     header = HEADER.search(text)
     if not header:
         return None
@@ -158,9 +146,9 @@ def pages_under(paths: list[Path]) -> list[Path]:
     return found
 
 
-def body_digest(page: Path) -> str:
+def body_digest(page: Path, root: Path | None = None) -> str:
     """The page's text below its header: what an evaluation vouches for."""
-    parsed = parse_page(page)
+    parsed = parse_page(page, root)
     return digest(parsed.body) if parsed else ""
 
 
@@ -173,7 +161,7 @@ def check_generated(page: Page, root: Path, config: dict, findings: Findings) ->
         return False
     from documentor import generate
 
-    text = page.path.read_text(encoding="utf-8")
+    text = read_text(root, page.path, "page", findings.granted)
     if name == "command":
         try:
             relative = page.path.resolve().relative_to(root.resolve()).as_posix()
@@ -184,7 +172,7 @@ def check_generated(page: Page, root: Path, config: dict, findings: Findings) ->
             findings.add("blocking", "missing-source", page.path,
                          "generated=command, but .helix.yml gives this page no `generated: {command: ...}`")
             return True
-        fresh = generate.regenerated(page.path, root, planned.command, planned.sources)
+        fresh = generate.regenerated(page.path, root, planned.command, planned.sources, findings.granted)
         if fresh is None:
             findings.add("blocking", "stale", page.path, f"its command produced nothing: {planned.command}")
         elif fresh != text:
@@ -193,7 +181,7 @@ def check_generated(page: Page, root: Path, config: dict, findings: Findings) ->
     generate.load_plugins()
     if name not in generate.GENERATORS:
         findings.add("blocking", "missing-source", page.path, f"no generator named {name}")
-    elif generate.regenerated(page.path, root) != text:
+    elif generate.regenerated(page.path, root, granted=findings.granted) != text:
         findings.add("blocking", "stale", page.path,
                      f"its sources changed; run `documentor generate {name} --page {page.path}`")
     return True
@@ -220,7 +208,7 @@ def check_kind(page: Page, findings: Findings) -> None:
 
 
 def check_links(page: Page, root: Path, findings: Findings) -> None:
-    creates = set(CREATES.findall(page.path.read_text(encoding="utf-8")))
+    creates = set(CREATES.findall(read_text(root, page.path, "page", findings.granted)))
     body = FENCE.sub("", page.body)
     for match in LINK.finditer(body):
         target = match.group(1).split("#", 1)[0]
@@ -244,12 +232,12 @@ PY_TEST = re.compile(r"`([\w./-]+\.py)::([\w:\[\]-]+)`")
 JS_TEST = re.compile(r'`([\w./-]+\.(?:test|spec)\.[jt]sx?)`\s+"([^"]+)"')
 
 
-def _python_names(path: Path) -> set[str]:
+def _python_names(root: Path, path: Path) -> set[str]:
     import ast
 
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-    except (SyntaxError, UnicodeDecodeError):
+        tree = ast.parse(read_text(root, path, "test file"))
+    except (SyntaxError, UnicodeDecodeError, ValueError):
         return set()
     return {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
 
@@ -263,7 +251,7 @@ def check_tests(page: Page, root: Path, findings: Findings) -> None:
         target = root / match.group(1)
         if not target.is_file():
             continue
-        names = _python_names(target)
+        names = _python_names(root, target)
         parts = [part.split("[", 1)[0] for part in match.group(2).split("::") if part]
         missing = [part for part in parts if part not in names]
         if missing:
@@ -272,7 +260,8 @@ def check_tests(page: Page, root: Path, findings: Findings) -> None:
                          f"`{match.group(1)}` defines no {', '.join(missing)}", line)
     for match in JS_TEST.finditer(body):
         target = root / match.group(1)
-        if target.is_file() and match.group(2) not in target.read_text(encoding="utf-8", errors="replace"):
+        if target.is_file() and (not is_contained(root, target)
+                                 or match.group(2) not in read_text(root, target, errors="replace")):
             line = page.body_line + body.count("\n", 0, match.start())
             findings.add("blocking", "missing-test", page.path,
                          f"`{match.group(1)}` has no test titled \"{match.group(2)}\"", line)
@@ -310,12 +299,12 @@ def check_handling(pages: list[Page], config: dict, findings: Findings) -> None:
                              f"matches the handling pattern {pattern!r}; remove it", line)
 
 
-def check_handling_drawings(paths: list[Path], config: dict, findings: Findings) -> None:
+def check_handling_drawings(paths: list[Path], root: Path, config: dict, findings: Findings) -> None:
     """Generated drawings beside the pages (architecture-views/*.svg) obey handling too."""
     patterns = [re.compile(p) for p in (config.get("handling") or {}).get("patterns") or []]
     for path in paths:
         for drawing in sorted(path.rglob("*.svg")) if path.is_dir() else []:
-            text = drawing.read_text(encoding="utf-8", errors="replace")
+            text = read_text(root, drawing, "drawing", findings.granted, errors="replace")
             for expression in patterns:
                 if expression.search(text):
                     findings.add("blocking", "handling", drawing,
@@ -342,11 +331,13 @@ def check_unmapped(pages: list[Page], root: Path, config: dict, findings: Findin
 
 # --- commands ---------------------------------------------------------------------------------
 
-def run_check(paths: list[Path], root: Path | None, strict_prose: bool) -> Findings:
+def run_check(paths: list[Path], root: Path | None, strict_prose: bool,
+              granted: tuple[Path, ...] = ()) -> Findings:
     findings = Findings()
+    findings.granted = granted
     files = pages_under(paths)
     root = root or find_root(paths[0] if paths else Path.cwd())
-    pages = [p for p in (parse_page(f) for f in files) if p]
+    pages = [p for p in (parse_page(f, root, granted) for f in files) if p]
     if not pages:
         findings.notes.append("no guide pages (no helix:publish header) under the given paths")
     config_file = root / ".helix.yml"
@@ -359,14 +350,14 @@ def run_check(paths: list[Path], root: Path | None, strict_prose: bool) -> Findi
         check_tests(page, root, findings)
     if have_yaml():
         check_handling(pages, config, findings)
-        check_handling_drawings(paths, config, findings)
+        check_handling_drawings(paths, root, config, findings)
         check_scope(config, root, findings)
         for page in pages:
             if not page.meta.get("generated"):
                 check_prose(page, strict_prose, findings)
         check_unmapped(pages, root, config, findings)
     else:
-        if config_file.is_file() and re.search(r"^(handling|  scope):", config_file.read_text(encoding="utf-8"), re.M):
+        if config_file.is_file() and re.search(r"^(handling|  scope):", read_text(root, config_file), re.M):
             findings.add("blocking", "handling", config_file,
                          "the project sets handling or publish.scope, which need PyYAML to check: "
                          "run the check with `uvx documentor`, which supplies it")
@@ -377,13 +368,14 @@ def run_check(paths: list[Path], root: Path | None, strict_prose: bool) -> Findi
 def run_stamp(files: list[Path], root: Path | None) -> int:
     status = 0
     for path in files:
-        page = parse_page(path)
+        base = root or find_root(Path(os.path.abspath(path)).parent)
+        granted = operator_grant(base, path)
+        page = parse_page(path, base, granted)
         if page is None:
             print(f"{path}: no helix:publish header", file=sys.stderr)
             status = 2
             continue
-        base = root or find_root(path)
-        text = path.read_text(encoding="utf-8")
+        text = read_text(base, path, "page", granted)
         for spec, _ in page.sources:
             source = read_source(base, spec)
             if source is None:
@@ -392,7 +384,7 @@ def run_stamp(files: list[Path], root: Path | None) -> int:
                 continue
             text = re.sub(rf"^<!-- helix:source {re.escape(spec)}(?: sha256:\S+)? -->$",
                           f"<!-- helix:source {spec} sha256:{digest(source)} -->", text, flags=re.M)
-        path.write_text(text, encoding="utf-8")
+        write_text(base, path, text, "page", granted)
         print(f"stamped {path} ({len(page.sources)} sources)")
     return status
 
@@ -409,7 +401,9 @@ def main(argv: list[str] | None = None) -> int:
     root = args.root.resolve() if args.root else None
     if args.command == "stamp":
         return run_stamp(pages_under(args.paths), root)
-    findings = run_check(args.paths, root, args.strict_prose)
+    project = root or find_root(Path(os.path.abspath(args.paths[0])))
+    typed = tuple(g for path in args.paths for g in operator_grant(project, path))
+    findings = run_check(args.paths, project, args.strict_prose, typed)
     if args.format == "json":
         print(json.dumps({"findings": findings.items, "notes": findings.notes, "blocking": findings.blocking}, indent=2))
     else:

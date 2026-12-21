@@ -8,8 +8,8 @@ writes one page per file under the site's record section (`publish.site.record_d
 dropped from URLs. Each page shows its source's front matter as its "Source identity"; links to
 other published documents become site links, links to other repository files go to the
 repository (`publish.site.repo_url`), local images are copied under `media/`, and PDFs a
-deliverable lists under `authoring.export` are copied beside it; export entries that resolve
-outside the repository are refused.
+deliverable lists under `authoring.export` are copied beside it; export entries and symlinked
+Markdown files that resolve outside the repository are refused.
 
 Deterministic and idempotent: the section is wiped and rebuilt; the same sources give the same
 bytes. `build` runs it when `publish.site.record` is set. The notes on each page, collection, and
@@ -19,9 +19,7 @@ are filled in), so a project words its record as it wishes.
 from __future__ import annotations
 
 import argparse
-import os
 import re
-import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -87,8 +85,13 @@ def render_frontmatter(fields: list[tuple[str, str]]) -> str:
     return "\n".join(out) + "\n"
 
 
-def collect_artifacts(source: Path) -> list[dict]:
+def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]:
     """Walk source tree and return a sorted list of artifact records.
+
+    A Markdown file whose resolved path lies outside the git repository, or under `.git`, is
+    refused with an error rather than published from wherever its target lies: the file itself may
+    be a symlink, or an ancestor directory (an activity folder or the flow root) may be one.
+    Containment is compared by file identity, so in-repo symlinks and case-variant spellings publish as usual.
 
     Each record:
         {
@@ -102,6 +105,8 @@ def collect_artifacts(source: Path) -> list[dict]:
           "superseded_by": str | None,   # ddx.superseded_by, shown in the collection index
         }
     """
+    from documentor.lib import contained
+
     records: list[dict] = []
     for activity_key, activity_label in ACTIVITIES.items():
         activity_dir = source / activity_key
@@ -110,6 +115,9 @@ def collect_artifacts(source: Path) -> list[dict]:
         for md in sorted(activity_dir.rglob("*.md")):
             if any(part.startswith(".") for part in md.relative_to(activity_dir).parts):
                 continue  # skip scratch/dotfiles (e.g. .plan-codex-review.md)
+            # Check every artifact's resolved path, not just a final-component link: an
+            # activity folder or the flow root may itself be a symlink leaving the repository.
+            artifact = contained(repo_root or source, md, "artifact")
             rel = md.relative_to(activity_dir)
             parts = list(rel.parts)
             slug = md.stem
@@ -120,7 +128,7 @@ def collect_artifacts(source: Path) -> list[dict]:
                 collection = parts[0]
                 dest_rel = Path(*parts)
 
-            text = md.read_text(encoding="utf-8")
+            text = artifact.read_text(encoding="utf-8")
             fm, body = split_frontmatter(text)
             title = extract_title(body, slug)
             superseded = superseded_by(fm)
@@ -150,15 +158,19 @@ def build_url_map(records: list[dict], source_root: Path, prefix: str) -> dict[P
     return url_map
 
 
-def publish_images(records: list[dict], source: Path, dest: Path, prefix: str) -> dict[Path, str]:
+def publish_images(records: list[dict], source: Path, dest: Path, prefix: str, repo_root: Path | None = None,
+                   granted: tuple[Path, ...] = ()) -> dict[Path, str]:
     """Publish linked local diagram assets while preserving source-relative paths.
 
     Only image files beneath the artifact root qualify. Mapping links and images
     to the same asset lets readers download editable SVGs alongside PNG previews.
     """
+    from documentor.lib import copy_file, read_text
+
+    repo_root = repo_root or source
     images: dict[Path, str] = {}
     for rec in records:
-        for match in LINK_RE.finditer(rec["src"].read_text(encoding="utf-8")):
+        for match in LINK_RE.finditer(read_text(repo_root, rec["src"], "artifact")):
             target = match.group(2).split("#", 1)[0]
             if not target or target.startswith("/") or target.lower().startswith(EXTERNAL_PREFIXES):
                 continue
@@ -170,10 +182,24 @@ def publish_images(records: list[dict], source: Path, dest: Path, prefix: str) -
             except ValueError:
                 continue
             out = dest / "media" / rel
-            out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(image, out)
+            copy_file(repo_root, image, out, "image", granted)
             images[image] = f"/{prefix}/media/" + rel.as_posix()
     return images
+
+
+def repository_name(repo_root: Path, path: Path) -> str | None:
+    """How a repository URL names `path`: from the project, or for a file the project shares from
+    elsewhere in its repository, from the repository. None when it may not be linked at all."""
+    from documentor.lib import contained, git_boundary
+
+    try:
+        resolved = contained(repo_root, path, "linked file")
+    except ValueError:
+        return None
+    base = repo_root.resolve()
+    if not resolved.is_relative_to(base):
+        base = git_boundary(repo_root)
+    return resolved.relative_to(base).as_posix()
 
 
 def rewrite_links(body: str, src_path: Path, repo_root: Path, url_map: dict[Path, str], blob: str, helix_rel: str) -> str:
@@ -204,24 +230,22 @@ def rewrite_links(body: str, src_path: Path, repo_root: Path, url_map: dict[Path
             resolved = (src_path.parent / target).resolve()
         if resolved in url_map:
             return f"{prefix}({url_map[resolved]}{frag})"
-        in_repo: Path | None = None
-        try:
-            if resolved.exists():
-                in_repo = resolved.relative_to(repo_root)
-        except ValueError:
-            in_repo = None  # outside the repo
-        if in_repo is None:
+        if resolved.exists():
+            # A file outside the repository, or git metadata, gets no URL.
+            in_repo = repository_name(repo_root, resolved)
+        else:
             # Many source docs reference repo files with the wrong `../` depth
             # (broken on the site and in the raw repo). Re-anchor the tail at a
             # repo top-level dir if that names a file that actually exists.
+            in_repo = None
             tail = [p for p in PurePosixPath(target).parts if p not in ("..", ".", "/")]
             for base in (repo_root, repo_root / "docs"):
                 cand = base.joinpath(*tail) if tail else None
                 if cand and cand.exists():
-                    in_repo = cand.relative_to(repo_root)
+                    in_repo = repository_name(repo_root, cand)
                     break
-        if in_repo is not None:
-            return f"{prefix}({blob}/{in_repo.as_posix()}{frag})" if blob else m.group(0)
+        if in_repo is not None and blob:
+            return f"{prefix}({blob}/{in_repo}{frag})"
         return m.group(0)
 
     return LINK_RE.sub(repl, body)
@@ -235,45 +259,39 @@ def export_paths(src_fm: str) -> list[str]:
     return EXPORT_ITEM_RE.findall(m.group(1))
 
 
-def _is_within(path: Path, root: Path) -> bool:
-    """Whether `path` is `root` or lies under it, compared by file identity.
-
-    A case-insensitive filesystem accepts several spellings of one directory, so
-    comparing path text would refuse files that are inside the repository.
-    """
-    return any(os.path.exists(p) and os.path.samefile(p, root) for p in (path, *path.parents))
-
-
-def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix: str, blob: str) -> list[tuple[str, str]]:
+def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix: str, blob: str,
+                    granted: tuple[Path, ...] = ()) -> list[tuple[str, str]]:
     """Copy browser-viewable renders (PDF) beside the page; return (label, url) links.
 
     A PDF listed in `authoring.export` is copied into the page's collection
     directory (a Hugo branch bundle publishes it as-is) under a lowercase name
     so the link matches Hugo's lowercased URLs. Other export formats link to
     the repository. Missing files are skipped without a link. Every entry must
-    resolve inside the repository: an absolute entry or one that walks out of
-    the repo root (by `..` or a symlink) is refused with an error rather than
-    copied from outside the repository. An in-repo symlink keeps the entry's own
+    resolve inside the git repository: an absolute entry, one that walks out of
+    it (by `..` or a symlink), or one under `.git` is refused with an error rather
+    than copied. An in-repo symlink keeps the entry's own
     name, so `deck.pdf -> blob123` still publishes as a PDF.
     """
+    from documentor.lib import contained, copy_file
+
     links: list[tuple[str, str]] = []
     for rel in export_paths(src_fm):
         src = repo_root / rel
         # Resolve only for the containment check; keep the unresolved name so an
         # in-repo symlink named for its format (deck.pdf -> blob123) still publishes
         # as that format.
-        if PurePosixPath(rel).is_absolute() or not _is_within(src.resolve(), repo_root):
+        if PurePosixPath(rel).is_absolute():
             raise ValueError(
                 f"authoring.export entry outside the repository, refused: {rel!r} "
                 f"(in {rec['src']})"
             )
+        contained(repo_root, src, f"authoring.export entry {rel!r} (in {rec['src']})")
         if not src.is_file():
             continue
         if src.suffix.lower() == ".pdf" and rec["collection"]:
             name = src.name.lower()
             out = dest / rec["collection"] / name
-            out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, out)
+            copy_file(repo_root, src, out, "authoring.export entry", granted)
             links.append(("PDF", f"/{prefix}/{rec['collection'].lower()}/{name}"))
         else:
             label = src.suffix.lstrip(".").upper() or src.name
@@ -283,12 +301,15 @@ def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix:
 
 
 def render_page(rec: dict, source_root: Path, weight: int,
-                repo_root: Path, url_map: dict[Path, str], dest: Path, opts: dict) -> str:
-    text = rec["src"].read_text(encoding="utf-8")
+                repo_root: Path, url_map: dict[Path, str], dest: Path, opts: dict,
+                granted: tuple[Path, ...] = ()) -> str:
+    from documentor.lib import read_text
+
+    text = read_text(repo_root, rec["src"], "artifact")
     src_fm, body = split_frontmatter(text)
     body = rewrite_links(body, rec["src"].resolve(), repo_root, url_map, opts["blob"], opts["helix_rel"])
     rel_source = rec["src"].relative_to(source_root).as_posix()
-    exports = publish_exports(rec, src_fm, repo_root, dest, opts["prefix"], opts["blob"])
+    exports = publish_exports(rec, src_fm, repo_root, dest, opts["prefix"], opts["blob"], granted)
 
     fields: list[tuple[str, str]] = [
         ("title", yaml_dq(rec["title"])),
@@ -391,6 +412,10 @@ def render_top_index(records: list[dict], project: str, source: Path, opts: dict
 
 
 def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Path | None = None) -> int:
+    from documentor.lib import contained, make_dirs, wipe, write_text
+
+    granted = (allowed_base,) if allowed_base else ()
+    contained(opts["repo_root"], source, "record source")
     if not source.is_dir():
         print(f"FAIL: source not found: {source}", file=sys.stderr)
         return 1
@@ -401,28 +426,27 @@ def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Pa
     # away from the governed sources and the git metadata. A site build grants its own content root
     # (which may live outside the checkout); the record command itself grants nothing.
     dest = safe_publish_dest(opts["repo_root"], dest, source, *opts.get("flow_roots", ()), opts["repo_root"] / ".git",
-                             allowed=(allowed_base,) if allowed_base else ())
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True)
+                             allowed=granted)
+    wipe(opts["repo_root"], dest, "record destination", granted)
+    make_dirs(opts["repo_root"], dest, "record destination", granted)
 
-    records = collect_artifacts(source)
+    records = collect_artifacts(source, opts["repo_root"])
     if not records:
         print(f"WARN: no markdown files found under {source}", file=sys.stderr)
 
     repo_root = opts["repo_root"]
     url_map = build_url_map(records, source, opts["prefix"])
-    url_map.update(publish_images(records, source, dest, opts["prefix"]))
+    url_map.update(publish_images(records, source, dest, opts["prefix"], repo_root, granted))
 
     # Emit each page.
     for i, rec in enumerate(records):
         out_path = dest / rec["dest_rel"]
-        out_path.parent.mkdir(parents=True, exist_ok=True)
         # Weight ordering: by activity number, then by collection, then by slug.
         # i is the sorted-walk index, so it already encodes the right order.
         page = render_page(rec, source, weight=(i + 1) * 10,
-                           repo_root=repo_root, url_map=url_map, dest=dest, opts=opts)
-        out_path.write_text(page, encoding="utf-8")
+                           repo_root=repo_root, url_map=url_map, dest=dest, opts=opts,
+                           granted=granted)
+        write_text(repo_root, out_path, page, "record page", granted)
 
     # Emit collection indexes for each subdirectory that holds files.
     collections: dict[str, list[dict]] = {}
@@ -431,13 +455,11 @@ def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Pa
             collections.setdefault(r["collection"], []).append(r)
     for coll_name in sorted(collections.keys()):
         idx = render_collection_index(coll_name, collections[coll_name], weight=5, opts=opts)
-        (dest / coll_name / "_index.md").write_text(idx, encoding="utf-8")
+        write_text(repo_root, dest / coll_name / "_index.md", idx, "record index", granted)
 
     # Emit top-level index.
-    (dest / "_index.md").write_text(
-        render_top_index(records, project, source, opts),
-        encoding="utf-8",
-    )
+    write_text(repo_root, dest / "_index.md", render_top_index(records, project, source, opts),
+               "record index", granted)
 
     print(f"published {len(records)} artifacts from {source} to {dest}")
     return 0

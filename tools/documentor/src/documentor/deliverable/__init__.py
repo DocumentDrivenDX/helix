@@ -203,7 +203,9 @@ def agent_command() -> str:
         try:
             import yaml
 
-            config = yaml.safe_load(config_file.read_text()) or {}
+            from documentor.lib import read_text
+
+            config = yaml.safe_load(read_text(Path.cwd(), config_file)) or {}
             configured = ((config.get("publish") or {}).get("agent") or {}).get("command") or ""
         except Exception:
             configured = ""

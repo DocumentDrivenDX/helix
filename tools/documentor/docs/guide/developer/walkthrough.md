@@ -1,14 +1,14 @@
 <!-- helix:publish audience=developer page=walkthrough kind=explanation voice=onboarding budget=1100 written=codex reviewed=2026-11-27/claude-independent-reader/c55e176b4732400e -->
 <!-- helix:gap artifact:architecture -->
-<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
-<!-- helix:source src/documentor/check.py sha256:2ec5ad360a0f527e -->
-<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
-<!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
-<!-- helix:source src/documentor/visuals.py sha256:390047e996a626ec -->
-<!-- helix:source tests/python/test_visuals.py sha256:57cb84573b68f713 -->
+<!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
+<!-- helix:source src/documentor/check.py sha256:9aa1a4456c60efa4 -->
+<!-- helix:source src/documentor/lib.py sha256:d10cd55c7e534065 -->
+<!-- helix:source src/documentor/generate.py sha256:cfe95bf4a6673f90 -->
+<!-- helix:source src/documentor/visuals.py sha256:cb89d19f6bf978bb -->
+<!-- helix:source tests/python/test_visuals.py sha256:ae5255788092fcde -->
 <!-- helix:source tests/python/test_architecture_views.py sha256:9074cca30bcfa787 -->
-<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
-<!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
+<!-- helix:source src/documentor/report.py sha256:ca259831ba95b789 -->
+<!-- helix:source src/documentor/write.py sha256:896be72d7ebd9de9 -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source tests/validate-guide.sh sha256:5aeff6db946414a9 -->
 <!-- helix:source tests/validate-publish.sh sha256:9ed8978eb414fb4f -->
@@ -17,8 +17,8 @@
 <!-- helix:source tests/python/test_report.py sha256:8952e75926f6350b -->
 <!-- helix:source tests/python/test_generators_ops.py sha256:7b51edcbc2916d4e -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
-<!-- helix:source src/documentor/site.py sha256:60bd9b82fbedcf7c -->
+<!-- helix:source src/documentor/schemas.py sha256:a870fef6b235097e -->
+<!-- helix:source src/documentor/site.py sha256:1249bbcda9b6dc45 -->
 <!-- helix:source tests/python/test_schemas.py sha256:fed68ae9a073185b -->
 # Request walkthrough
 

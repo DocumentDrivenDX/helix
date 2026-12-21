@@ -16,7 +16,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from documentor.lib import config_of, find_root, helix_root
+from documentor.lib import config_of, helix_root, is_contained, operator_grant, project_of, read_text
 
 KINDS = frozenset({"person", "system", "container", "store", "external"})
 STATUSES = frozenset({"built", "placeholder", "decided", "unknown"})
@@ -256,16 +256,16 @@ def _system(raw: dict) -> System:
     )
 
 
-def project_theme(path: Path, name: str | None = None) -> dict:
+def project_theme(path: Path, name: str | None = None, root: Path | None = None) -> dict:
     """The drawing roles of the project's ux-builder theme (`publish.theme` in `.helix.yml`, or the
     model's `[theme] name`); empty when neither names one, so the neutral defaults stand."""
     from documentor import theme
 
+    root = root or project_of(path)
     try:
-        root = find_root(path.parent)
         settings = (config_of(root).get("publish") or {}).get("theme") or {}
     except (OSError, SystemExit, ValueError):
-        root, settings = path.parent, {}
+        settings = {}
     settings = {"name": settings} if isinstance(settings, str) else dict(settings)
     if name:
         settings["name"] = name
@@ -275,9 +275,13 @@ def project_theme(path: Path, name: str | None = None) -> dict:
     return theme.drawing_roles(chosen) | {"id": chosen.name}
 
 
-def load(path: Path | None = None) -> Model:
+_PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+
+
+def load(path: Path | None = None, root: Path | None = None) -> Model:
     """Read the model; a duplicate id is reported, and the first definition wins."""
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    root = root or project_of(path)
+    raw = tomllib.loads(read_text(root, path, "architecture model"))
     system = _system(raw)
     elements: dict[str, Element] = {}
     views: dict[str, View] = {}
@@ -287,12 +291,16 @@ def load(path: Path | None = None) -> Model:
             problems.append(f"duplicate element id {element.id}")
         elements.setdefault(element.id, element)
     for view in map(_view, raw.get("view", [])):
+        # A view's id names the files written for it, so it may not name a way to another folder.
+        if not (isinstance(view.id, str) and _PLAIN_NAME.fullmatch(view.id)):
+            raise ValueError(f"view id {view.id!r} is not a plain name: use letters, digits, '.', '_', and '-', "
+                             "starting with a letter or digit")
         if view.id in views:
             problems.append(f"duplicate view id {view.id}")
         views.setdefault(view.id, view)
     relations = tuple(map(_relation, raw.get("relation", [])))
     own = dict(raw.get("theme", {}))
-    theme = DEFAULT_THEME | project_theme(path, own.pop("name", None)) | own
+    theme = DEFAULT_THEME | project_theme(path, own.pop("name", None), root) | own
     journeys = {j.id: j for j in map(_journey, raw.get("journey", []))}
     zones = {z["name"]: z.get("caption", "") for z in raw.get("zone", [])}
     repos: dict[str, str] = {}
@@ -327,6 +335,9 @@ def _file_evidence_problem(owner: str, item: Evidence, model: Model, root: Path)
             checkout = root
         elif alias in model.repos:
             checkout = root / model.repos[alias]
+            # A checkout may sit beside the project; one spelled inside it may not link out.
+            if not operator_grant(root, checkout) and not is_contained(root, checkout):
+                return f"{owner}: evidence repo {alias!r} is linked outside the repository or under .git"
         else:
             return f"{owner}: unknown evidence repo {alias!r} for {item.path}"
         name = f"{alias}:{item.path}"
@@ -344,7 +355,11 @@ def _file_evidence_problem(owner: str, item: Evidence, model: Model, root: Path)
             return f"{owner}: evidence path {name} must stay inside its checkout"
     if not target.is_file():
         return f"{owner}: evidence file {name} does not exist"
-    if _flat(item.contains) not in _flat(target.read_text(encoding="utf-8")):
+    # A named checkout is its own root; the project's own evidence stays in the project's repository.
+    base = root if alias is None else checkout
+    if not is_contained(base, target):
+        return f"{owner}: evidence file {name} is outside the repository or under .git"
+    if _flat(item.contains) not in _flat(read_text(base, target, "evidence file")):
         return f"{owner}: {name} no longer contains {item.contains!r}"
     return None
 

@@ -1,19 +1,19 @@
 <!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-12-08/agent-gemini/6e50c609fdf85867 -->
 <!-- helix:gap artifact:architecture -->
-<!-- helix:source src/documentor/visuals.py sha256:390047e996a626ec -->
-<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
-<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
-<!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
-<!-- helix:source src/documentor/site.py sha256:60bd9b82fbedcf7c -->
-<!-- helix:source src/documentor/record.py sha256:61c5197916591ae3 -->
-<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
-<!-- helix:source src/documentor/theme.py sha256:17adf6a5c35f2e4d -->
-<!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
-<!-- helix:source src/documentor/architecture/model.py sha256:c12a0ce856767e79 -->
-<!-- helix:source src/documentor/architecture/views.py sha256:0ef0d309be363c7d -->
-<!-- helix:source src/documentor/architecture/draft.py sha256:011428f478bbe9d4 -->
-<!-- helix:source src/documentor/architecture/estate.py sha256:401a49a4125654e0 -->
-<!-- helix:source src/documentor/architecture/tour.py sha256:80f840c2fe35c2c1 -->
+<!-- helix:source src/documentor/visuals.py sha256:cb89d19f6bf978bb -->
+<!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
+<!-- helix:source src/documentor/lib.py sha256:d10cd55c7e534065 -->
+<!-- helix:source src/documentor/write.py sha256:896be72d7ebd9de9 -->
+<!-- helix:source src/documentor/site.py sha256:1249bbcda9b6dc45 -->
+<!-- helix:source src/documentor/record.py sha256:f3bddad96788ddad -->
+<!-- helix:source src/documentor/report.py sha256:ca259831ba95b789 -->
+<!-- helix:source src/documentor/theme.py sha256:14d873a59239c2a2 -->
+<!-- helix:source src/documentor/deliverable/__init__.py sha256:83dbb9e0814746c5 -->
+<!-- helix:source src/documentor/architecture/model.py sha256:4dd6ae8196fff982 -->
+<!-- helix:source src/documentor/architecture/views.py sha256:bbea21830d791e2b -->
+<!-- helix:source src/documentor/architecture/draft.py sha256:cc118d0aa585a2fe -->
+<!-- helix:source src/documentor/architecture/estate.py sha256:dc456e70a902c3ec -->
+<!-- helix:source src/documentor/architecture/tour.py sha256:701104c0bd7944d2 -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source ../../.github/workflows/test.yml sha256:3df9cb339b6f8642 -->
@@ -23,10 +23,10 @@
 <!-- helix:source docs/helix/02-design/adr/ADR-001-a-repository-guide-is-detected-generated-written-evaluated-and-checked.md sha256:f430157a0b1cbc34 -->
 <!-- helix:source docs/helix/02-design/adr/ADR-002-an-estate-view-is-composed-from-repository-architecture-models.md sha256:d29833a6dcdde7f3 -->
 <!-- helix:source docs/helix/02-design/adr/ADR-003-documentor-drives-the-agent-that-writes-and-evaluates-the-written-pages.md sha256:46908679adfaa9f5 -->
-<!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
-<!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
+<!-- helix:source src/documentor/schemas.py sha256:a870fef6b235097e -->
+<!-- helix:source src/documentor/umf_tables.py sha256:74c7a30752f8ed36 -->
 <!-- helix:source src/documentor/catalog/ci/github-pages.yml sha256:5656014516fa3a2d -->
-<!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
+<!-- helix:source src/documentor/concourse.py sha256:edfa228071833072 -->
 # Architecture
 
 documentor is one Python package with one command line, `documentor`. It reads a repository, plans the pages its readers need, and makes or checks each page. It runs no server: it runs on a developer's machine or in a CI job.

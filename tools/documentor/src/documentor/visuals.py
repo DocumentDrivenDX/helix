@@ -40,7 +40,10 @@ import sys
 import tomllib
 from pathlib import Path
 
-from documentor.lib import config_of, find_root, publish_out
+from documentor.lib import (
+    check_tree, config_of, contained, find_root, make_dirs, publish_out, read_text, remove_file,
+    write_text,
+)
 
 VOCABULARY = "1.0.0"
 UMF = "0.10.0"
@@ -90,7 +93,7 @@ class Projection:
 
     def __init__(self, root: Path, path: Path):
         self.root, self.path = root, path
-        self.text = path.read_text(encoding="utf-8")
+        self.text = read_text(root, path, "architecture model")
         self.data = tomllib.loads(self.text)
         self.system = (self.data.get("system") or {}).get("id", "system")
         self.elements = {e["id"]: e for e in self.data.get("element", [])}
@@ -322,20 +325,21 @@ def write(root: Path, config: dict, render: bool = True) -> tuple[int, list[str]
     (and `check` says so) rather than showing the picture of the model before the change."""
     docs = documents(root, config)
     out = directory(root, config)
-    out.mkdir(parents=True, exist_ok=True)
+    make_dirs(root, out, "visuals folder")
+    check_tree(root, out, "visuals folder")  # nothing is deleted or written until all of it is checked
     for stale in out.glob("*.visual.json"):
         if stale.name.removesuffix(".visual.json") not in docs:
             for path in out.glob(stale.name.removesuffix(".visual.json") + ".*"):
-                path.unlink()
+                remove_file(root, path, "visual")
     files = []
     for ident, document in docs.items():
         path = out / f"{ident}.visual.json"
         text = serialize(document)
-        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+        if not path.is_file() or read_text(root, path, "visual") != text:
             for drawn in out.glob(f"{ident}.*"):
                 if drawn != path:
-                    drawn.unlink()
-            path.write_text(text, encoding="utf-8")
+                    remove_file(root, drawn, "visual")
+            write_text(root, path, text, "visual")
         files.append(path)
     if not render or not files:
         return 0, []
@@ -351,7 +355,7 @@ def check(root: Path, config: dict) -> list[str]:
         path = out / f"{ident}.visual.json"
         if not path.is_file():
             problems.append(f"visual {ident} is missing; run `documentor visuals`")
-        elif path.read_text(encoding="utf-8") != serialize(document):
+        elif read_text(root, path, "visual") != serialize(document):
             problems.append(f"visual {ident} is stale: its source changed; run `documentor visuals`")
         elif not (out / f"{ident}.svg").is_file():
             problems.append(f"visual {ident} is not drawn; run `documentor visuals`")
@@ -381,17 +385,18 @@ def text_equivalent(document: dict) -> str:
     return "\n".join(lines)
 
 
-def figure(out: Path, ident: str) -> str | None:
+def figure(out: Path, ident: str, root: Path) -> str | None:
     """The inline figure for a site: the SVG, the takeaway as its caption, the text equivalent."""
     svg, doc = out / f"{ident}.svg", out / f"{ident}.visual.json"
     if not (svg.is_file() and doc.is_file()):
         return None
-    document = json.loads(doc.read_text(encoding="utf-8"))
+    drawing = read_text(root, svg, "visual")
+    document = json.loads(read_text(root, doc, "visual"))
     visual = document["extensions"]["umf.visual"]
     caption = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", visual.get("takeaway") or visual.get("title") or "")
     import html
 
-    return (f'<figure class="visual" id="visual-{ident}">\n{svg.read_text(encoding="utf-8").strip()}\n'
+    return (f'<figure class="visual" id="visual-{ident}">\n{drawing.strip()}\n'
             + (f"<figcaption>{html.escape(caption)}</figcaption>\n" if caption else "")
             + f'<details class="visual-text"><summary>The picture in words</summary>\n\n{text_equivalent(document)}\n\n</details>\n'
             + "</figure>")
@@ -400,23 +405,23 @@ def figure(out: Path, ident: str) -> str | None:
 VIEW_MARKERS = re.compile(r"<!-- architecture-view: (\S+) -->.*?<!-- /architecture-view -->", re.S)
 
 
-def by_view(out: Path) -> dict[str, str]:
+def by_view(out: Path, root: Path) -> dict[str, str]:
     """Each drawn visual's id, by the model view it was drawn from."""
     found = {}
     for path in out.glob("*.visual.json") if out.is_dir() else []:
-        visual = json.loads(path.read_text(encoding="utf-8"))["extensions"]["umf.visual"]
+        visual = json.loads(read_text(root, path, "visual"))["extensions"]["umf.visual"]
         view = (visual.get("source") or {}).get("view")
         if view:
             found[view] = visual["id"]
     return found
 
 
-def embed(body: str, out: Path) -> str:
+def embed(body: str, out: Path, root: Path) -> str:
     """For a site: each fenced ```visual id=…``` block, and each generated architecture view between its
     markers, becomes the drawn visual inline. The Markdown keeps its Mermaid for readers without the site."""
-    body = VISUAL_BLOCK.sub(lambda m: figure(out, m.group(1)) or m.group(0), body)
-    views = by_view(out)
-    return VIEW_MARKERS.sub(lambda m: (figure(out, views[m.group(1)]) if m.group(1) in views else None) or m.group(0), body)
+    body = VISUAL_BLOCK.sub(lambda m: figure(out, m.group(1), root) or m.group(0), body)
+    views = by_view(out, root)
+    return VIEW_MARKERS.sub(lambda m: (figure(out, views[m.group(1)], root) if m.group(1) in views else None) or m.group(0), body)
 
 
 # --- the command --------------------------------------------------------------------------------------

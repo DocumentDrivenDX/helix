@@ -24,6 +24,7 @@ Exit codes: 0 = written, 1 = nothing to generate from, 2 = usage error.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import tomllib
@@ -32,7 +33,10 @@ from pathlib import Path
 
 import yaml
 
-from documentor.lib import HEADER as _HEADER, config_of, expand, incidental, matching, repository_files
+from documentor.lib import (
+    HEADER as _HEADER, config_of, expand, incidental, matching, repository_files, operator_grant,
+    read_text, write_text,
+)
 
 GENERATORS: dict[str, Callable[[Path, dict], tuple[str, list[str]]]] = {}
 
@@ -71,7 +75,7 @@ def plugin_workflows(root: Path, page: dict) -> tuple[str, list[str]]:
     rows: list[tuple[str, dict, str]] = []
     folders: set[str] = set()
     for path in manifests:
-        workflow = tomllib.loads(path.read_text(encoding="utf-8")).get("workflow") or {}
+        workflow = tomllib.loads(read_text(root, path)).get("workflow") or {}
         if workflow.get("id"):
             rows.append((workflow.get("title") or workflow["id"], workflow, path.parent.parent.name))
             folders.add(path.parent.parent.relative_to(root).as_posix())
@@ -148,7 +152,7 @@ def databricks_app_settings(root: Path, page: dict) -> tuple[str, list[str]]:
     bundle = root / "databricks.yml"
     if not bundle.is_file():
         return "", []
-    text = bundle.read_text(encoding="utf-8")
+    text = read_text(root, bundle)
     data = yaml.safe_load(text) or {}
     notes = _env_comments(text)
     settings: dict[str, dict] = {}
@@ -198,7 +202,7 @@ def databricks_jobs(root: Path, page: dict) -> tuple[str, list[str]]:
     files = _tracked(root, "**/jobs/*.yml") + _tracked(root, "**/resources/*.yml")
     jobs: list[tuple[str, dict, str]] = []
     for path in files:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data = yaml.safe_load(read_text(root, path)) or {}
         for key, job in (((data.get("resources") or {}).get("jobs")) or {}).items():
             jobs.append((job.get("name") or key, job, path.relative_to(root).as_posix()))
     if not jobs:
@@ -215,11 +219,11 @@ def databricks_jobs(root: Path, page: dict) -> tuple[str, list[str]]:
 
 # --- python-api ---------------------------------------------------------------------------------
 
-def _definitions(module: Path) -> dict[str, tuple[str, str]]:
+def _definitions(root: Path, module: Path) -> dict[str, tuple[str, str]]:
     """Each top-level name a module defines: its kind and its docstring's first sentence."""
     import ast
 
-    tree = ast.parse(module.read_text(encoding="utf-8"))
+    tree = ast.parse(read_text(root, module))
     found: dict[str, tuple[str, str]] = {}
     for node in tree.body:
         if isinstance(node, ast.ClassDef):
@@ -244,12 +248,12 @@ def python_api(root: Path, page: dict) -> tuple[str, list[str]]:
     """A package's public names (its `__all__`), by kind, from the source, never by importing it."""
     import ast
 
-    inits = [p for p in _tracked(root, "src/*/__init__.py") if "__all__" in p.read_text(encoding="utf-8")]
+    inits = [p for p in _tracked(root, "src/*/__init__.py") if "__all__" in read_text(root, p)]
     if not inits:
         return "", []
     init = inits[0]
     package = init.parent
-    tree = ast.parse(init.read_text(encoding="utf-8"))
+    tree = ast.parse(read_text(root, init))
     exported: list[str] = []
     origin: dict[str, str] = {}
     for node in tree.body:
@@ -265,7 +269,7 @@ def python_api(root: Path, page: dict) -> tuple[str, list[str]]:
         path = package.parent / (module.replace(".", "/") + ".py")
         if not path.is_file():
             path = package.parent / module.replace(".", "/") / "__init__.py"
-        definitions = cache.setdefault(module, _definitions(path) if path.is_file() else {})
+        definitions = cache.setdefault(module, _definitions(root, path) if path.is_file() else {})
         kind, doc = definitions.get(name, ("name", ""))
         rows.setdefault(kind, []).append(f"| `{name}` | `{module}` | {doc or '—'} |")
     lines = [f"The public interface of `{package.name}`: the {len(exported)} names its `__all__` "
@@ -292,7 +296,7 @@ def npm_packages(root: Path, page: dict) -> tuple[str, list[str]]:
              "", "| Package | Version | Published | What it gives | Entry points | Command |",
              "|---|---|---|---|---|---|"]
     for path in manifests:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(read_text(root, path))
         exports = data.get("exports") or {}
         entries = ", ".join(f"`{e}`" for e in (exports if isinstance(exports, dict) else ["."])) or "—"
         command = ", ".join(f"`{c}`" for c in (data.get("bin") or {})) if isinstance(data.get("bin"), dict) else "—"
@@ -311,7 +315,7 @@ def opentofu_resources(root: Path, page: dict) -> tuple[str, list[str]]:
     modules: dict[str, dict[str, int]] = {}
     for path in files:
         module = path.parent.relative_to(root).as_posix()
-        for kind in re.findall(r'^resource\s+"([a-z0-9_]+)"', path.read_text(encoding="utf-8"), re.M):
+        for kind in re.findall(r'^resource\s+"([a-z0-9_]+)"', read_text(root, path), re.M):
             provider = kind.split("_", 1)[0]
             modules.setdefault(module, {}).setdefault(provider, 0)
             modules[module][provider] += 1
@@ -341,7 +345,7 @@ def streamlit_screens(root: Path, page: dict) -> tuple[str, list[str]]:
              "| Screen | What it does |", "|---|---|"]
     for path in screens:
         title = re.sub(r"^\d+_", "", path.stem).replace("_", " ")
-        doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) or ""
+        doc = ast.get_docstring(ast.parse(read_text(root, path))) or ""
         lines.append(f"| {title[:1].upper() + title[1:]} | {_first_sentence(doc) or '—'} |")
     return "\n".join(lines) + "\n", ["pages/*.py"]
 
@@ -356,7 +360,7 @@ def helix_artifact_types(root: Path, page: dict) -> tuple[str, list[str]]:
         return "", []
     by_activity: dict[str, list[str]] = {}
     for path in metas:
-        meta = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        meta = yaml.safe_load(read_text(root, path)) or {}
         artifact = meta.get("artifact") or {}
         activity = path.parts[-4]
         by_activity.setdefault(activity, []).append(
@@ -381,7 +385,7 @@ def openapi_api(root: Path, page: dict) -> tuple[str, list[str]]:
     schemas = 0
     globs: set[str] = set()
     for path in files:
-        text = path.read_text(encoding="utf-8")
+        text = read_text(root, path)
         data = json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
         if not isinstance(data, dict) or "paths" not in data:
             continue
@@ -419,20 +423,20 @@ def _script_module(root: Path, target: str) -> tuple[Path | None, str]:
     return None, attr
 
 
-def _commands(module: Path, app: str, prefix: str = "") -> list[tuple[str, str]]:
+def _commands(root: Path, module: Path, app: str, prefix: str = "") -> list[tuple[str, str]]:
     """Each `@<app>.command(...)` (Typer or Click) in a module: its name and its docstring's first
     sentence, and the commands of every Typer sub-app added with `<app>.add_typer(sub, name=...)`."""
     import ast
 
     found = []
-    tree = ast.parse(module.read_text(encoding="utf-8"))
+    tree = ast.parse(read_text(root, module))
     for node in ast.walk(tree):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "add_typer"
                 and isinstance(node.func.value, ast.Name) and node.func.value.id == app and node.args
                 and isinstance(node.args[0], ast.Name)):
             group = next((str(k.value.value) for k in node.keywords
                           if k.arg == "name" and isinstance(k.value, ast.Constant)), node.args[0].id)
-            found += _commands(module, node.args[0].id, f"{prefix}{group} ")
+            found += _commands(root, module, node.args[0].id, f"{prefix}{group} ")
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
@@ -453,13 +457,13 @@ def _commands(module: Path, app: str, prefix: str = "") -> list[tuple[str, str]]
     return found
 
 
-def _argparse_commands(module: Path, script: str) -> list[tuple[str, str]]:
+def _argparse_commands(root: Path, module: Path, script: str) -> list[tuple[str, str]]:
     """The commands of an argparse CLI: each `<sub>.add_parser("name", help=...)`, or the constants of a
     positional argument's `choices=(...)`. A command's purpose is its `help`, else the docstring of a
     function of that name in the module, else its line in the module docstring's usage block."""
     import ast
 
-    tree = ast.parse(module.read_text(encoding="utf-8"))
+    tree = ast.parse(read_text(root, module))
     functions = {n.name.replace("_", "-"): ast.get_docstring(n) or ""
                  for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
     usage = {}
@@ -500,7 +504,7 @@ def cli_commands(root: Path, page: dict) -> tuple[str, list[str]]:
     sources: list[str] = []
     count = 0
     for pyproject in _tracked(root, "**/pyproject.toml"):
-        scripts = (tomllib.loads(pyproject.read_text(encoding="utf-8")).get("project") or {}).get("scripts") or {}
+        scripts = (tomllib.loads(read_text(root, pyproject)).get("project") or {}).get("scripts") or {}
         if not scripts:
             continue
         base = pyproject.parent
@@ -509,7 +513,7 @@ def cli_commands(root: Path, page: dict) -> tuple[str, list[str]]:
             module, app = _script_module(base, target)
             if module is None:
                 continue
-            commands = _commands(module, app) or _argparse_commands(module, script)
+            commands = _commands(root, module, app) or _argparse_commands(root, module, script)
             sources.append(module.relative_to(root).as_posix())
             count += 1
             sections += ["", f"## {script}", "", f"`{script}` is `{target}` ({pyproject.relative_to(root).as_posix()}); "
@@ -534,7 +538,7 @@ def mcp_tools(root: Path, page: dict) -> tuple[str, list[str]]:
     rows: list[tuple[str, str, str]] = []
     sources: list[str] = []
     for path in _tracked(root, "**/*.py"):
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = read_text(root, path, errors="replace")
         if ".tool(" not in text:
             continue
         tree = ast.parse(text)
@@ -550,7 +554,7 @@ def mcp_tools(root: Path, page: dict) -> tuple[str, list[str]]:
     servers: list[tuple[str, str]] = []
     listing = root / ".mcp.json"
     if listing.is_file():
-        data = json.loads(listing.read_text(encoding="utf-8")) or {}
+        data = json.loads(read_text(root, listing)) or {}
         for name, server in sorted((data.get("mcpServers") or {}).items()):
             if server.get("url"):
                 from urllib.parse import urlsplit
@@ -586,7 +590,7 @@ def ci_pipelines(root: Path, page: dict) -> tuple[str, list[str]]:
     files = sorted(_tracked(root, ".github/workflows/*.yml") + _tracked(root, ".github/workflows/*.yaml"))
     sections = []
     for path in files:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data = yaml.safe_load(read_text(root, path)) or {}
         triggers = data.get("on", data.get(True)) or {}  # YAML 1.1 reads a bare `on:` as true
         if isinstance(triggers, str):
             triggers = {triggers: None}
@@ -676,7 +680,7 @@ def tasks(root: Path, page: dict) -> tuple[str, list[str]]:
     sections, sources = [], []
     for name, reader in (("justfile", _just_recipes), ("Makefile", _make_targets)):
         for path in _tracked(root, f"**/{name}") + _tracked(root, name):
-            rows = reader(path.read_text(encoding="utf-8"))
+            rows = reader(read_text(root, path))
             relative = path.relative_to(root).as_posix()
             if rows and relative not in sources:
                 runner = "just" if name == "justfile" else "make"
@@ -690,7 +694,7 @@ def tasks(root: Path, page: dict) -> tuple[str, list[str]]:
         if relative in sources or "node_modules" in relative:
             continue
         try:
-            scripts = json.loads(path.read_text(encoding="utf-8")).get("scripts") or {}
+            scripts = json.loads(read_text(root, path)).get("scripts") or {}
         except json.JSONDecodeError:
             continue
         if scripts:
@@ -750,7 +754,7 @@ def database_schema(root: Path, page: dict) -> tuple[str, list[str]]:
     tables: dict[str, list[tuple[str, str, str, str]]] = {}
     sources = []
     for path in files:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = read_text(root, path, errors="replace")
         found = False
         for name, body in CREATE.findall(text):
             tables[name] = _columns(body)
@@ -788,7 +792,7 @@ def compose_services(root: Path, page: dict) -> tuple[str, list[str]]:
              if re.search(r"(^|/)(docker-)?compose(\.[\w-]+)?\.ya?ml$", p.relative_to(root).as_posix())]
     sections, sources = [], []
     for path in sorted(files):
-        services = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("services") or {}
+        services = (yaml.safe_load(read_text(root, path)) or {}).get("services") or {}
         if not services:
             continue
         relative = path.relative_to(root).as_posix()
@@ -853,10 +857,11 @@ HEADER = re.compile(r"^<!-- helix:publish .*-->$", re.M)
 TITLE = re.compile(r"^# (.+)$", re.M)
 
 
-def regenerated(path: Path, root: Path, command: str = "", sources: list[str] | None = None) -> str | None:
+def regenerated(path: Path, root: Path, command: str = "", sources: list[str] | None = None,
+                granted: tuple[Path, ...] = ()) -> str | None:
     """What a generated page should hold now, from its own header and title. A page whose header
     says `generated=command` is regenerated with the command the plan gives for it."""
-    text = path.read_text(encoding="utf-8")
+    text = read_text(root, path, "generated page", granted)
     header, title = HEADER.search(text), TITLE.search(text)
     name = re.search(r"\bgenerated=(\S+)", header[0]) if header else None
     if not (header and title and name):
@@ -885,15 +890,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.generator not in GENERATORS or not args.page:
         parser.error(f"name a generator ({', '.join(GENERATORS)}) and --page")
-    page = args.page.resolve()
+    page = Path(os.path.abspath(args.page))
     header = (f"<!-- helix:publish audience={args.audience} page={page.stem} kind=reference voice=onboarding "
               f"generated={args.generator} -->")
     text = render(args.generator, args.root.resolve(), header, args.title or page.stem.title())
     if text is None:
         print(f"{args.generator}: nothing to generate from under {args.root}", file=sys.stderr)
         return 1
-    page.parent.mkdir(parents=True, exist_ok=True)
-    page.write_text(text, encoding="utf-8")
+    project = args.root.resolve()
+    write_text(project, page, text, "generated page", operator_grant(project, page))
     print(f"wrote {page} ({text.count(chr(10))} lines)")
     return 0
 

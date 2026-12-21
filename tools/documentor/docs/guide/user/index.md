@@ -2,10 +2,10 @@
 <!-- helix:gap artifact:user-stories -->
 <!-- helix:source README.md#install sha256:11003d4123be1f55 -->
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
-<!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
-<!-- helix:source src/documentor/detect.py sha256:376f1dd87ec38e48 -->
-<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
-<!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
+<!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
+<!-- helix:source src/documentor/detect.py sha256:45c0829e6d3b2862 -->
+<!-- helix:source src/documentor/lib.py sha256:d10cd55c7e534065 -->
+<!-- helix:source src/documentor/report.py sha256:ca259831ba95b789 -->
 # Getting started
 
 documentor is a command-line tool. It works out what kind of project a repository is. It then generates, checks, and assembles that repository's documentation, which documentor calls its *guide*. In one session, you point documentor at your own repository and read the list of documentation pages it needs.
