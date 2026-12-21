@@ -103,6 +103,29 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 0)
             self.assertTrue((dest / "_index.md").is_file())
 
+    def test_record_refuses_every_flow_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp))
+            (root / ".helix.yml").write_text(
+                "flows:\n  - id: helix\n    root: docs/helix/\n  - id: atlas\n    root: knowledge/\n")
+            (root / "knowledge").mkdir()
+            (root / "knowledge" / "atlas.md").write_text("# Atlas\n")
+            for dest in ("knowledge", "knowledge/record"):
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(root / dest)]), 1, dest)
+            self.assertEqual((root / "knowledge" / "atlas.md").read_text(), "# Atlas\n")
+
+    def test_record_refuses_protected_paths_under_another_spelling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp))
+            if not (root / "DOCS").is_dir():
+                self.skipTest("case-sensitive filesystem: another spelling is another directory")
+            (root / ".git").mkdir()
+            (root / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+            for dest in ("Docs", "docs/HELIX", "docs/HELIX/record", ".GIT"):
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(root / dest)]), 1, dest)
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
+            self.assertTrue((root / ".git" / "HEAD").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
