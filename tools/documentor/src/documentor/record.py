@@ -8,7 +8,8 @@ writes one page per file under the site's record section (`publish.site.record_d
 dropped from URLs. Each page shows its source's front matter as its "Source identity"; links to
 other published documents become site links, links to other repository files go to the
 repository (`publish.site.repo_url`), local images are copied under `media/`, and PDFs a
-deliverable lists under `authoring.export` are copied beside it.
+deliverable lists under `authoring.export` are copied beside it; export entries that resolve
+outside the repository are refused.
 
 Deterministic and idempotent: the section is wiped and rebuilt; the same sources give the same
 bytes. `build` runs it when `publish.site.record` is set. The notes on each page, collection, and
@@ -18,6 +19,7 @@ are filled in), so a project words its record as it wishes.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -233,17 +235,38 @@ def export_paths(src_fm: str) -> list[str]:
     return EXPORT_ITEM_RE.findall(m.group(1))
 
 
+def _is_within(path: Path, root: Path) -> bool:
+    """Whether `path` is `root` or lies under it, compared by file identity.
+
+    A case-insensitive filesystem accepts several spellings of one directory, so
+    comparing path text would refuse files that are inside the repository.
+    """
+    return any(os.path.exists(p) and os.path.samefile(p, root) for p in (path, *path.parents))
+
+
 def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix: str, blob: str) -> list[tuple[str, str]]:
     """Copy browser-viewable renders (PDF) beside the page; return (label, url) links.
 
     A PDF listed in `authoring.export` is copied into the page's collection
     directory (a Hugo branch bundle publishes it as-is) under a lowercase name
     so the link matches Hugo's lowercased URLs. Other export formats link to
-    the repository. Missing files are skipped without a link.
+    the repository. Missing files are skipped without a link. Every entry must
+    resolve inside the repository: an absolute entry or one that walks out of
+    the repo root (by `..` or a symlink) is refused with an error rather than
+    copied from outside the repository. An in-repo symlink keeps the entry's own
+    name, so `deck.pdf -> blob123` still publishes as a PDF.
     """
     links: list[tuple[str, str]] = []
     for rel in export_paths(src_fm):
         src = repo_root / rel
+        # Resolve only for the containment check; keep the unresolved name so an
+        # in-repo symlink named for its format (deck.pdf -> blob123) still publishes
+        # as that format.
+        if PurePosixPath(rel).is_absolute() or not _is_within(src.resolve(), repo_root):
+            raise ValueError(
+                f"authoring.export entry outside the repository, refused: {rel!r} "
+                f"(in {rec['src']})"
+            )
         if not src.is_file():
             continue
         if src.suffix.lower() == ".pdf" and rec["collection"]:
@@ -367,11 +390,18 @@ def render_top_index(records: list[dict], project: str, source: Path, opts: dict
     return "\n".join(lines)
 
 
-def publish(source: Path, dest: Path, project: str, opts: dict) -> int:
+def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Path | None = None) -> int:
     if not source.is_dir():
         print(f"FAIL: source not found: {source}", file=sys.stderr)
         return 1
 
+    from documentor.lib import safe_publish_dest
+
+    # publish() rebuilds whatever already stands at dest; confine it to the repository and keep it
+    # away from the governed sources and the git metadata. A site build grants its own content root
+    # (which may live outside the checkout); the record command itself grants nothing.
+    dest = safe_publish_dest(opts["repo_root"], dest, source, *opts.get("flow_roots", ()), opts["repo_root"] / ".git",
+                             allowed=(allowed_base,) if allowed_base else ())
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
@@ -424,12 +454,20 @@ DEFAULT_NOTES = {
 
 def options(root: Path, config: dict, dest_dir: str | None = None) -> tuple[Path, Path, str, dict]:
     """The record's source, destination, project name, and rendering options from `.helix.yml`."""
-    from documentor.lib import helix_root
+    from documentor.lib import flow_roots, helix_root
 
     publish = config.get("publish") or {}
     settings = publish.get("site") or {}
     helix = helix_root(config)
-    prefix = str(settings.get("record_dir") or "record").strip("/")
+    raw_dir = str(settings.get("record_dir") or "record")
+    if PurePosixPath(raw_dir).is_absolute():
+        raise ValueError(f"record_dir must be relative to the site content root, got {raw_dir!r}")
+    prefix_path = PurePosixPath(raw_dir.strip("/"))
+    if not prefix_path.parts or ".." in prefix_path.parts:
+        # An empty or upward-walking record_dir would aim publish()'s rmtree at the content root
+        # or above it.
+        raise ValueError(f"record_dir must name a directory under the site content root, got {raw_dir!r}")
+    prefix = prefix_path.as_posix()
     repo_url = str(settings.get("repo_url") or "").rstrip("/")
     blob = f"{repo_url}/blob/{settings.get('branch', 'main')}" if repo_url else ""
     notes = DEFAULT_NOTES | (settings.get("record_notes") or {})
@@ -439,7 +477,9 @@ def options(root: Path, config: dict, dest_dir: str | None = None) -> tuple[Path
 
     dest = Path(dest_dir) if dest_dir else content_root_for(root, config) / prefix
     return root / helix, dest, project, {"prefix": prefix, "blob": blob, "notes": notes, "repo_root": root,
-                                         "helix_rel": helix, "title": str(settings.get("record_title") or "Record")}
+                                         "helix_rel": helix,
+                                         "flow_roots": [root / flow for flow in flow_roots(config)],
+                                         "title": str(settings.get("record_title") or "Record")}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -455,8 +495,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = (args.root or find_root(Path.cwd())).resolve()
     config = config_of(root)
-    source, dest, project, opts = options(root, config, str(args.dest) if args.dest else None)
     try:
+        source, dest, project, opts = options(root, config, str(args.dest) if args.dest else None)
         return publish(source, dest.resolve(), args.project or project, opts)
     except (ValueError, OSError) as error:
         print(f"documentor record: {error}", file=sys.stderr)

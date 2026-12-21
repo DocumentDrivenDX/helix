@@ -737,7 +737,9 @@ def add_sections(root: Path, config: dict, content_root: Path) -> int:
         from documentor import record
 
         source, _, project, opts = record.options(root, config)
-        status = record.publish(source, content_root / opts["prefix"], project, opts)
+        # The content root may live outside the checkout (documentor site --site); the build grants
+        # exactly that directory to the record's destination check.
+        status = record.publish(source, content_root / opts["prefix"], project, opts, allowed_base=content_root)
         if status:
             return status
     for section in settings.get("sections") or []:

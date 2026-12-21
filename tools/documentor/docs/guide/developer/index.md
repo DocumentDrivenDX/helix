@@ -2,7 +2,7 @@
 <!-- helix:gap artifact:architecture -->
 <!-- helix:source docs/helix/00-discover/product-vision.md sha256:53b51880ca06cad7 -->
 <!-- helix:source docs/helix/02-design/adr/ADR-001-a-repository-guide-is-detected-generated-written-evaluated-and-checked.md#decision sha256:d3fd98aa3f21622b -->
-<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
 <!-- helix:source src/documentor/detect.py sha256:376f1dd87ec38e48 -->
@@ -11,7 +11,7 @@
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
 <!-- helix:source src/documentor/visuals.py sha256:390047e996a626ec -->
-<!-- helix:source src/documentor/record.py sha256:e409a93335c4f540 -->
+<!-- helix:source src/documentor/record.py sha256:61c5197916591ae3 -->
 <!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
 <!-- helix:source src/documentor/deliverable/__init__.py sha256:ad9354803e0dd670 -->
 <!-- helix:source src/documentor/architecture/model.py sha256:c12a0ce856767e79 -->

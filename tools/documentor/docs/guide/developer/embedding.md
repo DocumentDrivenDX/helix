@@ -7,13 +7,13 @@
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
-<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
 <!-- helix:source src/documentor/detect.py sha256:376f1dd87ec38e48 -->
 <!-- helix:source src/documentor/umf_tables.py sha256:56c75007b5b2d2de -->
-<!-- helix:source src/documentor/site.py sha256:76522ed25af0e104 -->
+<!-- helix:source src/documentor/site.py sha256:60bd9b82fbedcf7c -->
 <!-- helix:source src/documentor/concourse.py sha256:e4f9103bf730d2eb -->
 # Embedding the library
 
