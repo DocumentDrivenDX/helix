@@ -43,3 +43,23 @@ class LinkSectionsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaticSiteOutsideTheCheckoutTests(unittest.TestCase):
+    def test_a_static_site_outside_the_repository_still_publishes_its_record(self):
+        from documentor.site import main as site_main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp).resolve()
+            root = tmp / "repo"
+            (root / "docs/helix/01-frame").mkdir(parents=True)
+            (root / "docs/helix/01-frame/prd.md").write_text("---\nddx:\n  id: PRD-1\n---\n# PRD\n")
+            (root / ".helix.yml").write_text(
+                "flows:\n  - id: helix\n    root: docs/helix/\n"
+                "publish:\n  site:\n    title: Example\n    record: true\n")
+            outside = tmp / "site-out"
+            self.assertEqual(site_main(["--root", str(root), "--target", "static",
+                                        "--site", str(outside), "--no-build"]), 0)
+            self.assertTrue((outside / "content" / "record" / "_index.md").is_file())
+            self.assertIn("# PRD", (outside / "content" / "record" / "prd.md").read_text())
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file(), "the sources stay put")

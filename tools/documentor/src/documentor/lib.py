@@ -94,6 +94,27 @@ def find_root(start: Path) -> Path:
     return start
 
 
+def safe_publish_dest(repo_root: Path, dest: Path, *protected: Path, allowed: tuple[Path, ...] = ()) -> Path:
+    """The destination a command may wipe and rebuild (the record's section): it must resolve
+    strictly inside the repository root — never the repository root itself, one of its parents, or
+    somewhere outside the checkout — unless it falls under one of the explicitly granted bases (a
+    site content root configured outside the checkout), and it must never touch any protected root
+    (the HELIX source tree, the repository's git metadata): not equal to one, containing one, or
+    sitting inside one. Raises ValueError otherwise."""
+    root = repo_root.resolve()
+    resolved = dest.resolve()
+    if resolved == root or root.is_relative_to(resolved):
+        raise ValueError(f"refusing to publish over {resolved}: it is the repository root ({root}) or an ancestor of it")
+    granted = any(resolved.is_relative_to(Path(base).resolve()) for base in allowed)
+    if not resolved.is_relative_to(root) and not granted:
+        raise ValueError(f"refusing to publish outside the repository: {resolved} is not under {root}")
+    for shield in protected:
+        guarded = shield.resolve()
+        if resolved == guarded or guarded.is_relative_to(resolved) or resolved.is_relative_to(guarded):
+            raise ValueError(f"refusing to publish at {resolved}: it is at, inside, or around the protected {guarded}")
+    return resolved
+
+
 # --- configuration ------------------------------------------------------------------------------------
 
 def have_yaml() -> bool:
