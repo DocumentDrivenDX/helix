@@ -11,6 +11,7 @@ already has.
 from __future__ import annotations
 
 import fnmatch
+import os
 import posixpath
 import re
 import subprocess
@@ -94,6 +95,41 @@ def find_root(start: Path) -> Path:
     return start
 
 
+def _within(path: Path, base: Path) -> bool:
+    """Whether `path` is `base` or lies inside it, by file identity: a case-insensitive filesystem
+    reaches one directory under several spellings."""
+    def same(candidate: Path) -> bool:
+        if candidate == base:
+            return True
+        try:
+            return os.path.samefile(candidate, base)
+        except (FileNotFoundError, NotADirectoryError):
+            return False
+
+    return any(same(candidate) for candidate in (path, *path.parents))
+
+
+def safe_publish_dest(repo_root: Path, dest: Path, *protected: Path, allowed: tuple[Path, ...] = ()) -> Path:
+    """The destination a command may wipe and rebuild (the record's section): it must resolve
+    strictly inside the repository root — never the repository root itself, one of its parents, or
+    somewhere outside the checkout — unless it falls under one of the explicitly granted bases (a
+    site content root configured outside the checkout), and it must never touch any protected root
+    (each flow's source tree, the repository's git metadata): not equal to one, containing one, or
+    sitting inside one. Raises ValueError otherwise."""
+    root = repo_root.resolve()
+    resolved = dest.resolve()
+    if _within(root, resolved):
+        raise ValueError(f"refusing to publish over {resolved}: it is the repository root ({root}) or an ancestor of it")
+    granted = any(_within(resolved, Path(base).resolve()) for base in allowed)
+    if not _within(resolved, root) and not granted:
+        raise ValueError(f"refusing to publish outside the repository: {resolved} is not under {root}")
+    for shield in protected:
+        guarded = shield.resolve()
+        if _within(guarded, resolved) or _within(resolved, guarded):
+            raise ValueError(f"refusing to publish at {resolved}: it is at, inside, or around the protected {guarded}")
+    return resolved
+
+
 # --- configuration ------------------------------------------------------------------------------------
 
 def have_yaml() -> bool:
@@ -121,6 +157,12 @@ def config_of(root: Path) -> dict:
 
 def helix_root(config: dict) -> str:
     return ((config.get("flows") or [{}])[0].get("root") or "docs/helix").rstrip("/")
+
+
+def flow_roots(config: dict) -> list[str]:
+    """The root of every flow the project declares; the first is `helix_root`."""
+    others = [flow["root"].rstrip("/") for flow in (config.get("flows") or [])[1:] if flow.get("root")]
+    return [helix_root(config), *others]
 
 
 def publish_out(config: dict) -> str:

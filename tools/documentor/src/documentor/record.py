@@ -367,11 +367,18 @@ def render_top_index(records: list[dict], project: str, source: Path, opts: dict
     return "\n".join(lines)
 
 
-def publish(source: Path, dest: Path, project: str, opts: dict) -> int:
+def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Path | None = None) -> int:
     if not source.is_dir():
         print(f"FAIL: source not found: {source}", file=sys.stderr)
         return 1
 
+    from documentor.lib import safe_publish_dest
+
+    # publish() rebuilds whatever already stands at dest; confine it to the repository and keep it
+    # away from the governed sources and the git metadata. A site build grants its own content root
+    # (which may live outside the checkout); the record command itself grants nothing.
+    dest = safe_publish_dest(opts["repo_root"], dest, source, *opts.get("flow_roots", ()), opts["repo_root"] / ".git",
+                             allowed=(allowed_base,) if allowed_base else ())
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
@@ -424,12 +431,20 @@ DEFAULT_NOTES = {
 
 def options(root: Path, config: dict, dest_dir: str | None = None) -> tuple[Path, Path, str, dict]:
     """The record's source, destination, project name, and rendering options from `.helix.yml`."""
-    from documentor.lib import helix_root
+    from documentor.lib import flow_roots, helix_root
 
     publish = config.get("publish") or {}
     settings = publish.get("site") or {}
     helix = helix_root(config)
-    prefix = str(settings.get("record_dir") or "record").strip("/")
+    raw_dir = str(settings.get("record_dir") or "record")
+    if PurePosixPath(raw_dir).is_absolute():
+        raise ValueError(f"record_dir must be relative to the site content root, got {raw_dir!r}")
+    prefix_path = PurePosixPath(raw_dir.strip("/"))
+    if not prefix_path.parts or ".." in prefix_path.parts:
+        # An empty or upward-walking record_dir would aim publish()'s rmtree at the content root
+        # or above it.
+        raise ValueError(f"record_dir must name a directory under the site content root, got {raw_dir!r}")
+    prefix = prefix_path.as_posix()
     repo_url = str(settings.get("repo_url") or "").rstrip("/")
     blob = f"{repo_url}/blob/{settings.get('branch', 'main')}" if repo_url else ""
     notes = DEFAULT_NOTES | (settings.get("record_notes") or {})
@@ -439,7 +454,9 @@ def options(root: Path, config: dict, dest_dir: str | None = None) -> tuple[Path
 
     dest = Path(dest_dir) if dest_dir else content_root_for(root, config) / prefix
     return root / helix, dest, project, {"prefix": prefix, "blob": blob, "notes": notes, "repo_root": root,
-                                         "helix_rel": helix, "title": str(settings.get("record_title") or "Record")}
+                                         "helix_rel": helix,
+                                         "flow_roots": [root / flow for flow in flow_roots(config)],
+                                         "title": str(settings.get("record_title") or "Record")}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -455,8 +472,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = (args.root or find_root(Path.cwd())).resolve()
     config = config_of(root)
-    source, dest, project, opts = options(root, config, str(args.dest) if args.dest else None)
     try:
+        source, dest, project, opts = options(root, config, str(args.dest) if args.dest else None)
         return publish(source, dest.resolve(), args.project or project, opts)
     except (ValueError, OSError) as error:
         print(f"documentor record: {error}", file=sys.stderr)

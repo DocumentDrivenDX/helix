@@ -1,0 +1,144 @@
+"""The record's destination is wiped and rebuilt before it is written: it must stay confined to
+the repository. `--dest` may not be the repo root or an ancestor of it nor anywhere outside the
+checkout, and `publish.site.record_dir` may not walk up out of the site content root."""
+from pathlib import Path
+import tempfile
+import unittest
+
+from documentor import record
+
+
+def make_repo(tmp: Path) -> Path:
+    """A minimal fake HELIX checkout with files that must survive a refused run."""
+    root = tmp / "repo"
+    (root / "docs/helix/01-frame").mkdir(parents=True)
+    (root / "docs/helix/01-frame/prd.md").write_text("# PRD\n")
+    (root / ".helix.yml").write_text(
+        "flows:\n  - id: helix\n    root: docs/helix/\n"
+        "publish:\n  site:\n    title: Example\n")
+    (root / "SENTINEL.md").write_text("# Do not delete\n")
+    (root / "keepdir").mkdir()
+    return root
+
+
+class RecordConfinementTests(unittest.TestCase):
+    def test_record_refuses_unsafe_destinations_and_record_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+
+            # --dest at the repo root: refused with exit 1; the checkout stays intact.
+            root = make_repo(tmp)
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(root)]), 1)
+            self.assertTrue((root / "SENTINEL.md").is_file())
+            self.assertTrue((root / ".helix.yml").is_file())
+            self.assertFalse((root / "_index.md").exists())
+
+            # record_dir "..": refused before anything is published; the content root's parent,
+            # with its precious file, survives.
+            root = make_repo(tmp / "second")
+            (root / ".helix.yml").write_text(
+                "flows:\n  - id: helix\n    root: docs/helix/\n"
+                "publish:\n  site:\n    title: Example\n    content_root: site/content\n"
+                "    record_dir: '..'\n")
+            (root / "site").mkdir()
+            (root / "site" / "PRECIOUS.txt").write_text("keep me\n")
+            config = {"flows": [{"id": "helix", "root": "docs/helix/"}],
+                      "publish": {"site": {"title": "Example", "content_root": "site/content",
+                                           "record_dir": ".."}}}
+            with self.assertRaises(ValueError):
+                record.options(root, config)
+            self.assertEqual(record.main(["--root", str(root)]), 1)
+            self.assertTrue((root / "site" / "PRECIOUS.txt").is_file())
+
+            # record_dir "/" empties after stripping: refused rather than aimed at the content root.
+            root = make_repo(tmp / "empty")
+            config = {"flows": [{"id": "helix", "root": "docs/helix/"}],
+                      "publish": {"site": {"title": "Example", "record_dir": "/"}}}
+            with self.assertRaises(ValueError):
+                record.options(root, config)
+
+            # An absolute --dest outside the repository (and thus outside the content root):
+            # refused; nothing is created there.
+            root = make_repo(tmp / "third")
+            outside = tmp / "outside-site"
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(outside)]), 1)
+            self.assertFalse(outside.exists())
+
+            # A legitimate destination inside the repository still publishes.
+            root = make_repo(tmp / "fourth")
+            dest = root / "out" / "record"
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 0)
+            self.assertTrue((dest / "_index.md").is_file())
+
+    def test_record_refuses_destinations_at_the_helix_root_around_it_or_in_git(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+
+            # --dest at or above the HELIX source root: refused; the governed sources survive.
+            root = make_repo(tmp / "one")
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(root / "docs")]), 1)
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
+            self.assertFalse((root / "docs/_index.md").exists())
+
+            # A content_root of "." with record_dir docs aims the same directory: refused.
+            root = make_repo(tmp / "two")
+            (root / ".helix.yml").write_text(
+                "flows:\n  - id: helix\n    root: docs/helix/\n"
+                "publish:\n  site:\n    title: Example\n    content_root: '.'\n"
+                "    record_dir: docs\n")
+            self.assertEqual(record.main(["--root", str(root)]), 1)
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
+            self.assertFalse((root / "docs/_index.md").exists())
+
+            # --dest inside the repository's .git: refused; git metadata survives.
+            root = make_repo(tmp / "three")
+            (root / ".git").mkdir()
+            (root / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(root / ".git")]), 1)
+            self.assertEqual((root / ".git" / "HEAD").read_text(), "ref: refs/heads/main\n")
+
+            # A destination inside the repository but away from the sources and git still publishes.
+            root = make_repo(tmp / "four")
+            dest = root / "docs" / "website" / "content" / "record"
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 0)
+            self.assertTrue((dest / "_index.md").is_file())
+
+    def test_record_refuses_every_flow_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp))
+            (root / ".helix.yml").write_text(
+                "flows:\n  - id: helix\n    root: docs/helix/\n  - id: atlas\n    root: knowledge/\n")
+            (root / "knowledge").mkdir()
+            (root / "knowledge" / "atlas.md").write_text("# Atlas\n")
+            for dest in ("knowledge", "knowledge/record"):
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(root / dest)]), 1, dest)
+            self.assertEqual((root / "knowledge" / "atlas.md").read_text(), "# Atlas\n")
+
+    def test_record_refuses_protected_paths_under_another_spelling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp))
+            if not (root / "DOCS").is_dir():
+                self.skipTest("case-sensitive filesystem: another spelling is another directory")
+            (root / ".git").mkdir()
+            (root / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+            for dest in ("Docs", "docs/HELIX", "docs/HELIX/record", ".GIT"):
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(root / dest)]), 1, dest)
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
+            self.assertTrue((root / ".git" / "HEAD").is_file())
+
+    def test_record_accepts_the_repository_under_another_spelling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp))
+            other = root.parent / "REPO"
+            if not other.is_dir():
+                self.skipTest("case-sensitive filesystem: another spelling is another directory")
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(other / "out" / "record")]), 0)
+            self.assertTrue((root / "out" / "record" / "_index.md").is_file())
+            for dest in (other, other / "docs", other / "docs/helix/record"):
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 1, dest)
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
+            self.assertTrue((root / "SENTINEL.md").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
