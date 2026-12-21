@@ -19,6 +19,7 @@ are filled in), so a project words its record as it wishes.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -234,6 +235,15 @@ def export_paths(src_fm: str) -> list[str]:
     return EXPORT_ITEM_RE.findall(m.group(1))
 
 
+def _is_within(path: Path, root: Path) -> bool:
+    """Whether `path` is `root` or lies under it, compared by file identity.
+
+    A case-insensitive filesystem accepts several spellings of one directory, so
+    comparing path text would refuse files that are inside the repository.
+    """
+    return any(os.path.exists(p) and os.path.samefile(p, root) for p in (path, *path.parents))
+
+
 def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix: str, blob: str) -> list[tuple[str, str]]:
     """Copy browser-viewable renders (PDF) beside the page; return (label, url) links.
 
@@ -247,13 +257,12 @@ def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix:
     name, so `deck.pdf -> blob123` still publishes as a PDF.
     """
     links: list[tuple[str, str]] = []
-    root_resolved = repo_root.resolve()
     for rel in export_paths(src_fm):
         src = repo_root / rel
         # Resolve only for the containment check; keep the unresolved name so an
         # in-repo symlink named for its format (deck.pdf -> blob123) still publishes
         # as that format.
-        if PurePosixPath(rel).is_absolute() or not src.resolve().is_relative_to(root_resolved):
+        if PurePosixPath(rel).is_absolute() or not _is_within(src.resolve(), repo_root):
             raise ValueError(
                 f"authoring.export entry outside the repository, refused: {rel!r} "
                 f"(in {rec['src']})"

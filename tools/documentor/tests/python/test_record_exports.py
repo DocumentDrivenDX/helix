@@ -60,6 +60,26 @@ class RecordExportContainmentTests(unittest.TestCase):
             self.assertEqual((dest / "design/deck.pdf").read_bytes(), b"%PDF-1.4 via-symlink")
             self.assertIn("[PDF](/record/design/deck.pdf)", (dest / "design/deliverable.md").read_text())
 
+    def test_symlink_export_through_an_alternate_root_spelling_publishes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            design = root / "docs/helix/02-design/design"
+            design.mkdir(parents=True)
+            alternate = Path(tmp) / "REPO"
+            if not alternate.exists():
+                self.skipTest("case-sensitive filesystem")
+            blob = design / "blob123"
+            blob.write_bytes(b"%PDF-1.4 via-symlink")
+            # An absolute target keeps its own spelling of the checkout root.
+            (design / "deck.pdf").symlink_to(blob)
+            dest = alternate / "published"
+            opts = {"prefix": "record", "blob": "", "notes": dict(publisher.DEFAULT_NOTES),
+                    "repo_root": alternate, "helix_rel": "docs/helix", "title": "Record"}
+            (design / "deliverable.md").write_text(
+                PAGE.format(entries="      - docs/helix/02-design/design/deck.pdf\n"))
+            self.assertEqual(publisher.publish(alternate / "docs/helix", dest, "Example", opts), 0)
+            self.assertEqual((dest / "design/deck.pdf").read_bytes(), b"%PDF-1.4 via-symlink")
+
 
 if __name__ == "__main__":
     unittest.main()
