@@ -39,6 +39,20 @@ exit_requirements:
     - check: lint_clean
       description: "No linting errors"
 
+    # Comment and suppression standard (workflows/principles.md §Make Intent Explicit).
+    #   uv run --locked --script <skill-dir>/scripts/check-comments.py --base <rev>
+    # A tripwire for honest mistakes on added lines, not a proof or a defense against evasion.
+    # The adversarial review pass (workflows/modes/review.md) is the authority on comments and
+    # suppressions; native linters own suppression and commented-code enforcement where they exist.
+    # It sees only recognized comment markers, comment suppressions and Rust allow/expect.
+    # Without uv, follow the check-comments.py section of workflows/references/without-scripts.md.
+    # CI passes --base with full history: the PR base commit, or the previous push tip (for a new
+    # branch, the default branch). Exit 2 means nothing was checked.
+    - check: comment_standard
+      path: "**/*"
+      scope: diff
+      description: "In recognized forms, added comment lines are on the allowlist and added suppressions carry a reason"
+
     # Source code exists
     - check: dir_not_empty
       path: src
@@ -81,6 +95,7 @@ exit_requirements:
     - "Affected interactive UI work passes the completion checks in workflows/references/ux-evidence.md."
     - "For handwritten source, the boundary checker ran through the shared local/pre-commit/CI recipe; allowed imports passed and forbidden imports failed. Semantic review covers ownership, public APIs and invariants; existing debt did not hide new violations. Source-free work records non-applicability with a reason; authorized scoped exceptions supply the alternative verification required by the baseline contract."
     - "Code review completed and approved"
+    - "Comment and suppression standard reviewed: the review pass over added comments and suppressions found no open violation, and the comment_standard check passed, by script or by the by-hand route in workflows/references/without-scripts.md."
     - "Project-adopted coverage targets and performance requirements verified where applicable to the scoped work; no default percentage or benchmark campaign is imposed."
     - "Requirement-linked results reviewed: test-source citations resolve to meaningful assertions and observed passing results under workflows/concerns/verification/practices.md (run provenance, retention and conditional supplemental observations)."
     - "Verification evidence reviewed (adversarial): scoped criteria have observed proof at the justified layer. Changed user flows and integration boundaries, including each applicable material guard/negative branch, were exercised on the RUNNING system through the appropriate client. Internal or mechanical changes may use sufficient existing regression, unit or compile checks; do not invent runtime branches or duplicate layers."

@@ -72,7 +72,7 @@ Agents working in any of these activities inherit the practices below through ru
 - Read configuration only through the central `Settings` object, built once at the entrypoint and injected; never `os.getenv`
 - Tests construct `Settings(...)` directly (or via `monkeypatch.setenv`) — never depend on a developer's `.env`
 - Type annotations: all public functions and methods must have type annotations
-- Avoid `Any` — use a targeted `# ty: ignore[rule]` with a comment when unavoidable
+- Avoid `Any` — fix types first; only when truly unavoidable may a targeted `# ty: ignore[rule] -- <reason and proven evidence>` remain, with a multi-word reason and evidence that the rule is inapplicable or faulty (never an unreasoned suppression; see `workflows/principles.md` §Make Intent Explicit)
 - Use `TYPE_CHECKING` guard for import-only type imports
 
 ## Testing

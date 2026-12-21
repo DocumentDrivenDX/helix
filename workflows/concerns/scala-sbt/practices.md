@@ -15,7 +15,7 @@
 - Use `sbt-dynver` for versioning; do not hardcode version strings
 - `dynverSeparator := "-"` for Docker compatibility
 - `packageTimestamp := Package.gitCommitDateTimestamp` for reproducible artifacts
-- Read configuration only by depending on the config layer; ban `sys.env`/`System.getenv` outside the config module (scalafix `DisableSyntax.regex` with patterns for `System\\.getenv`, `sys\\.env`, and `ConfigProvider\\.envProvider`; it is syntactic, so the config module opts out with `// scalafix:off DisableSyntax` (closed with `// scalafix:on`))
+- Read configuration only by depending on the config layer; ban `sys.env`/`System.getenv` outside the config module (scalafix `DisableSyntax.regex` with patterns for `System\\.getenv`, `sys\\.env`, and `ConfigProvider\\.envProvider`; it is syntactic, so make the config module its own subproject whose `scalafixConfig` file omits these patterns, instead of suppressing them in source)
 - Exclude `.bloop`, `.cache`, `.targets`, `.metals` from IDE indexing
 
 ## Testing

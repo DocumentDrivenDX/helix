@@ -90,7 +90,7 @@ change; passing tests do not justify redundant queries, caches or checks.
 - **Code Generation**: Write code to pass tests
 - **Test Implementation**: Create test files from specifications
 - **Refactoring**: Improve code structure
-- **Documentation**: Use descriptive names and concise language-native API documentation; retain comments for non-obvious rationale
+- **Documentation**: Use descriptive names and concise language-native API documentation only on externally consumed interfaces; source comments follow the allowlist and bans in `workflows/principles.md` §Make Intent Explicit and keep rationale in its governing document
 - **Pattern Application**: Apply consistent coding patterns
 
 ## Build Activities
@@ -233,7 +233,7 @@ By the end of Build activity, you should have:
 
 1. **Source Code**: All production code
 2. **Test Suite**: Meaningful coverage of governing behavior
-3. **Documentation**: Relevant API documentation and README updates; comments only where they clarify non-obvious intent
+3. **Documentation**: Relevant API documentation and README updates; source comments follow the comment and suppression standard in `workflows/principles.md` §Make Intent Explicit (allowlist only, no rationale prose)
 4. **Build Scripts**: Compilation and packaging
 5. **CI/CD Config**: Automated testing pipeline
 6. **Deployment Package**: Ready for deployment

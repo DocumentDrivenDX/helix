@@ -177,10 +177,10 @@ does not exercise — a phantom claim under **FEAT-016** artifact honesty). The
 `@covers` citation in the test is the record.
 
 Names describe observable behavior and relevant conditions in the project's
-framework style. Prefer canonical citations in source comments or annotations;
-existing citations in test bodies, names or doc comments remain valid. A test may
-cover several criteria, each cited explicitly. Names and citations do not prove
-assertion quality or passing execution; review checks those separately.
+framework style. Prefer canonical `@covers` annotations; existing citations in
+test bodies or names remain valid. A test may cover several criteria, each cited
+explicitly. Names and citations do not prove assertion quality or passing
+execution; review checks those separately.
 
 ## Non-Functional Requirements
 

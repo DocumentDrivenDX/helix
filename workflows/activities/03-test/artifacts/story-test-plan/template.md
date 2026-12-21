@@ -27,7 +27,7 @@ ddx:
 
 ## Executable Proof
 
-The test cites each criterion with `@covers US-<n>-AC<m>` in the test body, name, or doc comment. The story states the criterion. This plan names commands, setup, and the handoff. It does not restate the criterion.
+The test cites each criterion with `@covers US-<n>-AC<m>` in the test body or name. The story states the criterion. This plan names commands, setup, and the handoff. It does not restate the criterion.
 
 Link completion results here under the
 [verification contract](../../../../concerns/verification/practices.md).

@@ -29,6 +29,7 @@ class VerificationContractTests(unittest.TestCase):
         self.assertEqual({item['check'] for item in checks}, {
             'tests_passing', 'security_scan_clean',
             'lint_clean', 'file_exists', 'dir_not_empty', 'grep_absent',
+            'comment_standard',
         })
         review = '\n'.join(gate['exit_requirements']['manual'])
         for term in ('test-source citations',
@@ -78,11 +79,11 @@ class VerificationContractTests(unittest.TestCase):
                      'test_route_resolution_timeout_releases_lease',
                      '@covers US-001-AC2', 'Parameterized cases',
                      'multiple criteria', 'each with its own `@covers`',
-                     'Existing valid', 'bodies, names or doc comments',
+                     'Existing valid', 'test bodies or names',
                      'no bulk rename', 'meaningful assertions'):
             self.assertIn(term, policy)
         template = prose('workflows/activities/03-test/artifacts/story-test-plan/template.md')
-        self.assertIn('test body, name, or doc comment', template)
+        self.assertIn('test body or name', template)
         self.assertIn('passing results are required only for completion claims', template)
         self.assertNotIn('| Run Result |', template)
         self.assertIn('No new table,', template)

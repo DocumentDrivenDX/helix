@@ -130,22 +130,38 @@ Use stable story AC IDs in canonical source citations, for example:
 
 ```go
 // @covers US-001-AC2
-func TestClaim_RejectsAlreadyLeasedJob(t *testing.T) { /* assert outcome */ }
+func TestClaim_RejectsAlreadyLeasedJob(t *testing.T) {
+    queue := queueWithLeasedJob("job-1")
+    if err := queue.Claim("job-1"); !errors.Is(err, ErrAlreadyLeased) {
+        t.Fatalf("Claim() error = %v, want %v", err, ErrAlreadyLeased)
+    }
+}
 ```
 
-Prefer comments/annotations to putting IDs into function names. Existing valid
-citations in test bodies, names or doc comments remain valid; no bulk rename is
-required. A test covering multiple criteria cites each with its own `@covers`
-tag. Non-story requirements use their existing IDs and project citation contract;
-do not invent story IDs. The Story Test Plan owns the mapping, not another file.
-Names and tags help discover coverage; review still checks meaningful assertions,
-required runtime layers and observed passing results. See the `verification`
-practices for run provenance and conditional supplemental observations.
+Prefer annotations to putting IDs into function names. Existing valid citations
+in test bodies or names remain valid; no bulk rename is required. A test covering
+multiple criteria cites each with its own `@covers` tag. Non-story requirements
+use their existing IDs and project citation contract; do not invent story IDs.
+The Story Test Plan owns the mapping, not another file. Names and tags help
+discover coverage; review still checks meaningful assertions, required runtime
+layers and observed passing results. See the `verification` practices for run
+provenance and conditional supplemental observations.
+
+Test source follows the short rule and allowlist in `workflows/principles.md`
+§Make Intent Explicit: comment lines stay under 1.0% of SLOC; keep only
+URL-backed quirks, `// SAFETY:`, durable `@covers US-<n>-AC<m>` and non-obvious
+`ADR-`/`CONTRACT-`/`TD-` anchors, minimal public-boundary API docs, legal/build
+directives, and reasoned suppressions with proven evidence (fix code or types
+first). Durable anchors only: move tracker/bead IDs, slices, waves, batches,
+milestones, review rounds, "Finding N", PR/item numbers and change history to
+the commit or tracker. Ban narration, workaround or "do not remove" prose,
+rationale prose, dividers, commented-out code or tests (delete them; Git keeps
+history), unlinked TODO/FIXME/HACK and signature-echo docstrings.
 
 ### Test data
 - Factory functions with sensible defaults:
   ```
-  createTestUser({ role: "admin" })  // everything else has defaults
+  createTestUser({ role: "admin" })
   ```
 - Faker-generated values for strings, numbers, dates, emails, addresses
 - Deterministic seeds: set per-test seed, log on failure for replay

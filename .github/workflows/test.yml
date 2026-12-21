@@ -126,6 +126,9 @@ jobs:
       - name: Validate requirement-linked verification contracts
         run: uv run --locked python tests/test_verification_contract.py
 
+      - name: Validate comment and suppression standard gate fixtures
+        run: uv run --locked python tests/test_comment_standard.py
+
       - name: Validate plan execution and tracker opt-in contracts
         run: uv run --locked python tests/test_plan_execution.py
 

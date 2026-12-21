@@ -30,14 +30,14 @@ language-runtime
 - Gates: `cargo clippy --workspace --all-targets --no-deps -- -D warnings`, `cargo fmt --all -- --check`, `cargo deny check` (licenses, advisories, registries), `cargo machete`.
 - Run repo-owned Rust commands via a pinned-toolchain wrapper; never rely on ambient `rustc`/`cargo` on `PATH`.
 - Every crate sets `[lints] workspace = true` and consumes deps via `{ workspace = true }`.
-- `unsafe` blocks require `// SAFETY:` + local `#[allow(unsafe_code)]`; no `.unwrap()` in libs (`?`/explicit handling); `///` docs on public API.
+- `unsafe` blocks require a `// SAFETY:` precondition and a local `#[expect(unsafe_code, reason = "...")]` where needed; no `.unwrap()` in libs (`?`/explicit handling); `///` docs only on externally consumed public API.
 - Build one central `Config` (`config.rs`, typed defaults/required) once in `main` and pass in — no `std::env::var`/`env::vars` outside config module, no global singletons in libs; fail at startup on missing/invalid config.
 - `twelve-factor` layering: `Default` → `config/default.toml` → `config/<env>.toml` → env (`dotenvy` dev-only, never in libs); `secrecy::SecretString` blocks `Debug`/`Display` leaks.
 
 ## Clippy Lint Policy
 
 - `[workspace.lints.clippy]`: `all`, `pedantic`, `nursery` = `warn`; `unwrap_used`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout` = `deny`. Document workspace `allow` overrides in `Cargo.toml`.
-- `[workspace.lints.rust]`: `unsafe_code`, `unused_must_use` = `deny`; `missing_docs`, `dead_code` = `warn`.
+- `[workspace.lints.rust]`: `unsafe_code`, `unused_must_use` = `deny`; `dead_code` = `warn`; `missing_docs` = `warn` only for externally consumed library crates.
 
 ## Profile Conventions
 
@@ -69,7 +69,7 @@ Agents working in any of these activities inherit the practices below through ru
 - Separate `crates/` (libraries) from `tools/` or `bin/` (binaries/CLIs) in workspace layout
 - Design error types using `thiserror` for library crates; surface errors with `anyhow` in binaries
 - Centralize configuration in one `Config` struct (`#[derive(Deserialize)]`); layering per `twelve-factor` via `figment`: `Serialized::defaults`, `Toml::file("config/default.toml")`, `Toml::file("config/<env>.toml")`, then `Env::prefixed("APP_")`
-- The config module reads `APP_ENV` via `std::env::var` once, before building the `figment` chain, to pick `config/<env>.toml`; that one read is covered by the module's existing `#[allow(clippy::disallowed_methods)]`
+- The config module reads `APP_ENV` via `std::env::var` once, before building the `figment` chain, to pick `config/<env>.toml`; that one read is covered by the module's existing `#[expect(clippy::disallowed_methods, reason = "the sanctioned APP_ENV read selects the config file")]`
 - CLI binaries: `clap` flags (with `#[arg(env = ...)]` only for CLI-only keys, inside the config module) feed the one `Config`
 - Prefer newtypes and strong typing over stringly-typed parameters
 - Concurrent state: prefer `Arc<Mutex<T>>` or `dashmap` for shared state; use `loom` for model-checking critical sections
@@ -78,10 +78,10 @@ Agents working in any of these activities inherit the practices below through ru
 - Run all commands through the pinned-toolchain wrapper script (e.g. `scripts/with-pinned-rust.sh cargo ...`)
 - Every new crate must include `[lints] workspace = true` in its `Cargo.toml`
 - Style: inline format args (`format!("{x}")`), method refs over closures (`.map(String::as_str)`), explicit match arms over wildcards, collapse nested ifs
-- Read configuration only through the injected `Config`; ban `std::env::var` outside the config module (clippy `disallowed_methods`: list `std::env::var`, `std::env::var_os`, `std::env::vars`, and `std::env::vars_os` under `disallowed-methods` in `clippy.toml`; the config module opts out with a local `#[allow(clippy::disallowed_methods)]`)
+- Read configuration only through the injected `Config`; ban `std::env::var` outside the config module (clippy `disallowed_methods`: list `std::env::var`, `std::env::var_os`, `std::env::vars`, and `std::env::vars_os` under `disallowed-methods` in `clippy.toml`; the config module opts out with a local `#[expect(clippy::disallowed_methods, reason = "...")]`)
 - No `println!`/`eprintln!` for operational output — use `tracing` events
 - No `.unwrap()` or `.expect()` in library code; in binary code, only at startup with a clear message
-- `unsafe` blocks: add `// SAFETY:` comment explaining invariants, add local `#[allow(unsafe_code)]`, document in PR
+- `unsafe` blocks: add a `// SAFETY:` precondition comment explaining invariants, use a reasoned local `#[expect(unsafe_code, reason = "...")]` where needed, and record the decision in the design record or ADR
 - Adding a dependency: add to `[workspace.dependencies]` first, reference with `{ workspace = true }`, then run `cargo deny check` and `cargo machete`
 
 ## Testing

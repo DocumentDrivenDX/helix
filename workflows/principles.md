@@ -65,11 +65,40 @@ surface their own health.
 
 Code, configs, and documents should say what they mean. Use descriptive names
 and explicit structure before adding explanation. Prefer concise language-native
-API documentation (docstrings, documentation comments or structured annotations)
-where callers or tooling need a contract. Reserve ordinary comments for rationale,
-constraints or surprising behavior that the code cannot express. Keep design
-rationale in its governing document rather than repeating it throughout source.
-Avoid implicit conventions, magic values and undocumented ordering.
+API documentation only on externally consumed library or SDK interfaces where
+callers or tooling need a contract; no internal, private or test doc comments,
+and no signature echoes. Avoid implicit conventions, magic values and
+undocumented ordering.
+
+Source comments and suppressions follow the comment standard. Target comment
+lines (doc and ordinary) below 1.0% of SLOC per active first-party repo; no
+suppressed lint rule without strong, proven evidence. Keep only:
+
+1. URL-backed external, vendor, protocol, RFC or upstream-issue quirks, one line
+   when possible.
+2. Rust `// SAFETY:` preconditions.
+3. Short machine-checked durable anchors: `@covers US-<n>-AC<m>`; a bare
+   `ADR-`, `CONTRACT-` or `TD-` reference only where non-obvious. No prose
+   essays.
+4. Minimal public-boundary API docs only on externally consumed library or SDK
+   interfaces.
+5. Legal and license headers; build and codegen directives (`//go:generate`,
+   `//go:embed`).
+6. Suppressions with a reason (`#[expect(..., reason = "...")]`, reasoned
+   `nolint` or `eslint-disable`) only where evidence proves the rule is
+   inapplicable or faulty; fix the code or types first.
+
+Durable anchors such as `US-<n>-AC<m>`, `ADR-`, `CONTRACT-` and `TD-` belong in
+short references. Ephemeral execution-diary IDs — tracker or bead IDs, slices,
+waves, batches, milestone or review-round labels, "Finding N", PR or item
+numbers, and "previously/replaced/superseded" history — belong in the commit
+message or runtime tracker, not in source.
+
+Ban narration that restates code; workaround excuses and "do not remove" prose
+(turn the invariant into a type, test or lint); decorative dividers and ASCII
+boxes; commented-out code or tests; unlinked TODO/FIXME/HACK; and docstrings
+that parrot the signature. Keep design rationale in its governing document
+rather than repeating it or writing rationale prose in source.
 
 ### Prefer Reversible Decisions
 
