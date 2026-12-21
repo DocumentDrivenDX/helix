@@ -120,8 +120,8 @@ def safe_publish_dest(repo_root: Path, dest: Path, *protected: Path, allowed: tu
     resolved = dest.resolve()
     if _within(root, resolved):
         raise ValueError(f"refusing to publish over {resolved}: it is the repository root ({root}) or an ancestor of it")
-    granted = any(resolved.is_relative_to(Path(base).resolve()) for base in allowed)
-    if not resolved.is_relative_to(root) and not granted:
+    granted = any(_within(resolved, Path(base).resolve()) for base in allowed)
+    if not _within(resolved, root) and not granted:
         raise ValueError(f"refusing to publish outside the repository: {resolved} is not under {root}")
     for shield in protected:
         guarded = shield.resolve()

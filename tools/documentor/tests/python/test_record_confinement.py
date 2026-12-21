@@ -126,6 +126,19 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
             self.assertTrue((root / ".git" / "HEAD").is_file())
 
+    def test_record_accepts_the_repository_under_another_spelling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp))
+            other = root.parent / "REPO"
+            if not other.is_dir():
+                self.skipTest("case-sensitive filesystem: another spelling is another directory")
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(other / "out" / "record")]), 0)
+            self.assertTrue((root / "out" / "record" / "_index.md").is_file())
+            for dest in (other, other / "docs", other / "docs/helix/record"):
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 1, dest)
+            self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
+            self.assertTrue((root / "SENTINEL.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
