@@ -153,6 +153,26 @@ def check_bundle(bundle: Path) -> None:
         )
 
 
+def _upload_files(bundle: Path) -> list[Path]:
+    """Regular files of a bundle, refusing symlinks and escape routes.
+
+    `rglob` + `is_file()` would follow a symlink member and upload its target
+    bytes; instead refuse outright. Also refuses anything whose resolved path
+    leaves the bundle root. Legitimate bundles are unaffected.
+    """
+    root = bundle.resolve()
+    files = []
+    for p in sorted(bundle.rglob("*")):
+        if p.is_symlink():
+            fail(3, f"refusing to upload symlink in bundle: {p}")
+        if not p.is_file():
+            continue
+        if not p.resolve().is_relative_to(root):
+            fail(3, f"refusing to upload {p}: resolves outside the bundle ({root})")
+        files.append(p)
+    return files
+
+
 def main() -> int:
     args = parse_args()
     check_env()
@@ -177,8 +197,8 @@ def main() -> int:
     print(f"target: {target}")
     print(f"bundle: {bundle}")
 
-    # Collect files relative to bundle root.
-    files = [p for p in bundle.rglob("*") if p.is_file()]
+    # Collect files relative to bundle root, refusing symlinks and escapes.
+    files = _upload_files(bundle)
     if not files:
         fail(3, f"bundle has no files: {bundle}")
 
