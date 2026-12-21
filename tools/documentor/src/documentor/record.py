@@ -8,8 +8,8 @@ writes one page per file under the site's record section (`publish.site.record_d
 dropped from URLs. Each page shows its source's front matter as its "Source identity"; links to
 other published documents become site links, links to other repository files go to the
 repository (`publish.site.repo_url`), local images are copied under `media/`, and PDFs a
-deliverable lists under `authoring.export` are copied beside it; export entries that resolve
-outside the repository are refused.
+deliverable lists under `authoring.export` are copied beside it; export entries and symlinked
+Markdown files that resolve outside the repository are refused.
 
 Deterministic and idempotent: the section is wiped and rebuilt; the same sources give the same
 bytes. `build` runs it when `publish.site.record` is set. The notes on each page, collection, and
@@ -87,8 +87,12 @@ def render_frontmatter(fields: list[tuple[str, str]]) -> str:
     return "\n".join(out) + "\n"
 
 
-def collect_artifacts(source: Path) -> list[dict]:
+def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]:
     """Walk source tree and return a sorted list of artifact records.
+
+    A Markdown file that is a symlink pointing outside the repository is refused with an
+    error rather than published from wherever its target lies; containment is compared by
+    file identity. Symlinks whose target stays inside the repository publish as usual.
 
     Each record:
         {
@@ -110,6 +114,10 @@ def collect_artifacts(source: Path) -> list[dict]:
         for md in sorted(activity_dir.rglob("*.md")):
             if any(part.startswith(".") for part in md.relative_to(activity_dir).parts):
                 continue  # skip scratch/dotfiles (e.g. .plan-codex-review.md)
+            if md.is_symlink() and not _is_within(md.resolve(), (repo_root or source).resolve()):
+                raise ValueError(
+                    f"symlinked artifact outside the repository, refused: {md} -> {os.readlink(md)}"
+                )
             rel = md.relative_to(activity_dir)
             parts = list(rel.parts)
             slug = md.stem
@@ -406,7 +414,7 @@ def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Pa
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
 
-    records = collect_artifacts(source)
+    records = collect_artifacts(source, opts["repo_root"])
     if not records:
         print(f"WARN: no markdown files found under {source}", file=sys.stderr)
 

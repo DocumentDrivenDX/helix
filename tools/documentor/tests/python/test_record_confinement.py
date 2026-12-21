@@ -138,6 +138,37 @@ class RecordConfinementTests(unittest.TestCase):
                 self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 1, dest)
             self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
             self.assertTrue((root / "SENTINEL.md").is_file())
+    def test_record_refuses_symlinked_artifacts_that_escape_the_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+
+            # A .md symlink under the HELIX root whose target lies outside the repository:
+            # refused; no page is published and nothing leaks into the record section.
+            root = make_repo(tmp / "repo")
+            secret = tmp / "secret.md"
+            secret.write_text("# Private\noutside content\n")
+            (root / "docs/helix/01-frame/leak.md").symlink_to(secret)
+            dest = root / "out" / "record"
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 1)
+            self.assertFalse((dest / "leak.md").exists())
+            self.assertTrue((root / "SENTINEL.md").is_file())
+
+            # An absolute-path symlink leaving the repository is refused the same way.
+            root = make_repo(tmp / "absolute")
+            (root / "docs/helix/02-design").mkdir()
+            (root / "docs/helix/02-design/drift.md").symlink_to(Path(tmp) / "elsewhere" / "doc.md")
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(root / "out" / "record")]), 1)
+            self.assertFalse((root / "out" / "record" / "drift.md").exists())
+
+            # Legitimate behaviour stays: an in-repo symlink still publishes its target,
+            # and a plain file next to one is unaffected.
+            root = make_repo(tmp / "in-repo")
+            real = root / "docs" / "helix" / "01-frame" / "real.md"
+            real.write_text("# Real\n")
+            (root / "docs/helix/01-frame/alias.md").symlink_to(real)
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(root / "out" / "record")]), 0)
+            self.assertIn("Real", (root / "out" / "record" / "alias.md").read_text())
+            self.assertTrue((root / "out" / "record" / "prd.md").is_file())
 
 
 if __name__ == "__main__":
