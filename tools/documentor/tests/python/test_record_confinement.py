@@ -200,6 +200,38 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertFalse((root / "out" / "record" / "prd.md").exists())
             self.assertTrue((root / "SENTINEL.md").is_file())
 
+    def test_record_refuses_links_into_git_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for what in ("artifact", "image", "export"):
+                root = make_repo(tmp / what)
+                (root / ".git").mkdir()
+                (root / ".git/private.md").write_text("# Private\n")
+                frame = root / "docs/helix/01-frame"
+                if what == "artifact":
+                    (frame / "leak.md").symlink_to(root / ".git/private.md")
+                elif what == "image":
+                    (frame / ".git").mkdir()
+                    (frame / ".git/private.svg").write_text("<svg/>")
+                    (frame / "prd.md").write_text("# PRD\n![x](.git/private.svg)\n")
+                else:
+                    (frame / "prd.md").write_text("---\nddx:\n  authoring:\n    export:\n      - .git/private.md\n---\n# PRD\n")
+                dest = root / "out" / "record"
+                self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 1, what)
+                self.assertEqual([p.name for p in dest.rglob("*") if p.name.startswith(("leak", "private"))], [], what)
+
+    def test_record_publishes_a_helix_root_shared_from_the_same_git_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            sub = make_repo(tmp)  # tmp/repo plays the subproject
+            top = tmp / "top"
+            (top / ".git").mkdir(parents=True)
+            sub = sub.rename(top / "sub")
+            (sub / "docs/helix").rename(top / "shared")
+            (sub / "docs/helix").symlink_to(top / "shared")
+            self.assertEqual(record.main(["--root", str(sub), "--dest", str(sub / "out" / "record")]), 0)
+            self.assertIn("# PRD", (sub / "out/record/prd.md").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

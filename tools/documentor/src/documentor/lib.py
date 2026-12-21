@@ -109,6 +109,23 @@ def _within(path: Path, base: Path) -> bool:
     return any(same(candidate) for candidate in (path, *path.parents))
 
 
+def git_boundary(root: Path) -> Path:
+    """The git repository holding `root` (the nearest directory at or above it with `.git`), else
+    `root`: a subproject may share files with the rest of its repository."""
+    root = root.resolve()
+    return next((p for p in (root, *root.parents) if (p / ".git").exists()), root)
+
+
+def contained(root: Path, path: Path, what: str) -> Path:
+    """`path` resolved, when what it names may be published: inside the git repository holding
+    `root`, and not under `.git`. Raises ValueError otherwise."""
+    boundary = git_boundary(root)
+    resolved = path.resolve()
+    if not _within(resolved, boundary) or ".git" in (p.lower() for p in resolved.parts[len(boundary.parts):]):
+        raise ValueError(f"{what} is not inside the repository or is under .git, refused: {path} -> {resolved}")
+    return resolved
+
+
 def safe_publish_dest(repo_root: Path, dest: Path, *protected: Path, allowed: tuple[Path, ...] = ()) -> Path:
     """The destination a command may wipe and rebuild (the record's section): it must resolve
     strictly inside the repository root — never the repository root itself, one of its parents, or

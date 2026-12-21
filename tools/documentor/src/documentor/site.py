@@ -42,7 +42,7 @@ import yaml
 
 from documentor import theme as project_theme
 from documentor.check import parse_page
-from documentor.lib import FENCE, catalog, audiences, config_of, find_root, load_audience, load_traits, publish_out, resolved_delegates
+from documentor.lib import FENCE, catalog, audiences, config_of, contained, find_root, git_boundary, load_audience, load_traits, publish_out, resolved_delegates
 
 # A link or image; a link's text may hold an image (`[![alt](img.svg)](img.svg)`), rewritten too.
 LINK = re.compile(r"(!?\[(?:[^\[\]]|!\[[^\]]*\]\([^)]*\))*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
@@ -152,6 +152,7 @@ def ordered_pages(out: Path, audience_id: str, audience: dict, extra: list) -> l
 def collect(root: Path, config: dict) -> list[tuple[str, dict, list[tuple[str, Path, dict]]]]:
     publish = config.get("publish") or {}
     out = root / publish_out(config)
+    contained(root, out, "publish.out")
     traits = load_traits(config, root, publish.get("traits") or [])
     sections = []
     for audience_id in audiences(config):
@@ -160,7 +161,11 @@ def collect(root: Path, config: dict) -> list[tuple[str, dict, list[tuple[str, P
         for trait in traits:
             extra += [{k: v for k, v in page.items() if k not in ("audience", "flow")}
                       for page in trait.get("pages") or [] if page.get("audience", page.get("flow")) == audience_id]
-        sections.append((audience_id, audience, ordered_pages(out, audience_id, audience, extra)))
+        contained(root, out / audience_id, "audience folder")
+        pages = ordered_pages(out, audience_id, audience, extra)
+        for _, path, _ in pages:
+            contained(root, path, "guide page")
+        sections.append((audience_id, audience, pages))
     return sections
 
 
@@ -219,8 +224,15 @@ class Linker:
         suffix = f"#{anchor}" if hash_ else ""
         if resolved in self.published:
             return self.published[resolved] + suffix
-        if resolved.suffix.lower() in ASSET_SUFFIXES and resolved.is_file():
-            relative = resolved.relative_to(self.root)
+        asset = resolved.suffix.lower() in ASSET_SUFFIXES and resolved.is_file()
+        if not asset and not (self.repo_url and resolved.exists()):
+            return raw
+        contained(self.root, resolved, "linked file")
+        # A file the project shares from elsewhere in its repository is named from the repository.
+        shared = not resolved.is_relative_to(self.root)
+        relative = resolved.relative_to(git_boundary(self.root) if shared else self.root)
+        if asset:
+            relative = Path("_repository") / relative if shared else relative
             destination = self.static_dir / "files" / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             url = f"{self.prefix}/files/{relative.as_posix()}"
@@ -232,10 +244,8 @@ class Linker:
             else:
                 shutil.copy2(resolved, destination)
             return url + suffix
-        if self.repo_url and resolved.exists():
-            kind = "tree" if resolved.is_dir() else "blob"
-            return f"{self.repo_url}/{kind}/{self.branch}/{resolved.relative_to(self.root).as_posix()}{suffix}"
-        return raw
+        kind = "tree" if resolved.is_dir() else "blob"
+        return f"{self.repo_url}/{kind}/{self.branch}/{relative.as_posix()}{suffix}"
 
     def rewrite(self, page: Path, body: str) -> str:
         fences: list[str] = []
@@ -257,7 +267,7 @@ def show_visuals(root: Path, config: dict, body: str) -> str:
     """A page's ```visual id=…``` blocks drawn inline, when the project draws its visuals."""
     from documentor import visuals
 
-    return visuals.embed(body, visuals.directory(root, config)) if visuals.enabled(config) else body
+    return visuals.embed(body, visuals.directory(root, config), root) if visuals.enabled(config) else body
 
 
 def front_matter(data: dict) -> str:
@@ -379,6 +389,7 @@ def presentations(root: Path, config: dict, site: Path, weight: int, hextra: boo
 
             page = views_dir(root, config, path) / view.document
             if page.is_file():
+                contained(root, page, "field guide")
                 out.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(page, out / f"{view.id}.html")
                 listed.append({"title": view.title or "Field guide", "url": f"/presentations/{view.id}.html",
@@ -619,6 +630,7 @@ def _build(root: Path, site: Path, run_build: bool, base_url: str | None, target
         return 2
     settings = publish.get("site") or {}
     target = target or settings.get("target") or detect_target(root)
+    collect(root, config)  # refuses pages from outside the repository before anything is written
     # The sections the guide does not write: the record and the project's own generated sections
     # go in first, so a Hugo build sees them; a new site is rebuilt by its scaffold, so they follow it.
     if target in ("hugo",):

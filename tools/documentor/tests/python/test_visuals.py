@@ -181,7 +181,7 @@ class WriteCheckEmbedTests(unittest.TestCase):
             body = ("Text.\n\n```visual id=shop-stack\nsource: architecture-model.toml#stack\n```\n\n"
                     "<!-- architecture-view: deployment -->\n```mermaid\nflowchart LR\n```\n<!-- /architecture-view -->\n"
                     "\n```visual id=absent\nsource: x\n```\n")
-            shown = visuals.embed(body, out)
+            shown = visuals.embed(body, out, root)
             self.assertIn('<figure class="visual" id="visual-shop-stack">', shown)
             self.assertIn('<figure class="visual" id="visual-shop-deployment">', shown)
             self.assertNotIn("```mermaid", shown, "a generated view is drawn, not left as Mermaid, on the site")

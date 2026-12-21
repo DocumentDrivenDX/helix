@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import posixpath
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ from urllib.parse import urlencode
 
 import yaml
 
-from documentor.lib import config_of, find_root, helix_root, publish_out, plan
+from documentor.lib import config_of, contained, find_root, helix_root, publish_out, plan
 from documentor.record import split_frontmatter
 
 BROWSER_VERSION = "2.0.0"
@@ -31,6 +32,13 @@ def local(root: Path, raw: str) -> Path:
     if Path(raw).is_absolute() or not path.is_relative_to(root.resolve()):
         raise ValueError(f"schema path must stay inside the repository: {raw}")
     return path
+
+
+def source(root: Path, raw: str) -> Path:
+    """A file the project reads: relative, and inside its git repository after symlink resolution."""
+    if Path(raw).is_absolute():
+        raise ValueError(f"schema path must stay inside the repository: {raw}")
+    return contained(root, root / raw, f"schema path {raw}")
 
 
 def references(page: Path, root: Path) -> list[dict]:
@@ -52,7 +60,7 @@ def references(page: Path, root: Path) -> list[dict]:
                 raise ValueError(f"{page}: schema reference needs a nonempty string {key}")
         if ref["schemaFormat"] not in FORMATS:
             raise ValueError(f"{page}: unsupported schemaFormat {ref['schemaFormat']}")
-        path = local(root, ref["path"])
+        path = source(root, ref["path"])
         if path.suffix not in (".json", ".yaml", ".yml") or not path.is_file():
             raise ValueError(f"{page}: missing JSON/YAML schema: {ref['path']}")
         if path.stat().st_size > 4_000_000:
@@ -87,22 +95,22 @@ def references(page: Path, root: Path) -> list[dict]:
 
 
 def discover(root: Path, config: dict) -> list[dict]:
-    sources = {local(root, helix_root(config)), local(root, publish_out(config))}
+    sources = {source(root, helix_root(config)), source(root, publish_out(config))}
     entries: dict[str, dict] = {}
     from documentor.site import collect
 
-    pages = {page for source in sources for page in source.rglob("*.md")
-             if not any(p.startswith(".") for p in page.relative_to(source).parts)}
+    pages = {page for folder in sources for page in folder.rglob("*.md")
+             if not any(p.startswith(".") for p in page.relative_to(folder).parts)}
     pages.update(path for _, _, published in collect(root, config) for _, path, _ in published)
-    pages.update(local(root, page.path) for page in plan(config, root)
-                 if page.work == "existing" and local(root, page.path).is_file())
+    pages.update(source(root, page.path) for page in plan(config, root)
+                 if page.work == "existing" and source(root, page.path).is_file())
     for page in sorted(pages):
-        local(root, page.relative_to(root).as_posix())
+        contained(root, page, "page")
         for ref in references(page, root):
             identity = ref["id"] + "@" + ref["version"]
-            path = local(root, ref["path"])
+            path = source(root, ref["path"])
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            owner = page.relative_to(root).as_posix()
+            owner = Path(os.path.relpath(page, root)).as_posix()
             entry = {"id": identity, "title": ref["title"], "category": "design",
                      "path": ref["path"], "format": "json" if path.suffix == ".json" else "yaml",
                      "schemaFormat": ref["schemaFormat"], "url": f"sources/{digest}{path.suffix}",
@@ -124,7 +132,7 @@ def discover(root: Path, config: dict) -> list[dict]:
 
         for path, table in tables(root):
             identity = "tablespec:" + table["table_name"] + "@" + str(table["version"])
-            digest = hashlib.sha256(local(root, path).read_bytes()).hexdigest()
+            digest = hashlib.sha256(source(root, path).read_bytes()).hexdigest()
             suffix = Path(path).suffix
             entry = {"id": identity, "title": table["table_name"], "category": "tables",
                      "path": path, "format": "yaml", "schemaFormat": "tablespec",

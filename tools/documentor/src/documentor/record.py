@@ -19,7 +19,6 @@ are filled in), so a project words its record as it wishes.
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import shutil
 import sys
@@ -90,10 +89,10 @@ def render_frontmatter(fields: list[tuple[str, str]]) -> str:
 def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]:
     """Walk source tree and return a sorted list of artifact records.
 
-    A Markdown file whose resolved path lies outside the repository is refused with an error
-    rather than published from wherever its target lies: the file itself may be a symlink, or an
-    ancestor directory (an activity folder or the flow root) may be one. Containment is compared
-    by file identity, so in-repo symlinks and case-variant spellings publish as usual.
+    A Markdown file whose resolved path lies outside the git repository, or under `.git`, is
+    refused with an error rather than published from wherever its target lies: the file itself may
+    be a symlink, or an ancestor directory (an activity folder or the flow root) may be one.
+    Containment is compared by file identity, so in-repo symlinks and case-variant spellings publish as usual.
 
     Each record:
         {
@@ -107,6 +106,8 @@ def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]
           "superseded_by": str | None,   # ddx.superseded_by, shown in the collection index
         }
     """
+    from documentor.lib import contained
+
     records: list[dict] = []
     for activity_key, activity_label in ACTIVITIES.items():
         activity_dir = source / activity_key
@@ -117,11 +118,7 @@ def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]
                 continue  # skip scratch/dotfiles (e.g. .plan-codex-review.md)
             # Check every artifact's resolved path, not just a final-component link: an
             # activity folder or the flow root may itself be a symlink leaving the repository.
-            resolved = md.resolve()
-            if not _is_within(resolved, (repo_root or source).resolve()):
-                raise ValueError(
-                    f"artifact resolving outside the repository, refused: {md} -> {resolved}"
-                )
+            contained(repo_root or source, md, "artifact")
             rel = md.relative_to(activity_dir)
             parts = list(rel.parts)
             slug = md.stem
@@ -168,6 +165,8 @@ def publish_images(records: list[dict], source: Path, dest: Path, prefix: str) -
     Only image files beneath the artifact root qualify. Mapping links and images
     to the same asset lets readers download editable SVGs alongside PNG previews.
     """
+    from documentor.lib import contained
+
     images: dict[Path, str] = {}
     for rec in records:
         for match in LINK_RE.finditer(rec["src"].read_text(encoding="utf-8")):
@@ -181,6 +180,7 @@ def publish_images(records: list[dict], source: Path, dest: Path, prefix: str) -
                 rel = image.relative_to(source.resolve())
             except ValueError:
                 continue
+            contained(source, image, "image")
             out = dest / "media" / rel
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(image, out)
@@ -247,15 +247,6 @@ def export_paths(src_fm: str) -> list[str]:
     return EXPORT_ITEM_RE.findall(m.group(1))
 
 
-def _is_within(path: Path, root: Path) -> bool:
-    """Whether `path` is `root` or lies under it, compared by file identity.
-
-    A case-insensitive filesystem accepts several spellings of one directory, so
-    comparing path text would refuse files that are inside the repository.
-    """
-    return any(os.path.exists(p) and os.path.samefile(p, root) for p in (path, *path.parents))
-
-
 def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix: str, blob: str) -> list[tuple[str, str]]:
     """Copy browser-viewable renders (PDF) beside the page; return (label, url) links.
 
@@ -263,22 +254,25 @@ def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix:
     directory (a Hugo branch bundle publishes it as-is) under a lowercase name
     so the link matches Hugo's lowercased URLs. Other export formats link to
     the repository. Missing files are skipped without a link. Every entry must
-    resolve inside the repository: an absolute entry or one that walks out of
-    the repo root (by `..` or a symlink) is refused with an error rather than
-    copied from outside the repository. An in-repo symlink keeps the entry's own
+    resolve inside the git repository: an absolute entry, one that walks out of
+    it (by `..` or a symlink), or one under `.git` is refused with an error rather
+    than copied. An in-repo symlink keeps the entry's own
     name, so `deck.pdf -> blob123` still publishes as a PDF.
     """
+    from documentor.lib import contained
+
     links: list[tuple[str, str]] = []
     for rel in export_paths(src_fm):
         src = repo_root / rel
         # Resolve only for the containment check; keep the unresolved name so an
         # in-repo symlink named for its format (deck.pdf -> blob123) still publishes
         # as that format.
-        if PurePosixPath(rel).is_absolute() or not _is_within(src.resolve(), repo_root):
+        if PurePosixPath(rel).is_absolute():
             raise ValueError(
                 f"authoring.export entry outside the repository, refused: {rel!r} "
                 f"(in {rec['src']})"
             )
+        contained(repo_root, src, f"authoring.export entry {rel!r} (in {rec['src']})")
         if not src.is_file():
             continue
         if src.suffix.lower() == ".pdf" and rec["collection"]:
