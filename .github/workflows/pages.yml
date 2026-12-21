@@ -42,7 +42,7 @@ jobs:
         run: |
           if [ "$EVENT" != workflow_run ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           files=$(gh api "repos/$GITHUB_REPOSITORY/compare/${SHA}^...${SHA}" --jq '.files[].filename')
-          site='^(website/|docs/website/|docs/helix/|docs/guide/|docs/demos/|scripts/demos/|tools/documentor/|\.innsigle/|\.vale/|\.vale\.ini$|\.helix\.yml$|scripts/(generate-reference|publish-resources|check-website-links|helix_validate_artifact_meta|innsigle-seal|innsigle-cli)\.(py|sh)$|tests/validate-(website-generated|innsigle)\.sh$|workflows/activities/.*/artifacts/|\.github/workflows/pages\.yml$)'
+          site='^(website/|docs/website/|docs/helix/|docs/guide/|docs/demos/|scripts/demos/|tools/documentor/|\.innsigle/|\.vale/|\.vale\.ini$|\.helix\.yml$|scripts/(generate-reference|publish-resources|check-website-links|helix_validate_artifact_meta|innsigle-seal|innsigle-cli)\.(py|sh)$|tests/validate-(website-generated|innsigle)\.sh$|workflows/activities/.*/artifacts/|workflows/concerns/|workflows/modes/|skills/helix/SKILL\.md$|\.github/workflows/pages\.yml$)'
           n=$(printf '%s\n' "$files" | grep -Ec "$site" || true)
           echo "deploy=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 

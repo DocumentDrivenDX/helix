@@ -1,7 +1,7 @@
 # HELIX development tasks
 
 # Run all tests
-test: test-python-policy test-release-version test-publish-plugin test-verification-contract test-comment-standard test-ux-governance test-plan-execution test-modularity test-agent-diagnostics test-formal-methods test-deploy-artifacts test-skills test-profiles test-plugin-package test-plugin-catalog-resolution test-genie-bundle test-install-consistency test-surface-leakage test-microsite-doctrine test-context-digests test-evolve-impact test-validate-instance test-validate-deliverable test-headline-sync test-deck-render test-demos test-innsigle test-eval-checks
+test: test-python-policy test-release-version test-publish-plugin test-verification-contract test-comment-standard test-ux-governance test-plan-execution test-modularity test-agent-diagnostics test-formal-methods test-deploy-artifacts test-skills test-profiles test-plugin-package test-plugin-catalog-resolution test-genie-bundle test-install-consistency test-surface-leakage test-microsite-doctrine test-context-digests test-evolve-impact test-validate-instance test-validate-deliverable test-headline-sync test-deck-render test-demos test-innsigle test-eval-checks test-ci-workflow-coverage
 
 # documentor (tools/documentor), the host tool behind the guide mode: its own suite and the
 # packaged catalog's match with workflows/. CI runs it in the documentor job of .github/workflows/test.yml.
@@ -212,3 +212,7 @@ test-python-policy:
 # Release versions and publication ordering regression checks
 test-release-version:
     uv run --locked python tests/test_release_version.py
+
+# CI workflow path and aggregate coverage (PR Test job runs just test; site triggers concerns/modes)
+test-ci-workflow-coverage:
+    uv run --locked python tests/test_ci_workflow_coverage.py

@@ -58,7 +58,7 @@ jobs:
   test:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,68 +86,14 @@ jobs:
           git config --global user.email "ci@helix.dev"
           git config --global user.name "HELIX CI"
 
-      - name: Validate that Python runs through uv and that code stays optional
-        run: uv run --locked python tests/test_python_policy.py
-
-      - name: Validate release versioning
-        run: uv run --locked python tests/test_release_version.py
-
-      - name: Validate marketplace publishing
-        run: uv run --locked python tests/test_publish_plugin.py
-
-      - name: Validate deploy artifact graph
-        run: bash tests/validate-deploy-artifacts.sh
-
-      - name: Validate headline rules stay in sync with sloptimizer
-        run: bash tests/validate-headline-sync.sh
-
-      - name: Validate deliverable scripts
-        run: bash tests/validate-deliverable.sh
-
-      - name: Validate skill packages
-        run: bash tests/validate-skills.sh
-
-      - name: Validate evolve impact tracing
-        run: bash tests/validate-evolve-impact.sh
-
-      - name: Validate generated plugin package
-        run: bash tests/validate-plugin-package.sh
-
-      - name: Validate generated Genie bundle
-        run: bash tests/validate-genie-bundle.sh
-
-      - name: Validate install surfaces and Copilot pointer
-        run: bash tests/validate-install-consistency.sh
-
-      - name: Validate demo session records
-        run: bash tests/validate-demos.sh
-
-      - name: Validate artifact instances against catalog validation blocks
-        run: bash tests/validate-instance.sh
-
-      - name: Validate requirement-linked verification contracts
-        run: uv run --locked python tests/test_verification_contract.py
-
-      - name: Validate comment and suppression standard gate fixtures
-        run: uv run --locked python tests/test_comment_standard.py
+      - name: Run root validation aggregate (just test)
+        run: uv run --with rust-just==1.58.0 just test
 
       - name: Validate comment standard on the pull request diff
         # Same tripwire users get locally: every added line since the merge base
         # with the PR base. Push events carry no PR diff, so this stays off them.
         if: github.event_name == 'pull_request'
         run: uv run --locked --script skills/helix/scripts/check-comments.py --base "origin/${{ github.base_ref }}"
-
-      - name: Validate plan execution and tracker opt-in contracts
-        run: uv run --locked python tests/test_plan_execution.py
-
-      - name: Validate modularity baseline and boundary negative controls
-        run: uv run --locked python tests/test_modularity.py
-
-      - name: Validate OpenTelemetry concern propagation and diagnostic queries
-        run: uv run --locked python tests/test_agent_diagnostics.py
-
-      - name: Validate formal methods propagation and bounded lease model
-        run: uv run --locked python tests/test_formal_methods.py
 
   documentor:
     # documentor (tools/documentor) is the host tool behind HELIX's guide mode. Its suite runs
