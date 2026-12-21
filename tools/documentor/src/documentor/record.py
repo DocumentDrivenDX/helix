@@ -90,9 +90,10 @@ def render_frontmatter(fields: list[tuple[str, str]]) -> str:
 def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]:
     """Walk source tree and return a sorted list of artifact records.
 
-    A Markdown file that is a symlink pointing outside the repository is refused with an
-    error rather than published from wherever its target lies; containment is compared by
-    file identity. Symlinks whose target stays inside the repository publish as usual.
+    A Markdown file whose resolved path lies outside the repository is refused with an error
+    rather than published from wherever its target lies: the file itself may be a symlink, or an
+    ancestor directory (an activity folder or the flow root) may be one. Containment is compared
+    by file identity, so in-repo symlinks and case-variant spellings publish as usual.
 
     Each record:
         {
@@ -114,9 +115,12 @@ def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]
         for md in sorted(activity_dir.rglob("*.md")):
             if any(part.startswith(".") for part in md.relative_to(activity_dir).parts):
                 continue  # skip scratch/dotfiles (e.g. .plan-codex-review.md)
-            if md.is_symlink() and not _is_within(md.resolve(), (repo_root or source).resolve()):
+            # Check every artifact's resolved path, not just a final-component link: an
+            # activity folder or the flow root may itself be a symlink leaving the repository.
+            resolved = md.resolve()
+            if not _is_within(resolved, (repo_root or source).resolve()):
                 raise ValueError(
-                    f"symlinked artifact outside the repository, refused: {md} -> {os.readlink(md)}"
+                    f"artifact resolving outside the repository, refused: {md} -> {resolved}"
                 )
             rel = md.relative_to(activity_dir)
             parts = list(rel.parts)

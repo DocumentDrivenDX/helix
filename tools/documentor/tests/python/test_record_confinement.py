@@ -170,6 +170,36 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertIn("Real", (root / "out" / "record" / "alias.md").read_text())
             self.assertTrue((root / "out" / "record" / "prd.md").is_file())
 
+    def test_record_refuses_symlinked_folders_that_escape_the_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+
+            # An activity folder that is a symlink whose target lies outside the repository:
+            # its Markdown files are refused too, not just final-component links.
+            root = make_repo(tmp / "folder")
+            outside = tmp / "outside-design"
+            outside.mkdir()
+            (outside / "drift.md").write_text("# Drift\nprivate design\n")
+            (root / "docs/helix/02-design").symlink_to(outside)
+            dest = root / "out" / "record"
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 1)
+            self.assertFalse((dest / "drift.md").exists())
+            self.assertTrue((root / "SENTINEL.md").is_file())
+
+            # The flow root itself as a symlink leaving the repository: everything under it
+            # resolves outside and is refused; the checkout stays intact.
+            root = make_repo(tmp / "helix-root")
+            real = tmp / "real-helix"
+            real.mkdir()
+            (real / "01-frame").mkdir()
+            (root / "docs/helix/01-frame/prd.md").rename(real / "01-frame" / "prd.md")
+            (root / "docs/helix/01-frame").rmdir()
+            (root / "docs/helix").rmdir()
+            (root / "docs/helix").symlink_to(real)
+            self.assertEqual(record.main(["--root", str(root), "--dest", str(root / "out" / "record")]), 1)
+            self.assertFalse((root / "out" / "record" / "prd.md").exists())
+            self.assertTrue((root / "SENTINEL.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
