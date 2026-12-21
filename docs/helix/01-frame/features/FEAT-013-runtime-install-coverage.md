@@ -196,10 +196,10 @@ under FEAT-013 act as the implementation work items.
 
 ## Edge Cases and Error Handling
 
-- **Stale DDx snapshot**: After tagging a new release, users running
-  `ddx install helix --force` should refresh past the prior version.
+- **Stale DDx snapshot**: After tagging a new release, users performing a
+  forced skill reinstall should refresh past the prior version.
   The test harness explicitly seeds a stale-version state and verifies
-  that `--force` clears it.
+  that the forced reinstall clears it.
 - **Missing Databricks credentials**: `scripts/install-genie.py` MUST
   fail with a clear, single-line error referencing the required env
   vars (`DATABRICKS_HOST`, `DATABRICKS_TOKEN`) when either is unset.

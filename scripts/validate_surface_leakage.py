@@ -158,7 +158,7 @@ RETIRED_SURFACE_RULES: tuple[RetiredSurfaceRule, ...] = (
 
 
 SCAN_SECTIONS: dict[str, set[str]] = {
-    "prd": {"functional requirements"},
+    "prd": {"functional requirements", "requirements"},
     "feature-specification": {
         "requirements",
         "edge cases and error handling",
@@ -227,23 +227,50 @@ def artifact_type(path: Path, text: str) -> str | None:
     return None
 
 
-def current_sections(lines: list[str]) -> list[str]:
-    sections: list[str] = []
-    active: str | None = None
+FENCE_START = re.compile(r"^ {0,3}```")
+
+
+def heading_chains(lines: list[str]) -> list[tuple[str, ...]]:
+    """Return the active heading chain (parent H2 down to deepest) per line.
+
+    Headings at depth three and deeper join their parent H2 in the chain, so a
+    leak under ``## Requirements`` / ``### Functional Requirements`` resolves
+    against both that shape and the flat ``## Functional Requirements`` shape.
+    Heading tracking ignores fenced code blocks.
+    """
+    chains: list[tuple[str, ...]] = []
+    stack: list[tuple[int, str]] = []
+    fenced = False
     for line in lines:
-        match = re.match(r"^##\s+(.+?)\s*$", line)
-        if match:
-            active = normalize_heading(match.group(1))
-        sections.append(active or "")
-    return sections
+        if FENCE_START.match(line):
+            fenced = not fenced
+            chains.append(tuple(text for _, text in stack))
+            continue
+        if not fenced:
+            match = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
+            if match:
+                level = len(match.group(1))
+                if level == 1:
+                    stack.clear()
+                else:
+                    while stack and stack[-1][0] >= level:
+                        stack.pop()
+                    stack.append((level, normalize_heading(match.group(2))))
+        chains.append(tuple(text for _, text in stack))
+    return chains
 
 
-def should_scan(artifact: str | None, section: str) -> bool:
-    if artifact == "contract":
-        return False
-    if artifact not in SCAN_SECTIONS:
-        return False
-    return section in SCAN_SECTIONS[artifact]
+def scan_section(artifact: str | None, chain: tuple[str, ...]) -> str | None:
+    """Return the deepest scanned heading in the chain, or None when not scanned."""
+    if artifact is None or artifact == "contract":
+        return None
+    sections = SCAN_SECTIONS.get(artifact)
+    if not sections:
+        return None
+    for heading in reversed(chain):
+        if heading in sections:
+            return heading
+    return None
 
 
 def is_contract_reference(line: str) -> bool:
@@ -254,12 +281,12 @@ def validate_file(path: Path) -> list[Finding]:
     text = path.read_text(encoding="utf-8")
     artifact = artifact_type(path, text)
     lines = text.splitlines()
-    sections = current_sections(lines)
+    chains = heading_chains(lines)
     findings: list[Finding] = []
 
     for index, line in enumerate(lines, start=1):
-        section = sections[index - 1]
-        if not should_scan(artifact, section):
+        section = scan_section(artifact, chains[index - 1])
+        if section is None:
             continue
         if is_contract_reference(line):
             continue

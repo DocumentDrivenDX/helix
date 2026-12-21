@@ -33,6 +33,12 @@ grep -Fq "prd-command-fr.md" "$tmp_output" || {
   exit 1
 }
 
+grep -Fq "prd-h3-fr.md" "$tmp_output" || {
+  echo "FAIL: PRD H3-subsection leakage fixture was not reported" >&2
+  cat "$tmp_output" >&2
+  exit 1
+}
+
 grep -Fq "feature-endpoint.md" "$tmp_output" || {
   echo "FAIL: Feature Spec leakage fixture was not reported" >&2
   cat "$tmp_output" >&2
@@ -50,6 +56,9 @@ grep -Fq "td-inline-api.md" "$tmp_output" || {
   cat "$tmp_output" >&2
   exit 1
 }
+
+echo "Checking HELIX's own Frame and Technical Design instances..."
+$validator docs/helix/01-frame docs/helix/02-design/technical-designs
 
 echo "Checking allowed retired-public-surface fixtures..."
 $validator --retired-public-surfaces \
