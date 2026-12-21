@@ -11,8 +11,10 @@ simple**.
 
 - A pattern MUST be introduced only against a **named recurring problem** that
   exists now — duplication to remove, or a real variability/extension point — and
-  the **intent MUST be recorded** (the catalog row in `concern.md` it satisfies,
-  in a code comment, the PR/work-item, or an ADR).
+  the **intent MUST be recorded** in the governing design record or ADR (naming
+  the catalog row in `concern.md` it satisfies). Do not record intent as
+  rationale prose in a source comment or an execution-diary ID; see
+  `workflows/principles.md` §Make Intent Explicit.
 - The pattern chosen MUST match the recorded trigger (use the intent table): use
   Strategy for interchangeable algorithms, Adapter for an interface mismatch,
   Observer for one-to-many change notification, and so on — not whichever pattern
@@ -32,10 +34,14 @@ simple**.
   (e.g. a first-class function or closure for a single-method Strategy; a context
   manager / `with`-block where the language offers one) rather than a verbose
   textbook transliteration. The vocabulary matters; the boilerplate does not.
-- A pattern's name SHOULD appear where it aids the reader (type/class name, a
-  brief comment) so the shared vocabulary is visible — but the name MUST reflect
-  the mechanic actually present (no "StrategyFactory" with a single hardcoded
-  branch).
+- A pattern's name SHOULD appear where it aids the reader (type/class/function
+  name) so the shared vocabulary is visible — but the name MUST reflect the
+  mechanic actually present (no "StrategyFactory" with a single hardcoded
+  branch). Source comments follow the short rule and allowlist in
+  `workflows/principles.md` §Make Intent Explicit: under 1.0% of SLOC,
+  allowlist only, durable anchors only, and reasoned suppressions with proven
+  evidence after fixing code or types; keep rationale prose and the banned
+  noise forms out of source.
 
 ## Staying in your lane
 

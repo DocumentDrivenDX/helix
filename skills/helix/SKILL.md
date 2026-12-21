@@ -239,3 +239,10 @@ work by hand and state which checks were skipped.
   `evolve`, never to direct edits of the pasted code.
 - Operator pushback on a blocker calls for reviewing the relevant artifact and
   evidence before retrying or changing direction.
+- Source comments follow `workflows/principles.md` §Make Intent Explicit: under
+  1.0% of SLOC, allowlist only, durable anchors only, reasoned suppressions
+  with proven evidence after fixing code or types; no narration, workaround or
+  do-not-remove prose, rationale prose, dividers, commented-out code, unlinked
+  TODO or signature echoes. Check with
+  `uv run --locked --script <skill-dir>/scripts/check-comments.py --base <base-rev>` (by hand:
+  `workflows/references/without-scripts.md`).

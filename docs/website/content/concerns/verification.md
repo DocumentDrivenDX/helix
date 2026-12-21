@@ -91,6 +91,17 @@ criterion with `@covers US-<n>-AC<m>`. Add the missing citation to a passing,
 exercising test classified as `UNCITED_COVERAGE`. A citation without a matching
 assertion is `ASSERTED_UNBACKED`.
 
+Source comments follow the short rule and allowlist in `workflows/principles.md`
+§Make Intent Explicit: comment lines stay under 1.0% of SLOC; keep only
+URL-backed quirks, `// SAFETY:`, durable `@covers US-<n>-AC<m>` and non-obvious
+`ADR-`/`CONTRACT-`/`TD-` anchors, minimal public-boundary API docs, legal/build
+directives, and reasoned suppressions with proven evidence (fix code or types
+first). Durable anchors only: move tracker/bead IDs, slices, waves, batches,
+milestones, review rounds, "Finding N", PR/item numbers and change history to
+the commit or tracker. Ban narration, workaround or "do not remove" prose,
+rationale prose, dividers, commented-out code or tests, unlinked TODO/FIXME/HACK
+and signature-echo docstrings.
+
 ## Completion contract
 
 Use test-source `@covers` citations and observed run reports. Other requirement

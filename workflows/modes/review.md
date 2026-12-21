@@ -32,6 +32,32 @@ Answer with evidence; a "no" names the simpler alternative. Do not report the
 review complete until a "no" is resolved or its remaining reason is stated. The
 question adds no review round and raises no spending limit.
 
+## Comment and Suppression Pass
+
+For source changes, run a separate adversarial, read-only pass over the diff's
+comments and suppressions; it reports findings and never edits code. Report
+comment noise: narration that restates code, workaround excuses or "do not
+remove" prose, rationale essays, execution-diary IDs (tracker or bead IDs,
+slices, waves, batches, milestone or review-round labels, "Finding N", PR or
+item numbers, and "previously/replaced/superseded" history), decorative
+dividers and ASCII boxes, commented-out code or tests, unlinked
+TODO/FIXME/HACK, and internal, private or test doc comments or signature
+echoes. Keep only the allowlist in `workflows/principles.md` §Make Intent
+Explicit: URL-backed external/vendor/protocol/RFC/upstream quirks, `// SAFETY:`
+preconditions, short durable anchors (`@covers US-<n>-AC<m>`, non-obvious
+`ADR-`/`CONTRACT-`/`TD-`), minimal public-boundary API docs on externally
+consumed library or SDK interfaces, legal/license headers and build directives,
+and reasoned suppressions. Challenge every new suppression (`#[expect]`,
+`nolint`, `eslint-disable`, `noqa` or equivalent): require a recorded reason
+and evidence that the rule is inapplicable or faulty, prefer fixing the code or
+types, and fail unreasoned suppressions. Challenge every new "do not remove" or
+workaround comment: require the invariant to become a type, test or lint
+instead of prose. Flag comment-line growth toward the under-1.0% of SLOC target
+per active first-party repo. This pass is the authority; the optional tripwire is
+`uv run --locked --script <skill-dir>/scripts/check-comments.py --base <base-rev>` (by
+hand: `workflows/references/without-scripts.md`); its whole-tree audit is
+`--repo-wide` and non-blocking for legacy debt.
+
 ## Source-Code Boundaries
 
 For source changes, review `modularity-and-encapsulation` against Architecture, Contracts, and the project checker evidence. Inspect relevant imports, exports, mutable state/invariants, vendor-type leakage, integration translation and construction ownership. Respect the chosen style and authorized exceptions. Report missing adoption or new violations; do not infer semantics from a populated table.

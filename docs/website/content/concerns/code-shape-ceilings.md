@@ -28,7 +28,7 @@ Mechanical, global **shape gate** bounding function complexity/size, class size,
 ## Constraints
 
 - **Greenfield strict; brownfield ratchets**: new projects apply `practices.md` strict defaults from commit 1. Existing projects cap at current worst, record baselines in `concerns.md`, and lower as code splits.
-- **Global, zero hand-written exceptions**: tree-wide—no per-file ignore, `noqa`, `eslint-disable`, `biome-ignore`, or `# ty: ignore` for complexity/size; split by responsibility (`modularity-and-encapsulation`). Path-exclude generated/vendored code and lockfiles once in the gate script with a comment.
+- **Global, zero hand-written exceptions**: tree-wide—no per-file ignore, `noqa`, `eslint-disable`, `biome-ignore`, or `# ty: ignore` for complexity/size; split by responsibility (`modularity-and-encapsulation`). Path-exclude generated/vendored code and lockfiles once in the gate configuration, not with source comments.
 - **Parameter counts**: review for cohesion (not a default hard cap); evolve operations and update callers rather than adding wrappers, parameter objects, or duplicate methods to dodge limits.
 - **Ceilings only go down** (`workflows/ratchets.md`): raised ceilings or silencers fail the gate; lowering is encouraged after splits.
 - **Single edit-time entry point**: wire one recipe (`just lint` or equivalent) across `PostToolUse`/`Stop`, pre-commit, and CI so gates cannot drift and god objects fail before CI.

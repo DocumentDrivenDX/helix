@@ -90,6 +90,22 @@ A `rev` is `git:<commit>` (7 to 40 hex) or `sha256:<64 hex>`; anything else fail
 - **Check:** find the pinned content. For `git:`, `git cat-file blob <commit>:<file>`. For `sha256:`, the current file if its hash matches, else the first version in `git --literal-pathspecs log --format=%H -- <file>` whose blob hash matches. No content found is missing. If two links pin different content for one file, materialize the first and report the second. Content that differs from the current file is drift; the document keeps its pinned content.
 - **Materialize:** write each pinned content found by Check into the target directory under the source's path.
 
+## check-comments.py
+
+`uv run --locked --script <skill-dir>/scripts/check-comments.py --base <base-rev>` is a tripwire for honest mistakes on added lines, not a proof or a defense against evasion. The review pass in `workflows/modes/review.md` is the authority; native linters own suppression and commented-code enforcement where they exist.
+
+By hand, read the lines added since `git merge-base <base-rev> HEAD`, including staged, unstaged and untracked work. An added comment line passes only if it is a URL reference, `SAFETY:` (Rust, with its continuation lines), `@covers US-<n>-AC<m>`, a bare `ADR-`/`CONTRACT-`/`TD-` reference, a license header, a build or codegen directive or shebang, a suppression carrying a reason or its closer, or an API doc comment on an externally consumed interface. Fail every other comment and every added suppression without a reason. Generated files are out of scope.
+
+The script exits 1 on a failure and 2 when the base or diff cannot be resolved; in CI it also exits 2 when the base contains HEAD. `--repo-wide` audits every line. It needs Git and `uv`, and no packages. It reports how many files it did not check.
+
+It checks recognized forms only:
+
+- Comment markers in common source files, and suppression comments for the linters it knows, with Rust `allow`/`expect`. Annotations and pragmas such as `@Suppress`, `@SuppressWarnings` and `#pragma warning disable`, and docstrings as documentation, are left to review and native linters.
+- `--public-api GLOB` allows `///`, `//!` and `/**` doc comments in matching files; ordinary comments there still fail. The glob is matched with `fnmatch` against the repository-relative path, so `sdk/*` includes every depth. Go has no distinct doc-comment syntax, so review its public docs by hand.
+- It reads one line of a comment suppression at a time. Put a block suppression and its reason on one line; a wrapped block suppression is flagged even with a reason, so confirm it by hand and record it as for string content below.
+- An added comment that contains a URL passes, including a commented-out line with a URL in it; the review pass decides whether it is a real reference.
+- It does not parse multi-line strings: a line inside a docstring, raw string, template or here-document that looks like a comment is flagged. Reword the literal so that line does not start with a comment marker (for example, join separate quoted lines). If the content must be verbatim, confirm by hand that it is string data, record the flagged `path:line` in the review, and complete the check by this by-hand route.
+
 ## check-deliverable.py
 
 Run these over a deck, brief, or one-pager script. Read `deliverables/slide-patterns.yml`, `deliverables/theme.yml`, and the chosen flow in `deliverables/flows/<flow>.yml`. Items are blocking unless marked as warnings.

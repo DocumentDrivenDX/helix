@@ -49,5 +49,5 @@ Do **not** select for thin CRUD, glue scripts, configuration, or read-only/marke
 ## Artifact Impact
 
 Selecting this concern requires these artifacts to change (a selected concern absent from them is drift):
-- Each pattern introduced: a named recurring problem + recorded intent in a code comment or the PR
+- Each pattern introduced: a named recurring problem + recorded intent in the governing design record or ADR (not a source comment)
 - TD: the pattern and the variability/duplication it absorbs at the collaboration point
