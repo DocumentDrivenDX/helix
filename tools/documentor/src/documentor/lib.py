@@ -250,7 +250,7 @@ def wipe(root: Path, path: Path, what: str = "output directory", granted: tuple[
         shutil.rmtree(path)
 
 
-def check_tree(root: Path, path: Path, what: str, granted: tuple[Path, ...] = ()) -> None:
+def check_tree(root: Path, path: Path, what: str, granted: tuple[Path, ...] = (), skip_git: bool = True) -> None:
     """Check a directory and everything in it, following symlinked folders as an outside tool
     (mkdocs, a renderer) that reads or writes it would."""
     stack, seen = [path], set()
@@ -261,7 +261,7 @@ def check_tree(root: Path, path: Path, what: str, granted: tuple[Path, ...] = ()
             continue
         seen.add(real)
         for entry in real.iterdir():
-            if entry.name == ".git":
+            if skip_git and entry.name == ".git":
                 continue
             if entry.is_dir():
                 stack.append(entry)

@@ -16,7 +16,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from documentor.lib import config_of, helix_root, is_contained, project_of, read_text
+from documentor.lib import config_of, helix_root, is_contained, operator_grant, project_of, read_text
 
 KINDS = frozenset({"person", "system", "container", "store", "external"})
 STATUSES = frozenset({"built", "placeholder", "decided", "unknown"})
@@ -275,6 +275,9 @@ def project_theme(path: Path, name: str | None = None, root: Path | None = None)
     return theme.drawing_roles(chosen) | {"id": chosen.name}
 
 
+_PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+
+
 def load(path: Path | None = None, root: Path | None = None) -> Model:
     """Read the model; a duplicate id is reported, and the first definition wins."""
     root = root or project_of(path)
@@ -288,6 +291,10 @@ def load(path: Path | None = None, root: Path | None = None) -> Model:
             problems.append(f"duplicate element id {element.id}")
         elements.setdefault(element.id, element)
     for view in map(_view, raw.get("view", [])):
+        # A view's id names the files written for it, so it may not name a way to another folder.
+        if not (isinstance(view.id, str) and _PLAIN_NAME.fullmatch(view.id)):
+            raise ValueError(f"view id {view.id!r} is not a plain name: use letters, digits, '.', '_', and '-', "
+                             "starting with a letter or digit")
         if view.id in views:
             problems.append(f"duplicate view id {view.id}")
         views.setdefault(view.id, view)
@@ -328,6 +335,9 @@ def _file_evidence_problem(owner: str, item: Evidence, model: Model, root: Path)
             checkout = root
         elif alias in model.repos:
             checkout = root / model.repos[alias]
+            # A checkout may sit beside the project; one spelled inside it may not link out.
+            if not operator_grant(root, checkout) and not is_contained(root, checkout):
+                return f"{owner}: evidence repo {alias!r} is linked outside the repository or under .git"
         else:
             return f"{owner}: unknown evidence repo {alias!r} for {item.path}"
         name = f"{alias}:{item.path}"

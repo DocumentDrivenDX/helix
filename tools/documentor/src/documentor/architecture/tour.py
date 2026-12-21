@@ -155,7 +155,8 @@ def walkthrough(model: am.Model, view: am.View, journey_id: str | None) -> dict:
             "steps": steps, "source": "architecture-model.toml"}
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, granted: tuple[Path, ...] | None = None) -> int:
+    """`granted` is for a caller that composed --out: its own grant replaces the one a typed path gets."""
     parser = argparse.ArgumentParser(prog="documentor tour", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--model", type=Path)
@@ -175,7 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     if any(model.elements[e].tier < 1 for e in view.elements):
         parser.error(f"view {args.view}: every element needs a tier and zone (a deployment view)")
     theme = theme_for(model, args.theme, model_path)
-    granted = operator_grant(root, args.out)
+    if granted is None:
+        granted = operator_grant(root, args.out)
     check_tree(root, args.out, "--out directory", granted)
     make_dirs(root, args.out, "--out directory", granted)
     write_text(root, args.out / "eraser.json", json.dumps(eraser(model, view, theme), indent=1), "walkthrough", granted)

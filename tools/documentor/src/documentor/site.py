@@ -378,10 +378,10 @@ def presentations(root: Path, config: dict, site: Path, weight: int, hextra: boo
     listed = []
     for view in model.views.values():
         if view.present:
-            args = ["--root", str(root), "--model", str(path), "--view", view.id, "--out", str(out / view.id), "--render"]
+            args = ["--root", str(root), "--view", view.id, "--out", str(out / view.id), "--render"]
             args += ["--journey", view.journey] if view.journey else []
             try:
-                status = tour.main(args)
+                status = tour.main(args, granted=granted)
             except SystemExit as stop:
                 status = stop.code or 1
             if status == 0 and (out / view.id / "present.html").is_file():
@@ -548,7 +548,7 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
     sections = collect(root, config)
     # mkdocs copies everything under docs_dir, following symlinks: all of it must be publishable.
     if docs_dir.exists():
-        check_tree(root, docs_dir, "mkdocs docs_dir")
+        check_tree(root, docs_dir, "mkdocs docs_dir", skip_git=False)
     contained(root, docs_dir, "mkdocs docs_dir")
     contained(root, content, "site content directory")
     if content.resolve() == out.resolve() or out.resolve().is_relative_to(content.resolve()):
