@@ -129,6 +129,14 @@ jobs:
       - name: Validate comment and suppression standard gate fixtures
         run: uv run --locked python tests/test_comment_standard.py
 
+      - name: Validate comment standard on the pull request diff
+        # Same tripwire users get locally: every added line since the merge base
+        # with the PR base. Push events carry no PR diff, so this stays off them.
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=50 origin "+${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+          uv run --locked --script skills/helix/scripts/check-comments.py --base "origin/${{ github.base_ref }}"
+
       - name: Validate plan execution and tracker opt-in contracts
         run: uv run --locked python tests/test_plan_execution.py
 
