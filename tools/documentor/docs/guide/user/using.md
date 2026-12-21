@@ -4,7 +4,7 @@
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/write.py sha256:208f5a662b7501e4 -->
-<!-- helix:source src/documentor/site.py sha256:76522ed25af0e104 -->
+<!-- helix:source src/documentor/site.py sha256:60bd9b82fbedcf7c -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->

@@ -12,7 +12,7 @@
 <!-- helix:source src/documentor/__init__.py sha256:d7a10b0cbd0713d9 -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
-<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source src/documentor/catalog/ux-builder/README.md sha256:6b885638317975c7 -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->

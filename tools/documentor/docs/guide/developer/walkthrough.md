@@ -2,7 +2,7 @@
 <!-- helix:gap artifact:architecture -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/check.py sha256:2ec5ad360a0f527e -->
-<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
 <!-- helix:source src/documentor/generate.py sha256:9ed3906b7fe2bc36 -->
 <!-- helix:source src/documentor/visuals.py sha256:390047e996a626ec -->
 <!-- helix:source tests/python/test_visuals.py sha256:57cb84573b68f713 -->
@@ -18,7 +18,7 @@
 <!-- helix:source tests/python/test_generators_ops.py sha256:7b51edcbc2916d4e -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
 <!-- helix:source src/documentor/schemas.py sha256:6db23e6c01b889bc -->
-<!-- helix:source src/documentor/site.py sha256:76522ed25af0e104 -->
+<!-- helix:source src/documentor/site.py sha256:60bd9b82fbedcf7c -->
 <!-- helix:source tests/python/test_schemas.py sha256:fed68ae9a073185b -->
 # Request walkthrough
 

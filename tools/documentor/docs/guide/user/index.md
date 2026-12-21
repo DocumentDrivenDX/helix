@@ -4,7 +4,7 @@
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
 <!-- helix:source src/documentor/cli.py sha256:bcbb7f5d381b0a08 -->
 <!-- helix:source src/documentor/detect.py sha256:376f1dd87ec38e48 -->
-<!-- helix:source src/documentor/lib.py sha256:5db149c5af59118b -->
+<!-- helix:source src/documentor/lib.py sha256:a4776cbebb5f620d -->
 <!-- helix:source src/documentor/report.py sha256:00e2b834655b497b -->
 # Getting started
 
