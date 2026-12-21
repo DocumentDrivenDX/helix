@@ -5,6 +5,8 @@ import re
 
 import yaml
 
+from documentor.lib import contained, read_text
+
 
 def tables(root: Path) -> list[tuple[str, dict]]:
     from documentor.generate import _tracked
@@ -19,7 +21,7 @@ def tables(root: Path) -> list[tuple[str, dict]]:
         if not path.resolve().is_relative_to(root.resolve()):
             continue  # Discovery never follows links into unrelated external files.
         # Identify candidates without loading unrelated lockfiles or API specs.
-        with path.open(encoding="utf-8") as source:
+        with contained(root, path, "table source").open(encoding="utf-8") as source:
             markers = set()
             for line in source:
                 if re.match(r"^table_name:", line):
@@ -34,7 +36,7 @@ def tables(root: Path) -> list[tuple[str, dict]]:
             continue
         if path.stat().st_size > 4_000_000:
             raise ValueError(f"UMF table exceeds browser 4 MB limit: {path}")
-        text = path.read_text(encoding="utf-8")
+        text = read_text(root, path, "table source")
         if not re.search(r"^table_name:", text, re.M):
             continue
         value = yaml.safe_load(text)

@@ -41,6 +41,8 @@ try:
 except ImportError:  # Python 3.10 and older
     import tomli as tomllib  # type: ignore[no-redef]
 
+from documentor.lib import contained, is_contained, operator_grant, read_text, write_text
+
 DEFAULT_MODEL = "docs/helix/02-design/architecture-model.toml"
 
 
@@ -94,11 +96,11 @@ def read_model(entry: dict, host: str, fetch: bool, cache: Path) -> tuple[str, s
     if entry.get("path") and not fetch:
         root = Path(entry["path"]).expanduser()
         file = root / model
-        if not file.is_file():
+        if not file.is_file() or not is_contained(root, file):
             return None
         commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
                                 capture_output=True, text=True).stdout.strip() or "worktree"
-        return file.read_text(encoding="utf-8"), commit
+        return read_text(root, file, "architecture model"), commit
     branch = entry.get("branch", "main")
     try:
         commit = gh(host, f"repos/{entry['repo']}/commits/{branch}")["sha"][:8]
@@ -106,8 +108,7 @@ def read_model(entry: dict, host: str, fetch: bool, cache: Path) -> tuple[str, s
     except (subprocess.CalledProcessError, KeyError):
         return None
     text = base64.b64decode(content["content"]).decode("utf-8")
-    (cache / entry["id"]).mkdir(parents=True, exist_ok=True)
-    (cache / entry["id"] / "architecture-model.toml").write_text(text, encoding="utf-8")
+    write_text(cache, cache / entry["id"] / "architecture-model.toml", text, "model cache")
     return text, commit
 
 
@@ -301,7 +302,8 @@ def review_page(args, config: dict) -> int:
     if not args.out.is_file():
         print(f"documentor estate write --review: {args.out} does not exist; write it first", file=sys.stderr)
         return 2
-    page = args.out.read_text(encoding="utf-8")
+    project = args.config.parent
+    page = read_text(project, args.out, "estate page", operator_grant(project, args.out))
     start = page.find("\n## ")
     end = page.rfind("\n<details>\n<summary>The models behind this page</summary>")
     body = page[start:end if end > 0 else None].strip()
@@ -321,7 +323,7 @@ def review_page(args, config: dict) -> int:
                 print(f"  {line[2:].strip()}", file=sys.stderr)
         return 1
     page = re.sub(r"reviewed=\S+;", f"reviewed={date.today().isoformat()}/agent-{reviewer};", page, count=1)
-    args.out.write_text(page, encoding="utf-8")
+    write_text(project, args.out, page, "estate page", operator_grant(project, args.out))
     print(f"{args.out}: passed by {reviewer}")
     return 0
 
@@ -367,8 +369,7 @@ def write_page(args, config: dict, systems: dict[str, System], pairs, findings: 
                        *( [config["takeaway"], ""] if config.get("takeaway") else []),
                        landscape, "", body.strip(), "",
                        "<details>", "<summary>The models behind this page</summary>", "", tables.strip(), "", "</details>", ""])
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(page, encoding="utf-8")
+    write_text(args.config.parent, args.out, page, "estate page", operator_grant(args.config.parent, args.out))
     if passed:
         print(f"wrote {args.out} (written by {writer}, passed by {reviewer})")
         return 0
@@ -395,8 +396,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command in ("render", "write") and not args.out and not args.dry_run:
         parser.error(f"{args.command} needs --out")
-    config = tomllib.loads(args.config.read_text(encoding="utf-8"))
-    cache = args.cache or args.config.parent / ".helix" / "estate"
+    project = args.config.parent
+    config = tomllib.loads(read_text(project, args.config, "estate configuration", operator_grant(project, args.config)))
+    cache = args.cache or project / ".helix" / "estate"
+    contained(project, cache, "model cache", operator_grant(project, args.cache))
     findings = Findings()
     systems = load_estate(config, args.fetch, cache, findings)
     pairs = check_claims(systems, findings)
@@ -408,8 +411,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return review_page(args, config) if args.review else write_page(args, config, systems, pairs, findings)
     if args.command == "render":
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(render(config, systems, pairs, findings), encoding="utf-8")
+        write_text(project, args.out, render(config, systems, pairs, findings), "estate page", operator_grant(project, args.out))
         print(f"wrote {args.out} ({len(systems)} systems, {len(pairs)} connections)")
     print(f"{'FAIL' if findings.blocking else 'OK'}: {len(systems)} systems, {findings.blocking} blocking, "
           f"{len(findings.items) - findings.blocking} warnings")

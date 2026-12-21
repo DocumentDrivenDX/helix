@@ -51,6 +51,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import sys
 from collections.abc import Callable
@@ -61,19 +62,9 @@ import yaml
 
 from documentor import __version__, check, detect, generate
 from documentor.lib import (
-    GAP,
-    HEADER,
-    SCHEMA,
-    PagePlan,
-    audiences,
-    config_of,
-    helix_version,
-    set_catalog,
-    incidental,
-    load_traits,
-    plan,
-    publish_out,
-    repository_files,
+    GAP, HEADER, SCHEMA, PagePlan, audiences, config_of, helix_version, set_catalog, incidental,
+    load_traits, plan, publish_out, repository_files, contained, make_dirs, operator_grant,
+    read_text, write_text,
 )
 
 TOOLS = ("check-pages", "stamp", "detect", "generate", "site", "views", "tour", "estate", "deck", "doc", "doctor", "record", "model", "visuals", "schemas")
@@ -103,7 +94,7 @@ def assess(root: Path, config: dict, pages: list[PagePlan]) -> None:
             page.entry["detail"] = ("run `documentor build`" if page.work == "generated"
                                     else "write it (`documentor write`, or HELIX guide mode), then review it")
             continue
-        parsed = check.parse_page(path)
+        parsed = check.parse_page(path, root)
         findings = check.Findings()
         if parsed is None:
             page.entry["state"] = "unadopted" if page.work == "existing" else "missing"
@@ -119,11 +110,11 @@ def assess(root: Path, config: dict, pages: list[PagePlan]) -> None:
             page.entry["state"], page.entry["detail"] = "stale", "; ".join(f["message"] for f in stale[:2])
         elif page.work != "generated" and "reviewed" not in parsed.meta:
             page.entry["state"], page.entry["detail"] = "unreviewed", "evaluate it against its task and sources, then `documentor review`"
-        elif page.work != "generated" and not parsed.meta["reviewed"].endswith("/" + check.body_digest(path)):
+        elif page.work != "generated" and not parsed.meta["reviewed"].endswith("/" + check.body_digest(path, root)):
             page.entry["state"], page.entry["detail"] = "unreviewed", "changed after its evaluation; evaluate it again"
         else:
             page.entry["state"], page.entry["detail"] = "current", ""
-        gaps = GAP.findall(path.read_text(encoding="utf-8"))
+        gaps = GAP.findall(read_text(root, path, "page"))
         if gaps:
             page.entry["gaps"] = gaps
             page.entry["detail"] = "; ".join(filter(None, [page.entry["detail"], f"written without {', '.join(gaps)}"]))
@@ -155,11 +146,11 @@ def views(
     directory = views_dir(root, config, model)
     create = directory != model.parent
     problems = architecture_views.run(
-        check=not write, directory=directory, model_path=model, create=create,
+        check=not write, directory=directory, model_path=model, create=create, root=root,
         report_unverified=report_unverified,
     )
     if write and not problems:
-        problems = architecture_views.run(check=True, directory=directory, model_path=model, create=create)
+        problems = architecture_views.run(check=True, directory=directory, model_path=model, create=create, root=root)
     from documentor import visuals
 
     if visuals.enabled(config) and not problems:
@@ -190,9 +181,8 @@ def regenerate(root: Path, config: dict, pages: list[PagePlan]) -> list[str]:
             page.entry["empty"] = True  # nothing to generate from: the trait's source is absent here
             continue
         target = root / page.path
-        if not target.is_file() or target.read_text(encoding="utf-8") != text:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+        if not target.is_file() or read_text(root, target, "generated page") != text:
+            write_text(root, target, text, "generated page")
             written.append(page.path)
     return written
 
@@ -258,8 +248,7 @@ def draft_model(root: Path, write: bool) -> None:
         return
     summary = f"{len(drafted.elements)} parts and {len(drafted.relations)} connections, from {len(drafted.sources)} files"
     if write:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(draft.to_toml(drafted), encoding="utf-8")
+        write_text(root, path, draft.to_toml(drafted), "architecture model")
         print(f"\nwrote a draft architecture model to {path.relative_to(root)} ({summary}); refine it, then `documentor build`")
     else:
         print(f"\nNo architecture model: `documentor model draft` proposes one ({summary}); --write writes it.")
@@ -275,11 +264,13 @@ def propose(root: Path, write: bool) -> int:
         # No HELIX yet: scaffold the marker and the activity directories; the agent fills them.
         marker = ("# HELIX marker: declares the flow active in this repository and the scope root it owns.\n"
                   "version: 1\nflows:\n  - id: helix\n    root: docs/helix/\n")
-        config_path.write_text(marker + snippet, encoding="utf-8")
-        for phase in PHASES:
-            folder = root / "docs" / "helix" / phase
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / ".gitkeep").touch()
+        folders = [root / "docs" / "helix" / phase for phase in PHASES]
+        for folder in folders:
+            contained(root, folder / ".gitkeep", "HELIX folder")  # all checked before any is made
+        write_text(root, config_path, marker + snippet, ".helix.yml")
+        for folder in folders:
+            make_dirs(root, folder, "HELIX folder")
+            contained(root, folder / ".gitkeep", "HELIX folder").touch()
         print(f"\nwrote {config_path} and docs/helix/ (the HELIX activity folders). Install the HELIX skill to\n"
               "author the artifacts and the written pages: https://github.com/DocumentDrivenDX/helix "
               "(docs/install/README.md).")
@@ -289,7 +280,7 @@ def propose(root: Path, write: bool) -> int:
         print("\n.helix.yml already records traits; compare them with the proposal above.")
         return 0
     if write and not config.get("publish"):
-        config_path.write_text(config_path.read_text(encoding="utf-8") + snippet, encoding="utf-8")
+        write_text(root, config_path, read_text(root, config_path, ".helix.yml") + snippet, ".helix.yml")
         print(f"\nwrote the proposal to {config_path}")
     else:
         print("\nAdd to .helix.yml (or rerun with --write):\n" + snippet)
@@ -301,7 +292,8 @@ def propose(root: Path, write: bool) -> int:
 def review(root: Path, page: Path, by: str) -> int:
     """Record an evaluation, only of a page that passes every check, never by the page's writer; it
     lapses when the page changes."""
-    parsed = check.parse_page(page)
+    granted = operator_grant(root, page)
+    parsed = check.parse_page(page, root, granted)
     if parsed is None:
         print(f"{page}: no helix:publish header", file=sys.stderr)
         return 2
@@ -309,7 +301,7 @@ def review(root: Path, page: Path, by: str) -> int:
     if who == parsed.meta.get("written"):
         print(f"{page}: {who} wrote the page; another reader must evaluate it", file=sys.stderr)
         return 1
-    findings = check.run_check([page], root, False)
+    findings = check.run_check([page], root, False, granted)
     adopted = "existing" in parsed.meta  # an adopted page was not written under the writing pass
     open_items = [f for f in findings.items
                   if f["severity"] == "blocking" or (f["check"].startswith("prose.") and not adopted)]
@@ -318,25 +310,26 @@ def review(root: Path, page: Path, by: str) -> int:
             print(f"{page}: {f['severity']} {f['check']}: {f['message']}", file=sys.stderr)
         print(f"{page}: not reviewed; fix the findings above first", file=sys.stderr)
         return 1
-    text = page.read_text(encoding="utf-8")
+    text = read_text(root, page, "page", granted)
     header = HEADER.search(text)
-    stamp = f"reviewed={dt.date.today().isoformat()}/{who}/{check.body_digest(page)}"
+    stamp = f"reviewed={dt.date.today().isoformat()}/{who}/{check.body_digest(page, root)}"
     line = re.sub(r"\s*reviewed=\S+", "", header[0]).replace(" -->", f" {stamp} -->")
-    page.write_text(text.replace(header[0], line, 1), encoding="utf-8")
+    write_text(root, page, text.replace(header[0], line, 1), "page", granted)
     print(f"{page}: {stamp}")
     return 0
 
 
 def adopt(root: Path, page: Path, audience: str, kind: str, sources: list[str]) -> int:
     """Give a hand-written page the header that brings it under the guide; its text is untouched."""
-    text = page.read_text(encoding="utf-8")
+    granted = operator_grant(root, page)
+    text = read_text(root, page, "page", granted)
     if HEADER.search(text):
         print(f"{page}: already has a helix:publish header", file=sys.stderr)
         return 1
     header = (f"<!-- helix:publish audience={audience} page={page.stem} kind={kind or '-'} voice=onboarding "
               "existing=yes -->")
     lines = [header] + [f"<!-- helix:source {s} -->" for s in sources]
-    page.write_text("\n".join(lines) + "\n" + text, encoding="utf-8")
+    write_text(root, page, "\n".join(lines) + "\n" + text, "page", granted)
     if sources:
         check.run_stamp([page], root)
     print(f"adopted {page} under {audience}" + ("" if kind else " (name its kind in the header)"))
@@ -371,11 +364,11 @@ def guide_main(argv: list[str]) -> int:
     if args.command == "review":
         if not args.page or not args.by:
             parser.error("review needs PAGE and --by")
-        return review(root, args.page.resolve(), args.by)
+        return review(root, Path(os.path.abspath(args.page)), args.by)
     if args.command == "adopt":
         if not args.page or not args.audience:
             parser.error("adopt needs PAGE and --audience")
-        return adopt(root, args.page.resolve(), args.audience, args.kind, args.source)
+        return adopt(root, Path(os.path.abspath(args.page)), args.audience, args.kind, args.source)
     config = config_of(root)
     schema = (config.get("publish") or {}).get("schema", 1)
     if schema != SCHEMA:
@@ -452,7 +445,7 @@ def guide_main(argv: list[str]) -> int:
     return 1 if written or site_status or drawn_state[0] == "stale" else 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def dispatch(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--catalog" in argv:
         index = argv.index("--catalog")
@@ -515,6 +508,14 @@ def main(argv: list[str] | None = None) -> int:
 
             return draft.main(rest[1:])
     return guide_main(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        return dispatch(argv)
+    except ValueError as error:  # a refused path (lib.contained) from any command
+        print(f"documentor: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

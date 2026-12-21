@@ -17,7 +17,10 @@ from urllib.parse import urlencode
 
 import yaml
 
-from documentor.lib import config_of, contained, find_root, helix_root, publish_out, plan
+from documentor.lib import (
+    config_of, contained, find_root, helix_root, make_dirs, operator_grant, publish_out, plan,
+    read_bytes, read_text, remove_file, write_bytes,
+)
 from documentor.record import split_frontmatter
 
 BROWSER_VERSION = "2.0.0"
@@ -28,7 +31,7 @@ INDEX_MARKER = "<!-- documentor:schemas -->"
 
 def local(root: Path, raw: str) -> Path:
     """References are repository-relative, including after symlink resolution."""
-    path = (root / raw).resolve()
+    path = contained(root, root / raw, f"schema path {raw}")
     if Path(raw).is_absolute() or not path.is_relative_to(root.resolve()):
         raise ValueError(f"schema path must stay inside the repository: {raw}")
     return path
@@ -42,7 +45,7 @@ def source(root: Path, raw: str) -> Path:
 
 
 def references(page: Path, root: Path) -> list[dict]:
-    front, _ = split_frontmatter(page.read_text(encoding="utf-8"))
+    front, _ = split_frontmatter(read_text(root, page, "page"))
     try:
         data = yaml.safe_load(front) or {}
     except yaml.YAMLError as error:
@@ -66,7 +69,7 @@ def references(page: Path, root: Path) -> list[dict]:
         if path.stat().st_size > 4_000_000:
             raise ValueError(f"{page}: schema exceeds browser's 4 MB limit: {path}")
         # Parse for a useful build-time failure; retain original bytes for publication.
-        text = path.read_text(encoding="utf-8")
+        text = read_text(root, path, f"schema path {ref['path']}")
         try:
             value = json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
         except (ValueError, yaml.YAMLError) as error:
@@ -105,11 +108,10 @@ def discover(root: Path, config: dict) -> list[dict]:
     pages.update(source(root, page.path) for page in plan(config, root)
                  if page.work == "existing" and source(root, page.path).is_file())
     for page in sorted(pages):
-        contained(root, page, "page")
         for ref in references(page, root):
             identity = ref["id"] + "@" + ref["version"]
             path = source(root, ref["path"])
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            digest = hashlib.sha256(read_bytes(root, path, "schema")).hexdigest()
             owner = Path(os.path.relpath(page, root)).as_posix()
             entry = {"id": identity, "title": ref["title"], "category": "design",
                      "path": ref["path"], "format": "json" if path.suffix == ".json" else "yaml",
@@ -132,7 +134,7 @@ def discover(root: Path, config: dict) -> list[dict]:
 
         for path, table in tables(root):
             identity = "tablespec:" + table["table_name"] + "@" + str(table["version"])
-            digest = hashlib.sha256(source(root, path).read_bytes()).hexdigest()
+            digest = hashlib.sha256(read_bytes(root, source(root, path), "schema")).hexdigest()
             suffix = Path(path).suffix
             entry = {"id": identity, "title": table["table_name"], "category": "tables",
                      "path": path, "format": "yaml", "schemaFormat": "tablespec",
@@ -169,11 +171,11 @@ def package(root: Path, config: dict) -> Path:
     for path in choices:
         if not (path / "package.json").is_file():
             continue
-        metadata = json.loads((path / "package.json").read_text())
+        metadata = json.loads(read_text(root, path / "package.json", "schema browser"))
         if metadata.get("name") != "@documentdrivendx/umf-schema-browser" or metadata.get("version") != BROWSER_VERSION:
             raise ValueError(f"schema browser must be @documentdrivendx/umf-schema-browser@{BROWSER_VERSION}")
         # Verify every released file before copying executable assets.
-        manifest = json.loads((path / "release-manifest.json").read_text())
+        manifest = json.loads(read_text(root, path / "release-manifest.json", "schema browser"))
         if manifest.get("version") != 1 or not isinstance(manifest.get("sha256"), dict):
             raise ValueError("unsupported schema browser release manifest")
         declared = set(manifest["sha256"])
@@ -184,7 +186,7 @@ def package(root: Path, config: dict) -> Path:
             raise ValueError("schema browser integrity mismatch: release inventory")
         for name, digest in manifest["sha256"].items():
             file = local(path, name)
-            if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+            if not file.is_file() or hashlib.sha256(read_bytes(path, file, "schema browser")).hexdigest() != digest:
                 raise ValueError(f"schema browser integrity mismatch: {name}")
         return path
     raise ValueError(f"design schemas need @documentdrivendx/umf-schema-browser@{BROWSER_VERSION}; "
@@ -251,15 +253,16 @@ window.addEventListener('hashchange', () => {
 '''
 
 
-def owned_manifest(destination: Path) -> dict | None:
+def owned_manifest(destination: Path, root: Path, granted: tuple[Path, ...]) -> dict | None:
     """Recognize our inventory, never assume a directory named schemas is ours."""
     path = destination / "manifest.json"
     if destination.is_symlink() or path.is_symlink():
         raise ValueError(f"refusing symlinked schema output: {destination}")
+    contained(root, path, "schema output", granted)
     if not path.exists():
         return None
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(read_text(root, path, "schema output", granted))
         owned = isinstance(data, dict) and data.get("generator") == OWNER
         # Older versions emitted this exact inventory envelope without an owner.
         legacy = (isinstance(data, dict) and set(data) == {"browserVersion", "schemas", "sha256", "indexSha256"}
@@ -288,47 +291,52 @@ def output_file(destination: Path, name: str) -> Path:
     return path
 
 
-def remove_owned(destination: Path, manifest: dict, retained: set[str]) -> None:
+def remove_owned(destination: Path, manifest: dict, retained: set[str], root: Path,
+                 granted: tuple[Path, ...]) -> None:
     """Retire only unchanged files recorded by our previous publication."""
     obsolete = set(manifest["sha256"]) - retained
     for name in obsolete:
         path = output_file(destination, name)
-        if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() != manifest["sha256"][name]:
+        if path.exists() and hashlib.sha256(read_bytes(root, path, "schema output", granted)).hexdigest() != manifest["sha256"][name]:
             raise ValueError(f"refusing to delete modified schema output: {path}")
     for name in obsolete:
         path = output_file(destination, name)
         if path.is_file():
-            path.unlink()
+            remove_file(root, path, "schema output", granted)
     for directory in sorted(destination.rglob("*"), reverse=True):
         if directory.is_dir() and not directory.is_symlink() and not any(directory.iterdir()):
-            directory.rmdir()
+            contained(root, directory, "schema output", granted).rmdir()
 
 
-def publish(root: Path, config: dict, content: Path, static: Path, check: bool = False) -> int:
+def publish(root: Path, config: dict, content: Path, static: Path, check: bool = False,
+            granted: tuple[Path, ...] = ()) -> int:
     """Generate/check a site section and its assets. No references means no dependency."""
     entries = discover(root, config)
     destination = static / "schemas"
     index = content / "schemas/_index.md"
+    if entries:
+        contained(root, destination, "schema output", granted)
+        contained(root, index, "schema index", granted)
     if not entries:
         try:
-            previous = owned_manifest(destination)
+            previous = owned_manifest(destination, root, granted)
         except ValueError:
             return 0  # No references authorize touching an unrelated schema tree.
     else:
-        previous = owned_manifest(destination)
+        previous = owned_manifest(destination, root, granted)
     if not entries:
         own_index = index.is_file() and not index.is_symlink() and (
-            INDEX_MARKER in index.read_text(encoding="utf-8") or previous is not None and
-            hashlib.sha256(index.read_bytes()).hexdigest() == previous["indexSha256"])
+            INDEX_MARKER in read_text(root, index, "schema index", granted) or previous is not None and
+            hashlib.sha256(read_bytes(root, index, "schema index", granted)).hexdigest() == previous["indexSha256"])
         if check and (previous or own_index):
             raise ValueError("stale schema publication: no remaining references")
         if previous:
-            remove_owned(destination, previous, set())
-            (destination / "manifest.json").unlink()
+            remove_owned(destination, previous, set(), root, granted)
+            remove_file(root, destination / "manifest.json", "schema output", granted)
             if not any(destination.iterdir()):
-                destination.rmdir()
+                contained(root, destination, "schema output", granted).rmdir()
         if own_index:
-            index.unlink()
+            remove_file(root, index, "schema index", granted)
         return 0
     browser = package(root, config)
     catalog_entries = [{k: v for k, v in e.items() if k not in ("owners", "version", "sha256")} for e in entries]
@@ -343,12 +351,12 @@ def publish(root: Path, config: dict, content: Path, static: Path, check: bool =
 <p id="status" role="status"></p><div id="schema-view"></div>
 <noscript>Enable JavaScript to explore schemas. Source downloads are available in the schema index.</noscript>
 <script type="module" src="./mount.js"></script></body></html>''').encode()
-    files["browser/index.js"] = (browser / "index.js").read_bytes()
+    files["browser/index.js"] = read_bytes(root, browser / "index.js", "schema browser")
     for path in sorted((browser / "assets").rglob("*")):
         if path.is_file():
-            files["browser/assets/" + path.relative_to(browser / "assets").as_posix()] = path.read_bytes()
+            files["browser/assets/" + path.relative_to(browser / "assets").as_posix()] = read_bytes(root, path, "schema browser")
     for name in ("LICENSE-MIT", "LICENSE-APACHE", "THIRD_PARTY_NOTICES.md", "provenance.json"):
-        files[name] = (browser / name).read_bytes()
+        files[name] = read_bytes(root, browser / name, "schema browser")
     lines = ['---', 'title: Design schemas', 'weight: 8', 'generated: true', '---', '', INDEX_MARKER, '',
              'Explore the schemas referenced by the governed designs. The browser inspects sources; '
              'it does not establish instance validity or semantic compatibility.', '',
@@ -356,7 +364,7 @@ def publish(root: Path, config: dict, content: Path, static: Path, check: bool =
              '<iframe src="explorer.html" title="UMF design schema browser" loading="lazy" '
              'style="width:100%;height:900px;border:0"></iframe>', '', '## Sources and provenance', '']
     for e in entries:
-        files[e["url"]] = local(root, e["path"]).read_bytes()
+        files[e["url"]] = read_bytes(root, source(root, e["path"]), "schema")
         route = urlencode({"schema": e["id"]})
         lines.extend([f'- <a href="explorer.html#{route}">{html.escape(e["title"])}</a> '
                       f'(version {html.escape(e["version"])}); '
@@ -369,17 +377,18 @@ def publish(root: Path, config: dict, content: Path, static: Path, check: bool =
                 "indexSha256": hashlib.sha256(page).hexdigest()}
     files["manifest.json"] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
     if check:
-        if not index.is_file() or index.read_bytes() != page or any(
-            not (destination / k).is_file() or (destination / k).read_bytes() != v for k, v in files.items()
+        if not index.is_file() or read_bytes(root, index, "schema index", granted) != page or any(
+            not (destination / k).is_file() or read_bytes(root, destination / k, "schema output", granted) != v
+            for k, v in files.items()
         ):
             raise ValueError("stale schema publication; rerun documentor schemas")
         return 0
     if destination.exists() and previous is None and any(destination.iterdir()):
         raise ValueError(f"refusing unowned schema output: {destination}")
     if index.is_symlink() or index.exists() and not (
-        INDEX_MARKER in index.read_text(encoding="utf-8") or previous is not None and
-        hashlib.sha256(index.read_bytes()).hexdigest() == previous["indexSha256"] or
-        index.read_bytes() == page.replace((INDEX_MARKER + "\n\n").encode(), b"")
+        INDEX_MARKER in read_text(root, index, "schema index", granted) or previous is not None and
+        hashlib.sha256(read_bytes(root, index, "schema index", granted)).hexdigest() == previous["indexSha256"] or
+        read_bytes(root, index, "schema index", granted) == page.replace((INDEX_MARKER + "\n\n").encode(), b"")
     ):
         raise ValueError(f"refusing unowned schema index: {index}")
     for name in files:
@@ -387,13 +396,10 @@ def publish(root: Path, config: dict, content: Path, static: Path, check: bool =
         if previous and path.exists() and name != "manifest.json" and name not in previous["sha256"]:
             raise ValueError(f"refusing to overwrite unowned schema file: {path}")
     if previous:
-        remove_owned(destination, previous, set(files))
+        remove_owned(destination, previous, set(files), root, granted)
     for name, data in files.items():
-        path = output_file(destination, name)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    index.parent.mkdir(parents=True, exist_ok=True)
-    index.write_bytes(page)
+        write_bytes(root, output_file(destination, name), data, "schema output", granted)
+    write_bytes(root, index, page, "schema index", granted)
     return 0
 
 
@@ -409,8 +415,10 @@ def main(argv: list[str] | None = None) -> int:
     from documentor.site import schema_output_dirs
     try:
         content, static = schema_output_dirs(root, config)
-        return publish(root, config, Path(args.content).resolve() if args.content else content,
-                       Path(args.static).resolve() if args.static else static, args.check)
+        typed = [Path(p) for p in (args.content, args.static) if p]
+        granted = tuple(g for p in typed for g in operator_grant(root, p))
+        return publish(root, config, Path(os.path.abspath(args.content)) if args.content else content,
+                       Path(os.path.abspath(args.static)) if args.static else static, args.check, granted)
     except (ValueError, OSError, yaml.YAMLError) as error:
         print(f"documentor schemas: {error}", file=sys.stderr)
         return 1

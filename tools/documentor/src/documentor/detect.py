@@ -26,7 +26,10 @@ from pathlib import Path
 
 import yaml
 
-from documentor.lib import config_of, helix_root, incidental, load_traits, matching, repository_files, significant
+from documentor.lib import (
+    config_of, helix_root, incidental, load_traits, matching, repository_files, significant,
+    read_text,
+)
 
 MAX_BYTES = 1_000_000
 
@@ -56,7 +59,7 @@ def contains(root: Path, path: str, expression: re.Pattern) -> bool:
     target = root / path
     if target.stat().st_size > MAX_BYTES:
         return False
-    return bool(expression.search(target.read_text(encoding="utf-8", errors="replace")))
+    return bool(expression.search(read_text(root, target, errors="replace")))
 
 
 def score(root: Path, files: list[str], trait: dict) -> Score:

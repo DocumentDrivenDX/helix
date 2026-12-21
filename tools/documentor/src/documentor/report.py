@@ -14,7 +14,7 @@ import html
 import subprocess
 from pathlib import Path
 
-from documentor.lib import PagePlan
+from documentor.lib import PagePlan, check_tree, contained, make_dirs, write_text
 
 
 def gaps(pages: list[PagePlan]) -> list[tuple[str, list[str]]]:
@@ -38,7 +38,8 @@ def gap_lines(pages: list[PagePlan]) -> list[str]:
 VIEWS = ("desktop", "dark", "phone")
 
 
-def shots(public: Path, out: Path, limit: int = 40) -> int:
+def shots(public: Path, out: Path, limit: int = 40, root: Path | None = None,
+          granted: tuple[Path, ...] = ()) -> int:
     """Screenshots of the built pages (desktop, dark, phone at 390px) under `out`, with
     `out/index.html`, and a report of any page wider than its screen. Rendered by `js/shots.mjs`
     through playwright-core, which installs into the documentor cache with Eraser."""
@@ -55,7 +56,11 @@ def shots(public: Path, out: Path, limit: int = 40) -> int:
         print(f"documentor site --shots: {error}")
         return 3
     pages = sorted(p for p in public.rglob("index.html") if "presentations" not in p.parts)[:limit]
-    out.mkdir(parents=True, exist_ok=True)
+    project = root or public
+    for page in pages:
+        contained(project, page, "built page", granted)
+    make_dirs(project, out, "screenshot folder", granted)
+    check_tree(project, out, "screenshot folder", granted)
     script = Path(__file__).parent / "js" / "shots.mjs"
     done = subprocess.run(["node", str(script), str(out), str(public), *map(str, pages)], env=env,
                           capture_output=True, text=True, check=False)
@@ -69,10 +74,10 @@ def shots(public: Path, out: Path, limit: int = 40) -> int:
         cells = "".join(f'<figure><a href="{name}.{v}.png"><img src="{name}.{v}.png" loading="lazy" alt="{html.escape(name)}, {v}"></a>'
                         f"<figcaption>{v}</figcaption></figure>" for v in VIEWS)
         rows.append(f"<section><h2>{html.escape(name)}</h2><div class=row>{cells}</div></section>")
-    (out / "index.html").write_text(
+    write_text(project, out / "index.html",
         "<!doctype html><meta charset=utf-8><title>Site screenshots</title><style>body{font:15px system-ui;margin:24px}"
         ".row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}figure{margin:0}img{max-height:340px;border:1px solid #ccc}"
-        "</style><h1>Site screenshots</h1>" + "".join(f"<p>{html.escape(o)}</p>" for o in overflow) + "".join(rows), encoding="utf-8")
+        "</style><h1>Site screenshots</h1>" + "".join(f"<p>{html.escape(o)}</p>" for o in overflow) + "".join(rows), "screenshot index", granted)
     print(f"took {len(pages) * len(VIEWS)} screenshots of {len(pages)} pages into {out}")
     for line in overflow:
         print(f"  {line}")

@@ -11,9 +11,11 @@ already has.
 from __future__ import annotations
 
 import fnmatch
+import functools
 import os
 import posixpath
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from importlib import resources
@@ -116,14 +118,155 @@ def git_boundary(root: Path) -> Path:
     return next((p for p in (root, *root.parents) if (p / ".git").exists()), root)
 
 
-def contained(root: Path, path: Path, what: str) -> Path:
-    """`path` resolved, when what it names may be published: inside the git repository holding
-    `root`, and not under `.git`. Raises ValueError otherwise."""
-    boundary = git_boundary(root)
+def _gitdir_pointer(path: Path, prefix: str = "gitdir:") -> Path | None:
+    """The directory a git pointer file names (`.git`'s `gitdir:` line, or `commondir`)."""
+    try:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            line = handle.readline(4096).strip()
+    except OSError:
+        return None
+    if not line.startswith(prefix):
+        return None
+    target = line[len(prefix):].strip()
+    return (path.parent / target).resolve() if target else None
+
+
+@functools.lru_cache(maxsize=None)
+def git_directories(boundary: Path) -> tuple[Path, ...]:
+    """Git metadata kept under another name: what a `.git` file or symlink anywhere in the tree at
+    `boundary` points to, and its `commondir`. Read once per boundary in a run."""
+    found: list[Path] = []
+    for here, folders, files in os.walk(boundary):
+        for name in (".git",):
+            entry = Path(here) / name
+            target = None
+            if name in files:
+                target = _gitdir_pointer(entry)
+            if entry.is_symlink():
+                target = target or entry.resolve()
+            if target is not None:
+                found.append(target)
+                common = _gitdir_pointer(target / "commondir", "") if (target / "commondir").is_file() else None
+                if common is not None:
+                    found.append(common)
+        folders[:] = [f for f in folders if f != ".git"]
+    return tuple(found)
+
+
+def contained(root: Path, path: Path, what: str, granted: tuple[Path, ...] = ()) -> Path:
+    """`path` resolved, when a command may read, write, or delete what it names: inside the git
+    repository holding `root` (or holding a directory the operator named, `granted`), and not git
+    metadata, whether under `.git` or in a directory a `gitdir:` file points to. Raises ValueError
+    otherwise."""
     resolved = path.resolve()
-    if not _within(resolved, boundary) or ".git" in (p.lower() for p in resolved.parts[len(boundary.parts):]):
-        raise ValueError(f"{what} is not inside the repository or is under .git, refused: {path} -> {resolved}")
-    return resolved
+    for base in (root, *granted):
+        boundary = git_boundary(base)
+        if not _within(resolved, boundary):
+            continue
+        below = [p.lower() for p in resolved.parts[len(boundary.parts):]]
+        if ".git" in below or any(_within(resolved, g) for g in git_directories(boundary)):
+            break
+        return resolved
+    raise ValueError(f"{what} is not inside the repository or is under .git, refused: {path} -> {resolved}")
+
+
+def is_contained(root: Path, path: Path, granted: tuple[Path, ...] = ()) -> bool:
+    """For scans, which leave out what they may not read rather than stop."""
+    try:
+        contained(root, path, "file", granted)
+    except ValueError:
+        return False
+    return True
+
+
+def operator_grant(root: Path, path: Path | None) -> tuple[Path, ...]:
+    """What a path the operator typed grants: itself, when it is spelled outside the project. A path
+    spelled inside the project grants nothing, so a symlink there cannot lead out."""
+    if path is None:
+        return ()
+    spelled = Path(os.path.abspath(path))
+    if any(spelled.is_relative_to(base) for base in (Path(os.path.abspath(root)), root.resolve())):
+        return ()
+    return (spelled.resolve(),)
+
+
+def project_of(path: Path) -> Path:
+    """The project a file is spelled in, without following symlinks: the nearest directory above it
+    with `.helix.yml` or `.git`, else its own directory."""
+    spelled = Path(os.path.abspath(path))
+    for marker in (".helix.yml", ".git"):
+        for parent in spelled.parents:
+            if (parent / marker).exists():
+                return parent
+    return spelled.parent
+
+
+def read_text(root: Path, path: Path, what: str = "project file", granted: tuple[Path, ...] = (),
+              errors: str = "strict") -> str:
+    return contained(root, path, what, granted).read_text(encoding="utf-8", errors=errors)
+
+
+def read_bytes(root: Path, path: Path, what: str = "project file", granted: tuple[Path, ...] = ()) -> bytes:
+    return contained(root, path, what, granted).read_bytes()
+
+
+def write_bytes(root: Path, path: Path, data: bytes, what: str = "output", granted: tuple[Path, ...] = ()) -> None:
+    target = contained(root, path, what, granted)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+
+
+def write_text(root: Path, path: Path, text: str, what: str = "output", granted: tuple[Path, ...] = ()) -> None:
+    target = contained(root, path, what, granted)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+
+
+def make_dirs(root: Path, path: Path, what: str = "output directory", granted: tuple[Path, ...] = ()) -> None:
+    contained(root, path, what, granted).mkdir(parents=True, exist_ok=True)
+
+
+def copy_file(root: Path, source: Path, destination: Path, what: str = "file",
+              granted: tuple[Path, ...] = (), source_root: Path | None = None) -> None:
+    """Copy a file whose source and destination are both checked."""
+    origin = contained(source_root or root, source, what)
+    target = contained(root, destination, f"{what} destination", granted)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(origin, target)
+
+
+def remove_file(root: Path, path: Path, what: str = "output", granted: tuple[Path, ...] = ()) -> None:
+    """Unlink `path` itself, once the directory holding it is checked."""
+    contained(root, path.parent, what, granted)
+    path.unlink()
+
+
+def wipe(root: Path, path: Path, what: str = "output directory", granted: tuple[Path, ...] = ()) -> None:
+    """Delete a directory a command rebuilds: a contained one, never the project or above it."""
+    resolved = contained(root, path, what, granted)
+    if _within(root.resolve(), resolved):
+        raise ValueError(f"refusing to delete the {what}, which holds the project: {path} -> {resolved}")
+    if path.exists():
+        shutil.rmtree(path)
+
+
+def check_tree(root: Path, path: Path, what: str, granted: tuple[Path, ...] = ()) -> None:
+    """Check a directory and everything in it, following symlinked folders as an outside tool
+    (mkdocs, a renderer) that reads or writes it would."""
+    stack, seen = [path], set()
+    while stack:
+        here = stack.pop()
+        real = contained(root, here, what, granted)
+        if real in seen or not real.is_dir():
+            continue
+        seen.add(real)
+        for entry in real.iterdir():
+            if entry.name == ".git":
+                continue
+            if entry.is_dir():
+                stack.append(entry)
+            else:
+                contained(root, entry, what, granted)
 
 
 def safe_publish_dest(repo_root: Path, dest: Path, *protected: Path, allowed: tuple[Path, ...] = ()) -> Path:
@@ -157,19 +300,22 @@ def have_yaml() -> bool:
     return True
 
 
-def load_yaml(path: Path):
-    """The file's YAML; {} when the file is missing; None when PyYAML is not installed."""
+def load_yaml(path: Path, root: Path | None = None):
+    """The file's YAML; {} when the file is missing; None when PyYAML is not installed. A file that
+    is the project's (`root` given) must be contained."""
     try:
         import yaml
     except ImportError:
         return None
     if not path.is_file():
         return {}
+    if root is not None:
+        path = contained(root, path, "project file")
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
 def config_of(root: Path) -> dict:
-    return load_yaml(root / ".helix.yml") or {}
+    return load_yaml(root / ".helix.yml", root) or {}
 
 
 def helix_root(config: dict) -> str:
@@ -223,7 +369,8 @@ def repository_files(root: Path) -> list[str]:
     tracked = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True)
     if tracked.returncode == 0 and tracked.stdout.strip():
         return sorted(line for line in tracked.stdout.splitlines()
-                      if not SKIP & set(line.split("/")) and (root / line).is_file())
+                      if not SKIP & set(line.split("/")) and (root / line).is_file()
+                      and is_contained(root, root / line))
     found: list[str] = []
     stack = [root]
     while stack:
@@ -232,7 +379,7 @@ def repository_files(root: Path) -> list[str]:
             if entry.is_dir():
                 if entry.name not in SKIP and not entry.is_symlink():
                     stack.append(entry)
-            elif entry.is_file():
+            elif entry.is_file() and is_contained(root, entry):
                 found.append(entry.relative_to(root).as_posix())
     return sorted(found)
 
@@ -250,7 +397,8 @@ def matching(files: list[str], pattern: str) -> list[str]:
 # --- audiences and traits ---------------------------------------------------------------------------
 
 def load_audience(audience_id: str) -> dict:
-    return load_yaml(helix_catalog() / "publish" / "audiences" / f"{audience_id}.yml") or {}
+    # The id comes from the project: it must name a file of the catalog.
+    return load_yaml(helix_catalog() / "publish" / "audiences" / f"{audience_id}.yml", helix_catalog()) or {}
 
 
 def trait_dirs(config: dict, root: Path | None) -> list[Path]:
@@ -266,9 +414,13 @@ def trait_dirs(config: dict, root: Path | None) -> list[Path]:
 def load_traits(config: dict, root: Path | None, ids: list[str] | None = None) -> list[dict]:
     """Every trait by id, a project trait replacing a catalog trait of the same id; `ids` selects."""
     found: dict[str, dict] = {}
+    dirs_catalog = catalog() / "traits"
     for directory in trait_dirs(config, root):
+        own = root if root is not None and directory != dirs_catalog else None
+        if own is not None:
+            contained(own, directory, "traits directory")
         for path in sorted(directory.glob("*.yml")):
-            data = load_yaml(path) or {}
+            data = load_yaml(path, own) or {}
             if "id" in data:
                 found[data["id"]] = data
     if ids is None:

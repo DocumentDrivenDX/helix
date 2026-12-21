@@ -23,7 +23,10 @@ import sys
 from pathlib import Path
 
 from documentor import check
-from documentor.lib import GAP, HEADER, SOURCE, PagePlan, catalog, helix_catalog, helix_root, load_audience, load_yaml, publish_out
+from documentor.lib import (
+    GAP, HEADER, SOURCE, PagePlan, catalog, helix_catalog, helix_root, load_audience, load_yaml,
+    publish_out, read_text, write_text,
+)
 
 COMMAND = "claude -p --model {model} --allowedTools Read,Glob,Grep --output-format text"
 WRITER, REVIEWER = "opus", "sonnet"
@@ -224,9 +227,9 @@ def write_page(page: PagePlan, pages: list[PagePlan], config: dict, root: Path, 
                feedback: list[str] | None = None) -> list[str]:
     """Write (or revise) one page, stamp it, and revise once on findings; the findings left."""
     path = root / page.path
-    previous = path.read_text(encoding="utf-8") if path.is_file() else ""
+    previous = read_text(root, path, "page") if path.is_file() else ""
     if previous and not feedback:
-        parsed = check.parse_page(path)
+        parsed = check.parse_page(path, root)
         moved = check.Findings()
         if parsed:
             check.check_sources(parsed, root, moved)
@@ -243,14 +246,13 @@ def write_page(page: PagePlan, pages: list[PagePlan], config: dict, root: Path, 
         elif not sources:
             problems.append("the page names no sources: add a helix:source line for each file it states")
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(render(page, model, gaps, sources, body), encoding="utf-8")
+            write_text(root, path, render(page, model, gaps, sources, body), "page")
             check.run_stamp([path], root)
             problems += findings_for(path, root, {p.path for p in pages if p.work == "written"})
         if not problems:
             return []
         if attempt == 0:
-            previous = path.read_text(encoding="utf-8") if path.is_file() else answer
+            previous = read_text(root, path, "page") if path.is_file() else answer
             feedback = problems
     return problems
 

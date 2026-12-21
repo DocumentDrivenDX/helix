@@ -25,13 +25,14 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import sys
 import tarfile
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from documentor.lib import catalog
+from documentor.lib import catalog, contained, copy_file, operator_grant, read_text
 
 TOKENS_VERSION = "1.7.0"  # the @ux-builder/tokens release this documentor is tested against
 REGISTRY = "https://registry.npmjs.org/@ux-builder/tokens/-/tokens-{version}.tgz"
@@ -64,10 +65,17 @@ class Theme:
     dark: dict = field(default_factory=dict)  # the dark appearance's roles, when the theme has one
     appearances: tuple = ()
     brand: str = ""
+    base: Path | None = None  # every file read from `dist` must stay in this directory's repository
+
+    def inside(self, path: Path) -> Path:
+        return contained(self.base or self.dist, path, "theme file")
 
     def css(self) -> list[Path]:
         """The stylesheets a site loads, in order: the theme, then its fonts."""
-        return [p for p in (self.dist / "themes" / f"{self.name}.css", self.dist / "fonts" / f"{self.name}.css") if p.is_file()]
+        found = [p for p in (self.dist / "themes" / f"{self.name}.css", self.dist / "fonts" / f"{self.name}.css") if p.is_file()]
+        for path in found:
+            self.inside(path)
+        return found
 
     def drawing_appearance(self) -> str:
         return "dark" if self.appearance == "dark" and self.dark else "light"
@@ -92,6 +100,9 @@ def _dist(path: Path) -> Path | None:
 
 def fetch(version: str) -> Path | None:
     """The tokens of a published version, from the cache, downloading them on first use."""
+    if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+_-]*", version):
+        print(f"documentor: {version!r} is neither a tokens directory nor a version; using the packaged theme", file=sys.stderr)
+        return None
     target = cache_dir() / version
     if (target / "manifest.json").is_file():
         return target
@@ -115,11 +126,11 @@ def fetch(version: str) -> Path | None:
     return target
 
 
-def _roles(dist: Path, name: str, appearance: str) -> dict:
+def _roles(dist: Path, base: Path, name: str, appearance: str) -> dict:
     path = dist / "resolved" / f"{name}.{appearance}.json"
     if not path.is_file():
         return {}
-    tokens = json.loads(path.read_text(encoding="utf-8")).get("tokens", {})
+    tokens = json.loads(read_text(base, path, "theme file")).get("tokens", {})
     return {role: tokens[token] for role, token in ROLES.items() if token in tokens}
 
 
@@ -131,18 +142,27 @@ def load(root: Path | None, config: dict) -> Theme:
     name = str(settings.get("name") or DEFAULT_NAME)
     appearance = str(settings.get("appearance") or "system")
     source = str(settings.get("tokens") or TOKENS_VERSION)
-    dist = None
+    dist = base = None
     if name != DEFAULT_NAME or settings.get("tokens"):
-        local = Path(source) if Path(source).is_absolute() else (root or Path.cwd()) / source
-        dist = _dist(local) if local.exists() else fetch(source)
+        project = root or Path.cwd()
+        local = Path(source) if Path(source).is_absolute() else project / source
+        if local.exists():
+            # A tokens build spelled outside the project (a checkout beside it) is its own root.
+            base = local.resolve() if operator_grant(project, local) else project
+            contained(base, local, "publish.theme.tokens")
+            dist = _dist(local)
+        else:
+            dist = fetch(source)
+            base = dist
     entry = None
     if dist is not None:
-        manifest = json.loads((dist / "manifest.json").read_text(encoding="utf-8"))
+        manifest = json.loads(read_text(base, dist / "manifest.json", "theme manifest"))
         entry = next((t for t in manifest.get("themes", []) if t.get("name") == name), None)
         if entry is None:
             print(f"documentor: @ux-builder/tokens has no theme named {name}; using the packaged theme", file=sys.stderr)
     if entry is None:
         dist, name = packaged(), DEFAULT_NAME
+        base = dist
         entry = json.loads((dist / "manifest.json").read_text(encoding="utf-8"))["themes"][0]
     appearances = tuple(entry.get("appearances") or ("light",))
     default = entry.get("default") or appearances[0]
@@ -151,8 +171,9 @@ def load(root: Path | None, config: dict) -> Theme:
         name=name,
         appearance=appearance,
         dist=dist,
-        roles=_roles(dist, name, light),
-        dark=_roles(dist, name, "dark") if "dark" in appearances else {},
+        roles=_roles(dist, base, name, light),
+        dark=_roles(dist, base, name, "dark") if "dark" in appearances else {},
+        base=base,
         appearances=appearances,
         brand=entry.get("brand") or "",
     )
@@ -192,27 +213,36 @@ def declared(config: dict) -> bool:
     return bool(((config or {}).get("publish") or {}).get("theme"))
 
 
-def copy_assets(theme: Theme, dest: Path) -> dict:
+def copy_assets(theme: Theme, dest: Path, root: Path | None = None, granted: tuple[Path, ...] = ()) -> dict:
     """Copy what a site needs to wear the theme under `dest`, keeping the tokens' own layout (so the
     CSS's relative URLs to fonts and brand artwork still resolve). Returns the paths, relative to
-    `dest`, of the stylesheets and the favicon."""
+    `dest`, of the stylesheets and the favicon. `dest` is checked against `root` (default: `dest`)."""
     import re
-    import shutil
+
+    project, base = root or dest, theme.base or theme.dist
+
+    def copy(path: Path, target: Path) -> None:
+        copy_file(project, path, target, "theme file", granted, source_root=base)
 
     css = []
     for path in theme.css():
         relative = path.relative_to(theme.dist)
         target = dest / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, target)
+        copy(path, target)
         css.append(relative.as_posix())
-        for url in re.findall(r'url\("?\./([^")]+)"?\)', path.read_text(encoding="utf-8")):
+        for url in re.findall(r'url\("?\./([^")]+)"?\)', read_text(base, path, "theme file")):
             asset = path.parent / url
             if asset.is_file():
-                shutil.copy2(asset, target.parent / url)
+                copy(asset, target.parent / url)
     favicon = ""
-    if theme.brand and (theme.dist / "brand" / theme.brand).is_dir():
-        shutil.copytree(theme.dist / "brand" / theme.brand, dest / "brand" / theme.brand, dirs_exist_ok=True)
+    brand = theme.dist / "brand" / theme.brand
+    if theme.brand and brand.is_dir():
+        theme.inside(brand)
+        for path in sorted(brand.rglob("*")):
+            if path.is_file():
+                copy(path, dest / "brand" / theme.brand / path.relative_to(brand))
+            elif path.is_dir():
+                theme.inside(path)
         mark = dest / "brand" / theme.brand / "mark.svg"
         favicon = mark.relative_to(dest).as_posix() if mark.is_file() else ""
     return {"css": css, "favicon": favicon}

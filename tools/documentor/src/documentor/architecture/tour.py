@@ -30,6 +30,7 @@ from pathlib import Path
 
 from documentor.architecture import deploy
 from documentor.architecture import model as am
+from documentor.lib import check_tree, contained, make_dirs, operator_grant, write_text
 
 LABEL_PX = 8.4  # the presentation label font, 16px Inter, per character
 SCALE = 1.45  # the layout's units are sized for documents; a presentation reads from farther away
@@ -166,17 +167,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = args.root.resolve()
     model_path = args.model or am.default_model(root)
-    model = am.load(model_path)
+    contained(root, model_path, "architecture model", operator_grant(root, args.model))
+    model = am.load(model_path, root if not operator_grant(root, args.model) else None)
     if args.view not in model.views:
         parser.error(f"no view named {args.view}")
     view = model.views[args.view]
     if any(model.elements[e].tier < 1 for e in view.elements):
         parser.error(f"view {args.view}: every element needs a tier and zone (a deployment view)")
     theme = theme_for(model, args.theme, model_path)
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "eraser.json").write_text(json.dumps(eraser(model, view, theme), indent=1), encoding="utf-8")
-    (args.out / "walkthrough.json").write_text(json.dumps(walkthrough(model, view, args.journey), indent=1), encoding="utf-8")
-    (args.out / "theme.json").write_text(json.dumps(theme, indent=1), encoding="utf-8")
+    granted = operator_grant(root, args.out)
+    check_tree(root, args.out, "--out directory", granted)
+    make_dirs(root, args.out, "--out directory", granted)
+    write_text(root, args.out / "eraser.json", json.dumps(eraser(model, view, theme), indent=1), "walkthrough", granted)
+    write_text(root, args.out / "walkthrough.json", json.dumps(walkthrough(model, view, args.journey), indent=1), "walkthrough", granted)
+    write_text(root, args.out / "theme.json", json.dumps(theme, indent=1), "walkthrough", granted)
     print(f"wrote {args.out} ({len(view.elements)} elements, theme {theme.get('id', 'model')})")
     return render(args.out) if args.render else 0
 
