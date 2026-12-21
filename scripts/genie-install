@@ -89,7 +89,7 @@ import tarfile
 import tempfile
 import urllib.error
 import urllib.request
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 DEFAULT_REPO = "DocumentDrivenDX/helix"
@@ -148,6 +148,67 @@ def parse_args() -> argparse.Namespace:
 
 
 # --- bundle acquisition ---------------------------------------------------
+
+
+def _safe_extract(tf: tarfile.TarFile, dest: Path) -> None:
+    """Extract a tarball refusing unsafe members.
+
+    Rejects absolute member names, any name with a `..` segment, symlink
+    members whose target leaves the extraction directory, and non-regular
+    members (hardlinks, devices, fifos). In-tree symlinks (the kind this
+    repository tracks for its skill directories) extract normally. Refusal
+    is fatal (`fail(3, ...)`), so legitimate bundles extract unchanged.
+
+    Symlinks are created only after every file and directory, so no file is
+    written through a link, and are then checked as they resolve on disk.
+    `dest` must be empty.
+    """
+    dest_resolved = dest.resolve()
+    links = []
+    others = []
+    for m in tf.getmembers():
+        parts = PurePosixPath(m.name).parts
+        if m.name.startswith("/") or ".." in parts:
+            fail(3, f"refusing unsafe tar member {m.name!r}: path escapes {dest}")
+        if m.isfile() or m.isdir():
+            others.append(m)
+            continue
+        if m.issym():
+            target = Path(m.linkname)
+            if not target.is_absolute():
+                target = (dest / m.name).parent / target
+            resolved = target.resolve()
+            if not resolved.is_relative_to(dest_resolved):
+                fail(3, f"refusing unsafe tar member {m.name!r}: "
+                        f"symlink target {m.linkname!r} leaves {dest}")
+            links.append(m)
+            continue
+        fail(3, f"refusing unsafe tar member {m.name!r}: not a regular file or directory")
+    tf.extractall(dest, members=others)
+
+    made = []
+    for m in links:
+        path = dest_resolved / m.name
+        # The parent must not pass through a link created before this one.
+        if os.path.realpath(path.parent) != str(path.parent):
+            fail(3, f"refusing unsafe tar member {m.name!r}: parent is a symlink")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(m.linkname)
+        except OSError as exc:
+            fail(3, f"refusing unsafe tar member {m.name!r}: {exc}")
+        made.append((m, path))
+    # Checked once all links exist, since one link can redirect another.
+    for m, path in made:
+        try:
+            inside = path.resolve(strict=True).is_relative_to(dest_resolved)
+        except (OSError, RuntimeError):  # dangling or looping link
+            inside = False
+        if not inside:
+            for _, created in made:
+                created.unlink()
+            fail(3, f"refusing unsafe tar member {m.name!r}: "
+                    f"symlink target {m.linkname!r} does not resolve inside {dest}")
 
 
 def fetch_url(url: str, dest: Path) -> None:
@@ -216,7 +277,7 @@ def acquire_bundle(args: argparse.Namespace, workdir: Path) -> Path:
             extract_dir = workdir / "bundle"
             extract_dir.mkdir()
             with tarfile.open(bundle_tgz) as tf:
-                tf.extractall(extract_dir)
+                _safe_extract(tf, extract_dir)
             candidate = extract_dir / "helix"
             if candidate.is_dir():
                 return candidate
@@ -240,7 +301,7 @@ def acquire_bundle(args: argparse.Namespace, workdir: Path) -> Path:
     src_dir.mkdir()
     info("extracting source")
     with tarfile.open(src_tgz) as tf:
-        tf.extractall(src_dir)
+        _safe_extract(tf, src_dir)
     roots = [p for p in src_dir.iterdir() if p.is_dir()]
     if not roots:
         fail(3, f"source archive has no top-level directory at {src_dir}")
@@ -390,6 +451,26 @@ def grant_users_read(client, path: str) -> bool:
         return False
 
 
+def _bundle_files(bundle: Path) -> list[Path]:
+    """Regular files of a bundle, refusing symlinks and escape routes.
+
+    `rglob` + `is_file()` would follow a symlink member and upload its target
+    bytes; instead refuse outright. Also refuses anything whose resolved path
+    leaves the bundle root. Legitimate bundles are unaffected.
+    """
+    root = bundle.resolve()
+    files = []
+    for p in sorted(bundle.rglob("*")):
+        if p.is_symlink():
+            fail(3, f"refusing to upload symlink in bundle: {p}")
+        if not p.is_file():
+            continue
+        if not p.resolve().is_relative_to(root):
+            fail(3, f"refusing to upload {p}: resolves outside the bundle ({root})")
+        files.append(p)
+    return files
+
+
 def upload(bundle: Path, target: str, client=None) -> int:
     from databricks.sdk.service.workspace import ImportFormat
 
@@ -399,7 +480,7 @@ def upload(bundle: Path, target: str, client=None) -> int:
     me = w.current_user.me()
     info(f"authenticated as {me.user_name}")
 
-    files = [p for p in bundle.rglob("*") if p.is_file()]
+    files = _bundle_files(bundle)
     if not files:
         fail(3, f"bundle has no files: {bundle}")
     parent_dirs = sorted({str(Path(target) / p.relative_to(bundle).parent) for p in files})
