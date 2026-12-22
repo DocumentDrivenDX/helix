@@ -72,7 +72,7 @@ verify_install_sh() {
   trap 'rm -f "${checksum_file}" "${ref_file}"' RETURN
   curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
     "https://api.github.com/repos/${DDX_REPO}/contents/install.sh?ref=${tag}" \
-    | python3 -c 'import base64, json, sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)["content"]))' \
+    | uv run python -c'import base64, json, sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)["content"]))' \
     >"${ref_file}"
   ref_digest=$(digest_file "${ref_file}")
   download_digest=$(digest_file "${install_path}")
