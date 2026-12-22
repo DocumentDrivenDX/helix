@@ -68,6 +68,47 @@ if grep -Eq "^BLOCKING +required_fields\\." "$tmpdir/risk-heading.out"; then
 $(cat "$tmpdir/risk-heading.out")"
 fi
 
+# A type that declares nothing to enforce is blocked, and a constraint whose field is absent is
+# skipped with a warning by default and blocks at the publish tier.
+mkcatalog() {
+  local dir="$tmpdir/catalog/activities/01-frame/artifacts/$1"
+  mkdir -p "$dir"
+  printf '# Demo\n\n## Notes\n' >"$dir/template.md"
+  printf 'artifact:\n  id: %s\n  name: Demo\noutput:\n  format: markdown\n%s' "$1" "$2" >"$dir/meta.yml"
+}
+mkcatalog empty-demo 'validation: {}
+'
+mkcatalog skip-demo 'validation:
+  required_sections:
+    - notes
+  automated_checks:
+    - check: unique_ids
+      type: unique_constraint
+      field: widget_id
+      severity: blocking
+'
+for type_id in empty-demo skip-demo; do
+  printf -- '---\nddx:\n  id: DEMO-1\n  type: %s\n  authoring:\n    home: repo\n---\n# Demo\n\n## Notes\n\nBody.\n' "$type_id" >"$tmpdir/$type_id.md"
+done
+if uvpy "$validator" "$tmpdir/empty-demo.md" --catalog "$tmpdir/catalog" >"$tmpdir/empty.out" 2>&1; then
+  fail "a type with no required_sections and no required_fields should exit 1"
+fi
+grep -Eq "^BLOCKING +catalog.required " "$tmpdir/empty.out" \
+  || fail "an empty declaration should block on catalog.required:
+$(cat "$tmpdir/empty.out")"
+uvpy "$validator" "$tmpdir/skip-demo.md" --catalog "$tmpdir/catalog" >"$tmpdir/skip.out" 2>&1 \
+  || fail "a skipped constraint should only warn by default:
+$(cat "$tmpdir/skip.out")"
+grep -Eq "^WARNING +unique_ids " "$tmpdir/skip.out" \
+  || fail "a skipped constraint should warn by default:
+$(cat "$tmpdir/skip.out")"
+if uvpy "$validator" "$tmpdir/skip-demo.md" --catalog "$tmpdir/catalog" --tier publish >"$tmpdir/skip-publish.out" 2>&1; then
+  fail "a skipped constraint should exit 1 at the publish tier"
+fi
+grep -Eq "^BLOCKING +unique_ids " "$tmpdir/skip-publish.out" \
+  || fail "a skipped constraint should block at the publish tier:
+$(cat "$tmpdir/skip-publish.out")"
+
 # JSON output carries the same findings and a summary.
 uvpy - "$validator" "$fixtures/broken-prd.md" <<'PYEOF' || fail "json output shape is wrong"
 import json, subprocess, sys
