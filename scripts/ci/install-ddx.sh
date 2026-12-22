@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Install DDx in CI from a release tag: pin install.sh to the tag ref and verify
-# integrity against the release-published install.sh.sha256 when present.
 set -euo pipefail
 
 : "${GH_TOKEN:?GH_TOKEN is required to resolve the latest ddx release tag}"
@@ -66,7 +64,6 @@ verify_install_sh() {
     return 0
   fi
 
-  # Older releases may lack install.sh.sha256; confirm the downloaded script matches the tag ref.
   local api_path ref_digest download_digest ref_file
   ref_file="$(mktemp)"
   trap 'rm -f "${checksum_file}" "${ref_file}"' RETURN

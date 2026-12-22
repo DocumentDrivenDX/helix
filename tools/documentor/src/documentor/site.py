@@ -630,7 +630,6 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
     return 0
 
 
-# Content sections whose committed output must match regeneration.
 GENERATED_SITE_SECTIONS = (
     "artifact-types",
     "concerns",
@@ -643,7 +642,6 @@ GENERATED_SITE_SECTIONS = (
 )
 
 
-# Pages inside a generated section that people write; the generators leave them in place.
 HAND_AUTHORED_SECTION_PAGES = ("research/_index.md",)
 
 

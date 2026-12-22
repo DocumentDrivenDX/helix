@@ -450,7 +450,6 @@ def check_required_fields(fields: list, body: str, fm: dict | None, markdown: bo
                 report.add("blocking", f"required_fields.{field}", f"required field '{field}' is not present in the instance")
         return
     keys = set((fm or {})) | set(ddx_of(fm))
-    # a bare `**Label**:` line counts: its value may sit on the following lines
     keys |= {slugify(m.group(1)) for m in re.finditer(r"^\s*(?:[-*+]\s+)?\*\*([^*]+)\*\*\s*:", body, re.M)}
     for field in fields:
         field = str(field)

@@ -8,10 +8,6 @@
 #   section reference (generate-reference.py): workflows/, SKILL.md, the gate scripts -> content/{artifact-types,concerns,reference/workflow-modes,reference/anti-slop-rules}
 #   section research (publish-resources.py)  : docs/resources/ -> content/research
 #
-# This gate re-runs the generators in an isolated clone (`documentor site --check`) and fails when
-# committed output drifts from what the sources produce. It also fails when the working tree under
-# the generated paths has uncommitted modifications or untracked files (including pages that were
-# regenerated but never committed).
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,7 +33,6 @@ if ! uv run --project tools/documentor documentor site --root . --no-build --che
   exit 1
 fi
 
-# Coverage signal: upstream sources have a matching rendered page in each generated section.
 src_concerns=$(find workflows/concerns -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
 # Family READMEs (e.g. README-auth-family.md) are published alongside concerns
 # but are not concerns themselves; exclude them from the coverage count.

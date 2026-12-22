@@ -213,6 +213,5 @@ test-python-policy:
 test-release-version:
     uv run --locked python tests/test_release_version.py
 
-# CI workflow path and aggregate coverage (PR Test job runs just test; site triggers concerns/modes)
 test-ci-workflow-coverage:
     uv run --locked python tests/test_ci_workflow_coverage.py
