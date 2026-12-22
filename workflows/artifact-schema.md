@@ -71,10 +71,10 @@ workflows/activities/02-design/artifacts/adr/meta.yml
 | `dependencies.enables` | list | Artifacts, decisions, or activity work this artifact unlocks. |
 | `dependencies.relates_to` | list | Peer or adjacent artifacts that should be considered together. |
 | `validation.required_sections` | list | Content sections an instance should contain. Legacy document-status, document-approval-status, document-approvals, document-review-history, document-change-history, and trace-links sections are administrative and must not be required. Domain state and requirement-to-test mappings remain substantive. |
-| `validation.required_fields` | list | Structured fields or table columns an instance should contain. |
+| `validation.required_fields` | list | Structured fields or table columns an instance must contain. `validate-instance.py` blocks when a field is not a table column header, a `**Label**:` line, or a front matter key (slugified; `*_id` also matches `id`). A markdown type that declares neither `required_sections` nor `required_fields` fails validation. |
 | `validation.quality_checks` | list | Human or automated checks that determine whether the artifact is useful enough to depend on. |
 | `validation.pattern_checks` | list | Regex checks a consumer can run mechanically against instance content. |
-| `validation.automated_checks` | list | Rule-based checks beyond regex, such as uniqueness constraints. |
+| `validation.automated_checks` | list | Rule-based checks beyond regex, such as uniqueness constraints. A `unique_constraint` or `not_equals` check whose field is absent is a warning, and blocking at `--tier publish`. |
 | `variables` | list | Template variables expected when generating an instance. |
 | `prompts.generation` | string | Prompt file used to generate the artifact, usually `prompt.md`. |
 | `prompts.review` | string | Inline or referenced review guidance. |

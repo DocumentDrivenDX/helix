@@ -54,6 +54,14 @@ for check in required_sections.success_criteria placeholder pattern_checks.0; do
 $(cat "$tmpdir/broken.out")"
 done
 
+# Declared required_fields gate: a risk register with none of them must fail.
+if uvpy "$validator" "$fixtures/empty-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk.out" 2>&1; then
+  fail "empty-risk-register.md should exit 1"
+fi
+grep -Eq "^BLOCKING +required_fields.owner " "$tmpdir/risk.out" \
+  || fail "empty-risk-register.md should block on required_fields.owner:
+$(cat "$tmpdir/risk.out")"
+
 # JSON output carries the same findings and a summary.
 uvpy - "$validator" "$fixtures/broken-prd.md" <<'PYEOF' || fail "json output shape is wrong"
 import json, subprocess, sys
