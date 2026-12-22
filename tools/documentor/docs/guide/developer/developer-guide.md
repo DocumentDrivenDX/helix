@@ -1,7 +1,7 @@
 <!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-11/agent-pi/54e1e7a16939756d -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:3df9cb339b6f8642 -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:fd2c55fa4664cb43 -->
 <!-- helix:source ../../scripts/release-version.py sha256:b00b4f8a12f0551d -->
 <!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
 <!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:3abf5ba9f6f0fddf -->
