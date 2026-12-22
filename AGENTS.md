@@ -29,6 +29,19 @@ Two rules, checked by `tests/test_python_policy.py`:
   `workflows/references/without-scripts.md`. A change to a script's rules changes
   that page too.
 
+## Comment and Suppression Contract
+
+Comments only earn their place for: URL-backed external, vendor, protocol or
+upstream quirks; Rust `// SAFETY:` preconditions; `@covers US-n-ACm` and bare
+`ADR-`/`CONTRACT-`/`TD-` anchors where non-obvious; minimal public API docs on
+externally consumed library interfaces; license headers; and build or codegen
+directives. Every suppression (`noqa`, `nolint`, `#[allow(...)]`, and friends)
+carries a reason; never add a blanket `#[allow]`. No history narration, tracker
+or bead IDs, review findings, divider lines, commented-out code, or TODOs
+without a link. The full standard lives in `workflows/principles.md`
+§Make Intent Explicit; `just check-comments` enforces it against the merge base
+for every changed file, and CI runs it on each pull request.
+
 ## Quick Reference
 
 Validation and build:
