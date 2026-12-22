@@ -58,7 +58,7 @@ jobs:
   test:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
