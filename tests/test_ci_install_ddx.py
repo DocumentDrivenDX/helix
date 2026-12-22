@@ -2,6 +2,7 @@
 import os
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,13 +48,13 @@ class CiInstallDdxTests(unittest.TestCase):
                 '  *) if [ -n "$out" ]; then echo "echo ok" > "$out"; fi;;\n'
                 'esac\n'
             )
-            fake_uv = '#!/bin/sh\nshift\nshift\nexec python3 "$@"\n'
+            fake_uv = '#!/bin/sh\nshift\nshift\nexec "$FAKE_UV_PYTHON" "$@"\n'
             for name, body in (('curl', fake_curl), ('uv', fake_uv)):
                 path = bin_dir / name
                 path.write_text(body)
                 path.chmod(path.stat().st_mode | stat.S_IEXEC)
             env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
-                       GH_TOKEN='x', DDX_TAG='v1.2.3')
+                       GH_TOKEN='x', DDX_TAG='v1.2.3', FAKE_UV_PYTHON=sys.executable)
             result = subprocess.run(['bash', str(INSTALLER)], env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
