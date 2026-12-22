@@ -11,6 +11,7 @@ Usage:
 Checks run, in order:
   frontmatter        ddx.id, ddx.type/ddx.activity, ddx.authoring.home
   required_sections  each catalog section id must be an H2 in the instance
+  required_fields    each field must be a table column, **Label**: line, or front matter key
   pattern_checks     regex entries {pattern, expected, message[, severity, in]}
                      where expected is 0 (must not match) or >=N; `in: ddx.<field>`
                      (a top-level field) searches that value instead of the body
@@ -441,6 +442,21 @@ def check_required_sections(required: list, template: Path, body: str, markdown:
             report.add("blocking", f"required_sections.{section}", f"required section '{section}' is not an H2 in the instance")
 
 
+def check_required_fields(fields: list, body: str, fm: dict | None, markdown: bool, report: Report) -> None:
+    """Each declared field must appear as a table column, a `**Label**:` line, an ID heading, or a front matter key."""
+    if not markdown:
+        for field in fields:
+            if not re.search(rf"^\s*{re.escape(str(field))}\s*:", body, re.M):
+                report.add("blocking", f"required_fields.{field}", f"required field '{field}' is not present in the instance")
+        return
+    keys = set((fm or {})) | set(ddx_of(fm))
+    keys |= {slugify(m.group(1)) for m in re.finditer(r"^\s*(?:[-*+]\s+)?\*\*([^*]+)\*\*\s*:", body, re.M)}
+    for field in fields:
+        field = str(field)
+        if field not in keys and not field_values(body, field):
+            report.add("blocking", f"required_fields.{field}", f"required field '{field}' has no value in a table column, **Label**: line, ID heading, or front matter key")
+
+
 def expected_ok(count: int, expected: object) -> bool:
     text = str(expected).strip().replace(" ", "")
     if text.isdigit():
@@ -453,13 +469,17 @@ def expected_ok(count: int, expected: object) -> bool:
 
 
 def field_values(body: str, field: str) -> list[str]:
-    """Collect values for a field from table columns and `**Label**: value` lines."""
+    """Collect values for a field from table columns, `**Label**: value` lines, and `### PREFIX-001: title` headings (for `*_id` fields)."""
     wanted = {field}
     if field.endswith("_id"):
         wanted.add("id")
     values: list[str] = []
     header: list[str] | None = None
-    for line in body.splitlines():
+    for line in strip_fences(body).splitlines():
+        if field.endswith("_id"):
+            heading = re.match(r"^#{2,6}[ \t]+([A-Z][A-Z0-9]*-[A-Za-z0-9]+)[ \t]*:", line)
+            if heading:
+                values.append(heading.group(1))
         if line.startswith("|"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if header is None:
@@ -470,7 +490,7 @@ def field_values(body: str, field: str) -> list[str]:
                 values += [cells[i] for i, h in enumerate(header) if h in wanted and i < len(cells)]
             continue
         header = None
-        m = re.match(r"^\s*\*\*([^*]+)\*\*\s*:\s*(.+?)\s*$", line)
+        m = re.match(r"^\s*(?:[-*+]\s+)?\*\*([^*]+)\*\*\s*:\s*(.+?)\s*$", line)
         if m and slugify(m.group(1)) in wanted:
             values.append(m.group(2))
     return [v for v in values if v]
@@ -748,7 +768,7 @@ def pattern_text(where: object, body: str, fm: dict | None) -> str | None:
 
 
 def check_rule_entries(key: str, entries: list, body: str, base: int, report: Report,
-                       fm: dict | None = None, id_pattern: str | None = None) -> None:
+                       fm: dict | None = None, id_pattern: str | None = None, skipped: str = "warning") -> None:
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
             continue
@@ -796,14 +816,14 @@ def check_rule_entries(key: str, entries: list, body: str, base: int, report: Re
             if dupes:
                 report.add(severity, check, f"{message}: duplicate {field} values {dupes}")
             elif not values:
-                report.add("info", check, f"field '{field}' not found in tables or **Label**: lines; check skipped")
+                report.add(skipped, check, f"field '{field}' not found in tables or **Label**: lines; check not enforced")
         elif rule == "not_equals" and field:
             values = field_values(body, str(field))
             bad = [v for v in values if v == str(entry.get("value"))]
             if bad:
                 report.add(severity, check, f"{message}: {field} is placeholder '{bad[0]}' in {len(bad)} place(s)")
             elif not values:
-                report.add("info", check, f"field '{field}' not found in tables or **Label**: lines; check skipped")
+                report.add(skipped, check, f"field '{field}' not found in tables or **Label**: lines; check not enforced")
         else:
             report.add("info", check, f"unsupported automated check type '{rule}'; skipped")
 
@@ -1000,10 +1020,16 @@ def main() -> int:
     structured_blocks.check(fm, type_id, args.instance, report.add, publish=args.tier == "publish")
     structural = len(report.findings)
     markdown = str((entry["meta"].get("output") or {}).get("format") or "markdown").lower() == "markdown"
-    check_required_sections(validation.get("required_sections") or [], template, body, markdown, report)
+    required_sections = validation.get("required_sections") or []
+    required_fields = validation.get("required_fields") or []
+    if markdown and not required_sections and not required_fields:
+        report.add("blocking", "catalog.required", f"type '{type_id}' declares neither required_sections nor required_fields; nothing can be enforced")
+    check_required_sections(required_sections, template, body, markdown, report)
+    check_required_fields(required_fields, body, fm, markdown, report)
     check_rule_entries("pattern_checks", validation.get("pattern_checks") or [], body, base, report, authored,
                        (entry["meta"].get("id_format") or {}).get("pattern"))
-    check_rule_entries("automated_checks", validation.get("automated_checks") or [], body, base, report)
+    check_rule_entries("automated_checks", validation.get("automated_checks") or [], body, base, report,
+                       skipped="blocking" if args.tier == "publish" else "warning")
     check_placeholders(body, base, report)
     check_delivery_history(text, 1, report)
     check_visuals(entry["meta"], body, base, report)

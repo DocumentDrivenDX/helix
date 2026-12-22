@@ -1,4 +1,4 @@
-<!-- helix:publish audience=developer page=embedding kind=how-to voice=onboarding budget=1100 written=codex reviewed=2026-12-21/claude-author-diff-check/de8dce7a80104ae2 -->
+<!-- helix:publish audience=developer page=embedding kind=how-to voice=onboarding budget=1100 written=agent-opus reviewed=2026-12-22/agent-sonnet/cdab2245f0811539 -->
 <!-- helix:gap artifact:examples -->
 <!-- helix:source README.md#install sha256:11003d4123be1f55 -->
 <!-- helix:source README.md#what-it-reads-and-writes sha256:55f9002fc000e454 -->
@@ -13,7 +13,7 @@
 <!-- helix:source src/documentor/schemas.py sha256:a870fef6b235097e -->
 <!-- helix:source src/documentor/detect.py sha256:45c0829e6d3b2862 -->
 <!-- helix:source src/documentor/umf_tables.py sha256:74c7a30752f8ed36 -->
-<!-- helix:source src/documentor/site.py sha256:1249bbcda9b6dc45 -->
+<!-- helix:source src/documentor/site.py sha256:8591447d1bd3d39c -->
 <!-- helix:source src/documentor/concourse.py sha256:edfa228071833072 -->
 # Embedding the library
 
@@ -253,6 +253,7 @@ A project command that exits non-zero or prints nothing is not an error. documen
 - In `src/documentor/lib.py`, `SCHEMA`, `helix_catalog`, and `helix_version` set the schema, the catalog order, the `packaged` and `live` forms, and the not-a-catalog exit. `config_of` and `load_yaml` read `.helix.yml` without a guard.
 - `call`, `findings_for`, and `run` in `src/documentor/write.py` hold the agent errors, the 900-second limit, and the `LEFT` problems.
 - In `src/documentor/generate.py`, `load_plugins` adds a plug-in only under a name no packaged generator holds. Neither it nor the generator call has a guard, and `render_command` runs command generators.
+- In `src/documentor/site.py`, site assembly prints `documentor schemas: …` and `documentor concourse: …` errors on standard error.
 
 </details>
 

@@ -37,6 +37,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -629,6 +630,86 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
     return 0
 
 
+GENERATED_SITE_SECTIONS = (
+    "artifact-types",
+    "concerns",
+    "artifacts",
+    "guide",
+    "research",
+    "reference/workflow-modes",
+    "reference/anti-slop-rules",
+    "schemas",
+)
+
+
+HAND_AUTHORED_SECTION_PAGES = ("research/_index.md",)
+
+
+def _compare_generated_sections(committed: Path, fresh: Path, sections: tuple[str, ...]) -> list[str]:
+    """Return human-readable drift messages between committed site content and a fresh build."""
+    issues: list[str] = []
+    for section in sections:
+        committed_dir = committed / section
+        fresh_dir = fresh / section
+        if not fresh_dir.exists():
+            if committed_dir.exists() and any(committed_dir.rglob("*")):
+                issues.append(f"{section}: missing regenerated output")
+            continue
+        fresh_files = {path.relative_to(fresh_dir) for path in fresh_dir.rglob("*") if path.is_file()}
+        committed_files = (
+            {path.relative_to(committed_dir) for path in committed_dir.rglob("*") if path.is_file()}
+            if committed_dir.exists()
+            else set()
+        )
+        for relative in sorted(fresh_files - committed_files):
+            issues.append(f"{section}/{relative}: would be added (not committed)")
+        for relative in sorted(committed_files - fresh_files):
+            issues.append(f"{section}/{relative}: stale (no longer generated)")
+        for relative in sorted(fresh_files & committed_files):
+            if (committed_dir / relative).read_bytes() != (fresh_dir / relative).read_bytes():
+                issues.append(f"{section}/{relative}: content differs from sources")
+    return issues
+
+
+def check_site(root: Path, site: Path, run_build: bool, base_url: str | None, target: str | None = None) -> int:
+    """Regenerate into a disposable clone and compare with the committed content tree (no working-tree writes)."""
+    config = config_of(root)
+    committed = content_root_for(root, config, target)
+    try:
+        relative = committed.relative_to(root)
+    except ValueError as error:
+        print(f"documentor site: content root is outside the repository: {committed}", file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        clone = Path(tmp) / "work"
+        link = subprocess.run(["cp", "-al", str(root), str(clone)], check=False, capture_output=True)
+        if link.returncode:
+            shutil.rmtree(clone, ignore_errors=True)
+            shutil.copytree(root, clone, symlinks=True, ignore_dangling_symlinks=True,
+                            ignore=shutil.ignore_patterns(Path(tmp).name))
+        clone_content = clone / relative
+        kept = {name: (clone_content / name).read_bytes() for name in HAND_AUTHORED_SECTION_PAGES
+                if (clone_content / name).is_file()}
+        for section in GENERATED_SITE_SECTIONS:
+            path = clone_content / section
+            if path.exists():
+                shutil.rmtree(path)
+        for name, data in kept.items():
+            (clone_content / name).parent.mkdir(parents=True, exist_ok=True)
+            (clone_content / name).write_bytes(data)
+        status = build(clone, (clone / site.relative_to(root)) if site.is_relative_to(root) else site,
+                       run_build, base_url, target)
+        if status:
+            return status
+        issues = _compare_generated_sections(committed, clone_content, GENERATED_SITE_SECTIONS)
+        if issues:
+            print("documentor site: generated content drift (re-run without --check and commit):", file=sys.stderr)
+            for issue in issues:
+                print(f"  {issue}", file=sys.stderr)
+            return 1
+    return 0
+
+
 # --- entry -----------------------------------------------------------------------------------------------
 
 def build(root: Path, site: Path, run_build: bool, base_url: str | None, target: str | None = None) -> int:
@@ -802,13 +883,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--site", type=Path)
     parser.add_argument("--target", choices=("mkdocs", "hugo", "static", "hextra"))
     parser.add_argument("--no-build", action="store_true")
+    parser.add_argument("--check", action="store_true",
+                        help="regenerate in a temporary clone and compare with committed content (no working-tree writes)")
     parser.add_argument("--base-url")
     parser.add_argument("--shots", action="store_true", help="after building, screenshot each page (desktop, dark, phone)")
     args = parser.parse_args(argv)
     root = (args.root or find_root(Path.cwd())).resolve()
     # As spelled: a --site typed outside the project is granted, the default or an inside one is not.
     site = Path(os.path.abspath(args.site)) if args.site else root / ".helix" / "site"
-    status = build(root, site, not args.no_build, args.base_url, args.target)
+    if args.check:
+        status = check_site(root, site, not args.no_build, args.base_url, args.target)
+    else:
+        status = build(root, site, not args.no_build, args.base_url, args.target)
     if status or not args.shots or args.no_build:
         return status
     from documentor import report

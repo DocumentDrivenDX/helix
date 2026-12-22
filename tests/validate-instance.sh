@@ -54,6 +54,68 @@ for check in required_sections.success_criteria placeholder pattern_checks.0; do
 $(cat "$tmpdir/broken.out")"
 done
 
+if uvpy "$validator" "$fixtures/empty-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk.out" 2>&1; then
+  fail "empty-risk-register.md should exit 1"
+fi
+grep -Eq "^BLOCKING +required_fields.owner " "$tmpdir/risk.out" \
+  || fail "empty-risk-register.md should block on required_fields.owner:
+$(cat "$tmpdir/risk.out")"
+
+for fx in nonid-heading-risk-register fenced-heading-risk-register; do
+  uvpy "$validator" "$fixtures/$fx.md" --catalog "$repo_root/workflows" >"$tmpdir/$fx.out" 2>&1 || true
+  grep -Eq "^BLOCKING +required_fields.risk_id " "$tmpdir/$fx.out" \
+    || fail "$fx.md should block on required_fields.risk_id:
+$(cat "$tmpdir/$fx.out")"
+done
+
+rc=0
+uvpy "$validator" "$fixtures/heading-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk-heading.out" 2>&1 || rc=$?
+[ "$rc" -le 1 ] || fail "heading-risk-register.md crashed the validator (exit $rc):
+$(cat "$tmpdir/risk-heading.out")"
+if grep -Eq "^BLOCKING +required_fields\\." "$tmpdir/risk-heading.out"; then
+  fail "heading-risk-register.md should satisfy every declared required field:
+$(cat "$tmpdir/risk-heading.out")"
+fi
+
+mkcatalog() {
+  local dir="$tmpdir/catalog/activities/01-frame/artifacts/$1"
+  mkdir -p "$dir"
+  printf '# Demo\n\n## Notes\n' >"$dir/template.md"
+  printf 'artifact:\n  id: %s\n  name: Demo\noutput:\n  format: markdown\n%s' "$1" "$2" >"$dir/meta.yml"
+}
+mkcatalog empty-demo 'validation: {}
+'
+mkcatalog skip-demo 'validation:
+  required_sections:
+    - notes
+  automated_checks:
+    - check: unique_ids
+      type: unique_constraint
+      field: widget_id
+      severity: blocking
+'
+for type_id in empty-demo skip-demo; do
+  printf -- '---\nddx:\n  id: DEMO-1\n  type: %s\n  authoring:\n    home: repo\n---\n# Demo\n\n## Notes\n\nBody.\n' "$type_id" >"$tmpdir/$type_id.md"
+done
+if uvpy "$validator" "$tmpdir/empty-demo.md" --catalog "$tmpdir/catalog" >"$tmpdir/empty.out" 2>&1; then
+  fail "a type with no required_sections and no required_fields should exit 1"
+fi
+grep -Eq "^BLOCKING +catalog.required " "$tmpdir/empty.out" \
+  || fail "an empty declaration should block on catalog.required:
+$(cat "$tmpdir/empty.out")"
+uvpy "$validator" "$tmpdir/skip-demo.md" --catalog "$tmpdir/catalog" >"$tmpdir/skip.out" 2>&1 \
+  || fail "a skipped constraint should only warn by default:
+$(cat "$tmpdir/skip.out")"
+grep -Eq "^WARNING +unique_ids " "$tmpdir/skip.out" \
+  || fail "a skipped constraint should warn by default:
+$(cat "$tmpdir/skip.out")"
+if uvpy "$validator" "$tmpdir/skip-demo.md" --catalog "$tmpdir/catalog" --tier publish >"$tmpdir/skip-publish.out" 2>&1; then
+  fail "a skipped constraint should exit 1 at the publish tier"
+fi
+grep -Eq "^BLOCKING +unique_ids " "$tmpdir/skip-publish.out" \
+  || fail "a skipped constraint should block at the publish tier:
+$(cat "$tmpdir/skip-publish.out")"
+
 # JSON output carries the same findings and a summary.
 uvpy - "$validator" "$fixtures/broken-prd.md" <<'PYEOF' || fail "json output shape is wrong"
 import json, subprocess, sys

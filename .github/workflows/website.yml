@@ -25,6 +25,9 @@ on:
       - 'scripts/innsigle-cli.sh'
       - '.innsigle/**'
       - 'workflows/activities/**/artifacts/**'
+      - 'workflows/concerns/**'
+      - 'workflows/modes/**'
+      - 'skills/helix/SKILL.md'
       - '.vale.ini'
       - '.vale/**'
       - '.github/workflows/website.yml'
@@ -113,6 +116,9 @@ jobs:
 
       - name: Validate artifact-type schemas
         run: uv run scripts/helix_validate_artifact_meta.py
+
+      - name: Generate design schema publication
+        run: uv run --project tools/documentor documentor schemas --root .
 
       - name: Check design schema publication
         run: uv run --project tools/documentor documentor schemas --root . --check
