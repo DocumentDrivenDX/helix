@@ -61,15 +61,12 @@ grep -Eq "^BLOCKING +required_fields.owner " "$tmpdir/risk.out" \
   || fail "empty-risk-register.md should block on required_fields.owner:
 $(cat "$tmpdir/risk.out")"
 
-# A register whose active risks are ID headings and that has no closed-risk rows still carries risk_id.
 uvpy "$validator" "$fixtures/heading-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk-heading.out" 2>&1 || true
 if grep -Eq "^BLOCKING +required_fields\\." "$tmpdir/risk-heading.out"; then
   fail "heading-risk-register.md should satisfy every declared required field:
 $(cat "$tmpdir/risk-heading.out")"
 fi
 
-# A type that declares nothing to enforce is blocked, and a constraint whose field is absent is
-# skipped with a warning by default and blocks at the publish tier.
 mkcatalog() {
   local dir="$tmpdir/catalog/activities/01-frame/artifacts/$1"
   mkdir -p "$dir"
