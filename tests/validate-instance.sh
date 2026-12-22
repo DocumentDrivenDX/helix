@@ -61,7 +61,17 @@ grep -Eq "^BLOCKING +required_fields.owner " "$tmpdir/risk.out" \
   || fail "empty-risk-register.md should block on required_fields.owner:
 $(cat "$tmpdir/risk.out")"
 
-uvpy "$validator" "$fixtures/heading-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk-heading.out" 2>&1 || true
+for fx in nonid-heading-risk-register fenced-heading-risk-register; do
+  uvpy "$validator" "$fixtures/$fx.md" --catalog "$repo_root/workflows" >"$tmpdir/$fx.out" 2>&1 || true
+  grep -Eq "^BLOCKING +required_fields.risk_id " "$tmpdir/$fx.out" \
+    || fail "$fx.md should block on required_fields.risk_id:
+$(cat "$tmpdir/$fx.out")"
+done
+
+rc=0
+uvpy "$validator" "$fixtures/heading-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk-heading.out" 2>&1 || rc=$?
+[ "$rc" -le 1 ] || fail "heading-risk-register.md crashed the validator (exit $rc):
+$(cat "$tmpdir/risk-heading.out")"
 if grep -Eq "^BLOCKING +required_fields\\." "$tmpdir/risk-heading.out"; then
   fail "heading-risk-register.md should satisfy every declared required field:
 $(cat "$tmpdir/risk-heading.out")"
