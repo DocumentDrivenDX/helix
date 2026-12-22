@@ -443,7 +443,7 @@ def check_required_sections(required: list, template: Path, body: str, markdown:
 
 
 def check_required_fields(fields: list, body: str, fm: dict | None, markdown: bool, report: Report) -> None:
-    """Each declared field must appear as a table column, a `**Label**:` line, or a front matter key."""
+    """Each declared field must appear as a table column, a `**Label**:` line, an ID heading, or a front matter key."""
     if not markdown:
         for field in fields:
             if not re.search(rf"^\s*{re.escape(str(field))}\s*:", body, re.M):
@@ -454,7 +454,7 @@ def check_required_fields(fields: list, body: str, fm: dict | None, markdown: bo
     for field in fields:
         field = str(field)
         if field not in keys and not field_values(body, field):
-            report.add("blocking", f"required_fields.{field}", f"required field '{field}' has no value in a table column, **Label**: line, or front matter key")
+            report.add("blocking", f"required_fields.{field}", f"required field '{field}' has no value in a table column, **Label**: line, ID heading, or front matter key")
 
 
 def expected_ok(count: int, expected: object) -> bool:
@@ -469,13 +469,17 @@ def expected_ok(count: int, expected: object) -> bool:
 
 
 def field_values(body: str, field: str) -> list[str]:
-    """Collect values for a field from table columns and `**Label**: value` lines."""
+    """Collect values for a field from table columns, `**Label**: value` lines, and `### PREFIX-001: title` headings (for `*_id` fields)."""
     wanted = {field}
     if field.endswith("_id"):
         wanted.add("id")
     values: list[str] = []
     header: list[str] | None = None
     for line in body.splitlines():
+        if field.endswith("_id"):
+            heading = re.match(r"^#{2,6}[ \t]+([A-Z][A-Z0-9]*-[A-Za-z0-9]+)[ \t]*:", line)
+            if heading:
+                values.append(heading.group(1))
         if line.startswith("|"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if header is None:

@@ -61,6 +61,13 @@ grep -Eq "^BLOCKING +required_fields.owner " "$tmpdir/risk.out" \
   || fail "empty-risk-register.md should block on required_fields.owner:
 $(cat "$tmpdir/risk.out")"
 
+# A register whose active risks are ID headings and that has no closed-risk rows still carries risk_id.
+uvpy "$validator" "$fixtures/heading-risk-register.md" --catalog "$repo_root/workflows" >"$tmpdir/risk-heading.out" 2>&1 || true
+if grep -Eq "^BLOCKING +required_fields\\." "$tmpdir/risk-heading.out"; then
+  fail "heading-risk-register.md should satisfy every declared required field:
+$(cat "$tmpdir/risk-heading.out")"
+fi
+
 # JSON output carries the same findings and a summary.
 uvpy - "$validator" "$fixtures/broken-prd.md" <<'PYEOF' || fail "json output shape is wrong"
 import json, subprocess, sys
