@@ -117,6 +117,9 @@ jobs:
       - name: Validate artifact-type schemas
         run: uv run scripts/helix_validate_artifact_meta.py
 
+      - name: Generate design schema publication
+        run: uv run --project tools/documentor documentor schemas --root .
+
       - name: Check design schema publication
         run: uv run --project tools/documentor documentor schemas --root . --check
 
