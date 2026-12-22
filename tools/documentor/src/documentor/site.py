@@ -630,7 +630,7 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
     return 0
 
 
-# Generated Hugo content sections whose committed output must match regeneration (HELIX gate parity).
+# Content sections whose committed output must match regeneration.
 GENERATED_SITE_SECTIONS = (
     "artifact-types",
     "concerns",
@@ -641,6 +641,10 @@ GENERATED_SITE_SECTIONS = (
     "reference/anti-slop-rules",
     "schemas",
 )
+
+
+# Pages inside a generated section that people write; the generators leave them in place.
+HAND_AUTHORED_SECTION_PAGES = ("research/_index.md",)
 
 
 def _compare_generated_sections(committed: Path, fresh: Path, sections: tuple[str, ...]) -> list[str]:
@@ -684,10 +688,15 @@ def check_site(root: Path, site: Path, run_build: bool, base_url: str | None, ta
         if link.returncode:
             shutil.copytree(root, clone, symlinks=True, ignore_dangling_symlinks=True)
         clone_content = clone / relative
+        kept = {name: (clone_content / name).read_bytes() for name in HAND_AUTHORED_SECTION_PAGES
+                if (clone_content / name).is_file()}
         for section in GENERATED_SITE_SECTIONS:
             path = clone_content / section
             if path.exists():
                 shutil.rmtree(path)
+        for name, data in kept.items():
+            (clone_content / name).parent.mkdir(parents=True, exist_ok=True)
+            (clone_content / name).write_bytes(data)
         status = build(clone, (clone / site.relative_to(root)) if site.is_relative_to(root) else site,
                        run_build, base_url, target)
         if status:
