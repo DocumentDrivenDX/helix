@@ -94,7 +94,7 @@ text).
 A workflow resolves the active autonomy level in this order, first match wins:
 
 1. **Per-invocation override** — the level passed with the request (e.g. an
-   `--autonomy high` argument or an explicit instruction in the prompt).
+   autonomy-level argument on the invocation or an explicit instruction in the prompt).
 2. **Artifact frontmatter** — an `autonomy:` value in the governing artifact's
    frontmatter.
 3. **Project policy** — `.helix.yml` `autonomy: <level>` or

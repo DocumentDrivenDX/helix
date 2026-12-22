@@ -300,7 +300,8 @@ Test scaffolding plus one subdirectory per runtime.
 ### `scripts/install-genie.py`
 
 ```text
-Usage: scripts/install-genie.py [--bundle PATH] [--target WORKSPACE_PATH]
+Usage: scripts/install-genie.py <bundle-dir> [workspace-target]
+(Exact option spelling belongs in the install guide and Contract artifacts.)
 
 Required env: DATABRICKS_HOST, DATABRICKS_TOKEN
 Optional env: DATABRICKS_PROFILE (overrides host/token)
@@ -322,7 +323,7 @@ Exit codes:
 ### `scripts/verify-genie.py`
 
 ```text
-Usage: scripts/verify-genie.py [--target WORKSPACE_PATH]
+Usage: scripts/verify-genie.py <workspace-target>
 
 Required env: DATABRICKS_HOST, DATABRICKS_TOKEN
 
