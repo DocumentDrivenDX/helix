@@ -195,3 +195,28 @@ class SiteContainmentTests(unittest.TestCase):
             self.assertIn("https://example.test/r/blob/main/shared/helix/01-frame/prd.md", page)
             self.assertIn("/files/_repository/shared/helix/diagram.svg", page)
             self.assertTrue((root / ".helix/site/static/files/_repository/shared/helix/diagram.svg").is_file())
+
+
+class CheckSiteCloneFallbackTests(unittest.TestCase):
+    def test_a_partial_clone_left_by_a_failed_hard_link_copy_is_replaced(self):
+        from unittest import mock
+
+        real_run = site.subprocess.run
+
+        def failing_cp(cmd, *args, **kwargs):
+            if cmd[:2] == ["cp", "-al"]:
+                Path(cmd[-1]).mkdir()
+                return site.subprocess.CompletedProcess(cmd, 1, b"", b"")
+            return real_run(cmd, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "docs").mkdir()
+            (root / "docs/a.md").write_text("a\n")
+            with mock.patch.object(site, "content_root_for", return_value=root / "content"), \
+                    mock.patch.object(site, "config_of", return_value={}), \
+                    mock.patch.object(site.subprocess, "run", side_effect=failing_cp), \
+                    mock.patch.object(site, "build", return_value=0) as build:
+                status = site.check_site(root, root / "site", False, None)
+            self.assertEqual(status, 0)
+            self.assertTrue(build.called)

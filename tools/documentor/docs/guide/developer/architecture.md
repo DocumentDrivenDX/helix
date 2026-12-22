@@ -1,10 +1,10 @@
-<!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=codex reviewed=2026-12-08/agent-gemini/6e50c609fdf85867 -->
+<!-- helix:publish audience=developer page=architecture kind=explanation voice=onboarding budget=1500 written=agent-opus reviewed=2026-12-22/agent-sonnet/6e50c609fdf85867 -->
 <!-- helix:gap artifact:architecture -->
 <!-- helix:source src/documentor/visuals.py sha256:cb89d19f6bf978bb -->
 <!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
 <!-- helix:source src/documentor/lib.py sha256:d10cd55c7e534065 -->
 <!-- helix:source src/documentor/write.py sha256:896be72d7ebd9de9 -->
-<!-- helix:source src/documentor/site.py sha256:1249bbcda9b6dc45 -->
+<!-- helix:source src/documentor/site.py sha256:8591447d1bd3d39c -->
 <!-- helix:source src/documentor/record.py sha256:f3bddad96788ddad -->
 <!-- helix:source src/documentor/report.py sha256:ca259831ba95b789 -->
 <!-- helix:source src/documentor/theme.py sha256:14d873a59239c2a2 -->
@@ -16,7 +16,7 @@
 <!-- helix:source src/documentor/architecture/tour.py sha256:701104c0bd7944d2 -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:fd2c55fa4664cb43 -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:f9b55e2f31023f5c -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
 <!-- helix:source docs/helix/01-frame/prd.md#requirements sha256:faab177063c3e4e8 -->

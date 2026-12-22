@@ -1,4 +1,8 @@
 """CI hardening: DDx install workflows must pin install.sh to the release tag."""
+import os
+import stat
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -25,6 +29,35 @@ class CiInstallDdxTests(unittest.TestCase):
         self.assertIn('raw.githubusercontent.com/${DDX_REPO}/${tag}/install.sh', text)
         self.assertIn('install.sh.sha256', text)
         self.assertNotIn('/main/install.sh', text)
+
+    def test_installer_exits_cleanly_without_a_checksum_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir = Path(tmp) / 'bin'
+            bin_dir.mkdir()
+            fake_curl = (
+                '#!/bin/sh\n'
+                'out=""\n'
+                'while [ $# -gt 0 ]; do\n'
+                '  case "$1" in -o) out="$2"; shift;; *) url="$1";; esac\n'
+                '  shift\n'
+                'done\n'
+                'case "$url" in\n'
+                '  *install.sh.sha256) exit 22;;\n'
+                '  *api.github.com*) printf \'{"content": "ZWNobyBvawo="}\';;\n'
+                '  *) if [ -n "$out" ]; then echo "echo ok" > "$out"; fi;;\n'
+                'esac\n'
+            )
+            fake_uv = '#!/bin/sh\nshift\nshift\nexec python3 "$@"\n'
+            for name, body in (('curl', fake_curl), ('uv', fake_uv)):
+                path = bin_dir / name
+                path.write_text(body)
+                path.chmod(path.stat().st_mode | stat.S_IEXEC)
+            env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
+                       GH_TOKEN='x', DDX_TAG='v1.2.3')
+            result = subprocess.run(['bash', str(INSTALLER)], env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('unbound variable', result.stderr)
 
 
 if __name__ == '__main__':

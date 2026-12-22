@@ -684,6 +684,7 @@ def check_site(root: Path, site: Path, run_build: bool, base_url: str | None, ta
         clone = Path(tmp) / "work"
         link = subprocess.run(["cp", "-al", str(root), str(clone)], check=False, capture_output=True)
         if link.returncode:
+            shutil.rmtree(clone, ignore_errors=True)
             shutil.copytree(root, clone, symlinks=True, ignore_dangling_symlinks=True,
                             ignore=shutil.ignore_patterns(Path(tmp).name))
         clone_content = clone / relative

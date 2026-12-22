@@ -49,8 +49,7 @@ verify_install_sh() {
   local tag="$2"
   local checksum_url="https://github.com/${DDX_REPO}/releases/download/${tag}/install.sh.sha256"
   local checksum_file
-  checksum_file="$(mktemp)"
-  trap 'rm -f "${checksum_file}"' RETURN
+  checksum_file="$(dirname "${install_path}")/install.sh.sha256"
 
   if curl -fsSL -o "${checksum_file}" "${checksum_url}" 2>/dev/null && [ -s "${checksum_file}" ]; then
     local expected actual
@@ -65,8 +64,7 @@ verify_install_sh() {
   fi
 
   local api_path ref_digest download_digest ref_file
-  ref_file="$(mktemp)"
-  trap 'rm -f "${checksum_file}" "${ref_file}"' RETURN
+  ref_file="$(dirname "${install_path}")/install.sh.ref"
   curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
     "https://api.github.com/repos/${DDX_REPO}/contents/install.sh?ref=${tag}" \
     | uv run python -c'import base64, json, sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)["content"]))' \
@@ -87,7 +85,7 @@ main() {
 
   workdir="$(mktemp -d)"
   install_path="${workdir}/install.sh"
-  trap 'rm -rf "${workdir}"' EXIT
+  trap "rm -rf '${workdir}'" EXIT
 
   curl -fsSL -o "${install_path}" \
     "https://raw.githubusercontent.com/${DDX_REPO}/${tag}/install.sh"

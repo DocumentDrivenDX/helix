@@ -1,7 +1,7 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-11/agent-pi/54e1e7a16939756d -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-22/agent-sonnet/78cdad99ca04d2f5 -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:fd2c55fa4664cb43 -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:f9b55e2f31023f5c -->
 <!-- helix:source ../../scripts/release-version.py sha256:b00b4f8a12f0551d -->
 <!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
 <!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:3abf5ba9f6f0fddf -->
@@ -38,15 +38,15 @@ uv run just test
 
 `uv sync` creates `.venv` with the one runtime dependency (`pyyaml>=6`) and the `dev` group (`pytest>=8`). A passing test script prints an `OK:` line; `validate-architecture-tour.sh` prints `PASS:`. A failure stops the run; most checks print `FAIL:`.
 
-To check that the working copy's CLI runs:
+To check the working copy's CLI:
 
 ```sh
 uv run documentor --version
 ```
 
-Inside the HELIX checkout, the output is `documentor <version> (HELIX catalog live /path/to/helix/workflows)`. An installed wheel reads its packaged copy and prints `HELIX catalog packaged <version>`, the release it shipped in. `--catalog DIR` or the `DOCUMENTOR_CATALOG` variable names another catalog.
+In the HELIX checkout, it prints `documentor <version> (HELIX catalog live /path/to/helix/workflows)`. An installed wheel reads its packaged copy and prints `HELIX catalog packaged <version>`. `--catalog DIR` or the `DOCUMENTOR_CATALOG` variable names another catalog.
 
-To see which optional tools the machine has (hugo, node, Chrome, LibreOffice, the agent CLI):
+To list the optional tools on the machine (hugo, node, Chrome, LibreOffice, the agent CLI):
 
 ```sh
 uv run documentor doctor
@@ -90,7 +90,7 @@ Code is in `src/documentor`, tests in `tests`, and design records in `docs/helix
 | `tests/` | `validate-*.sh` end-to-end scripts and `tests/python/` unit tests |
 | `docs/helix/` | Product vision, PRD, ADRs, and plans |
 
-documentor uses the `plain` theme when a project names none or the named theme cannot be fetched. Every other theme comes from `@ux-builder/tokens`, through `publish.theme`.
+A project names a `@ux-builder/tokens` theme in `publish.theme`. documentor uses `plain` when the project names none or the named theme cannot be fetched.
 
 [Command line](cli.md) lists the CLI's commands. [Embedding the library](embedding.md) covers calling the package from Python.
 
@@ -118,7 +118,7 @@ Run one suite like this; on success the last line starts with `OK:`:
 uv run just test-write
 ```
 
-`just test-write` needs no agent credentials; the script writes a fake agent that logs each call.
+`just test-write` needs no agent credentials.
 
 `just test-catalog` runs the sync script in check mode. On success it prints `documentor floor matches workflows/: N files`.
 
@@ -129,19 +129,37 @@ uv run python -m pytest -q tests/python/test_schemas.py tests/python/test_tempo_
 uv run just test
 ```
 
-CI is the `documentor` job in HELIX's `Test` workflow. It runs on pull requests matching its path filter, and on manual, weekly, and release runs, but not pushes to `main`.
+CI is the `documentor` job in HELIX's `Test` workflow. On pull requests, it runs only when a changed file matches its filter. Manual, weekly, called (release), and tag-push runs always include it; pushes to `main` do not.
+
+The filter covers this package, the catalog sources under `../../workflows/`, `../../skills/helix/scripts/prose_audit.py`, `../../scripts/sync_references.py`, and the `Test` workflow file. Adding the `ci:full` label to a PR does not start the job.
 
 <details>
 <summary>The CI job, from HELIX's <code>Test</code> workflow</summary>
 
 ```yaml
-- uses: astral-sh/setup-uv@v6
-  with: { python-version: "3.12" }
-- uses: peaceiris/actions-hugo@v3
-  with: { hugo-version: "0.160.0", extended: true }
-- run: uv sync
-- run: uv run --with rust-just==1.58.0 just test
-- run: uv run documentor check --root .
+documentor:
+  needs: changes
+  if: >-
+    needs.changes.outputs.documentor == 'true' && github.event.action != 'labeled' &&
+    (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/'))
+  defaults:
+    run:
+      working-directory: tools/documentor
+  steps:
+    - uses: actions/checkout@v4
+    - uses: astral-sh/setup-uv@v6
+      with: { python-version: "3.12" }
+    - uses: peaceiris/actions-hugo@v3
+      with: { hugo-version: "0.160.0", extended: true }
+    - run: uv sync
+    - run: uv run --with rust-just==1.58.0 just test
+    - run: uv run documentor check --root .
+```
+
+The `changes` job sets `documentor=true` for every event except `pull_request`. For a PR, it matches the PR's changed files, relative to the HELIX root, against this pattern:
+
+```text
+^(tools/documentor/|workflows/publish/|workflows/voice\.yml$|workflows/references/(publishing|writing-pass)\.md$|workflows/deliverables/|skills/helix/scripts/prose_audit\.py$|scripts/sync_references\.py$|\.github/workflows/test\.yml$)
 ```
 
 </details>
@@ -169,7 +187,7 @@ A new packaged file the CLI needs at run time belongs in this list. `just test-p
 
 ## Making a change
 
-To make a change, edit the module or catalog file, add an assertion to the matching test script, and run that suite before the full suite. HELIX's [AGENTS.md](../../../../../AGENTS.md) and [CONTRIBUTING.md](../../../../../CONTRIBUTING.md) set the contributor rules.
+Edit the module or catalog file, add an assertion to the matching test script, and run that suite, then the full suite. HELIX's [AGENTS.md](../../../../../AGENTS.md) and [CONTRIBUTING.md](../../../../../CONTRIBUTING.md) set the contributor rules.
 
 All Python runs through uv; also run `just test-python-policy` from the HELIX root.
 
@@ -179,7 +197,7 @@ All Python runs through uv; also run `just test-python-policy` from the HELIX ro
    git switch -c my-change
    ```
 
-2. Make the change. For example, to change which files a trait detects, edit its YAML under `src/documentor/catalog/traits/`.
+2. Make the change. To change which files a trait detects, edit its YAML under `src/documentor/catalog/traits/`.
 
 3. Add an assertion to the matching script. Scripts exit with an error on a wrong result:
 
@@ -224,7 +242,7 @@ When written pages name a HELIX artifact the repository lacks, the report includ
 
 ## Releasing
 
-documentor ships under HELIX release tags. The packaged catalog carries no version of its own; it ships at the HELIX version.
+documentor and its packaged catalog ship under HELIX release tags, at the HELIX version.
 
 Obtain a separately authorized release scope from the HELIX release owner before step 2 ([CONTRIBUTING.md](../../../../../CONTRIBUTING.md)).
 

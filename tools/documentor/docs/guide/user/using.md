@@ -1,10 +1,10 @@
-<!-- helix:publish audience=user page=using kind=how-to voice=public-site budget=1500 written=codex reviewed=2026-12-02/agent-sonnet/dc4f330e1be92b2b -->
+<!-- helix:publish audience=user page=using kind=how-to voice=public-site budget=1500 written=agent-opus reviewed=2026-12-22/agent-sonnet/dc4f330e1be92b2b -->
 <!-- helix:gap artifact:feature-specification -->
 <!-- helix:gap artifact:user-stories -->
 <!-- helix:source README.md#use sha256:1668b6192a52a5d5 -->
 <!-- helix:source src/documentor/cli.py sha256:191faf12a91f2e67 -->
 <!-- helix:source src/documentor/write.py sha256:896be72d7ebd9de9 -->
-<!-- helix:source src/documentor/site.py sha256:1249bbcda9b6dc45 -->
+<!-- helix:source src/documentor/site.py sha256:8591447d1bd3d39c -->
 <!-- helix:source src/documentor/report.py sha256:ca259831ba95b789 -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source src/documentor/schemas.py sha256:a870fef6b235097e -->
