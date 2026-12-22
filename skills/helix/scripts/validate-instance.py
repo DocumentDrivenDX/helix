@@ -475,7 +475,7 @@ def field_values(body: str, field: str) -> list[str]:
         wanted.add("id")
     values: list[str] = []
     header: list[str] | None = None
-    for line in body.splitlines():
+    for line in strip_fences(body).splitlines():
         if field.endswith("_id"):
             heading = re.match(r"^#{2,6}[ \t]+([A-Z][A-Z0-9]*-[A-Za-z0-9]+)[ \t]*:", line)
             if heading:
