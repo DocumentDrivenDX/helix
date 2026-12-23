@@ -88,6 +88,14 @@ def changed(base: str) -> list[tuple[str, bytes | None, set[int] | None]]:
     return versions
 
 
+def listed_generated() -> list[str]:
+    try:
+        lines = Path('.comment-gate-generated').read_text(encoding='utf-8').splitlines()
+    except FileNotFoundError:
+        return []
+    return [line.strip() for line in lines if line.strip() and not line.lstrip().startswith('#')]
+
+
 def language(path: str, first: str) -> str | None:
     suffix = Path(path).suffix.lower().lstrip('.')
     if HASH_NAMES.match(Path(path).name):
@@ -194,12 +202,15 @@ def main() -> int:
     except (RuntimeError, OSError) as error:
         print(f'check-comments: not checked: {error}', file=sys.stderr)
         return 2
+    generated = listed_generated()
     found: set[tuple[str, int]] = set()
     checked, skipped = set(), set()
     for path, data, added in versions:
         text = (data or b'').decode('utf-8-sig', errors='replace')
         kind = language(path, text.partition('\n')[0])
-        unscanned = data is None or kind is None or '\0' in text
+        unscanned = data is None or kind is None or '\0' in text or any(
+            path == entry or entry.endswith('/') and path.startswith(entry) for entry in generated
+        )
         failed = None if unscanned else failures(text, kind, any(fnmatch.fnmatch(path, glob) for glob in args.public_api))
         if failed is None:
             skipped.add(path)

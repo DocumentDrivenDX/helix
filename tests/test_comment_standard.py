@@ -168,6 +168,18 @@ class CommentStandardTests(unittest.TestCase):
         self.write('missing.rs', attribute.replace('reason = "bindings emitted by macro"', 'dead_code'))
         self.assertEqual(self.flagged(), {'weak.rs:1', 'missing.rs:1'})
 
+    def test_generated_files_are_skipped_only_by_marker_or_listed_path(self):
+        noisy = '# increment the counter\ncount = 1\n'
+        self.git('switch', '-qc', 'topic')
+        self.write('marked.py', '# @generated\n' + noisy)
+        self.write('gen/exact.py', noisy)
+        self.write('gen/tree/a.py', noisy)
+        self.write('generated/handwritten.py', noisy)
+        self.write('.comment-gate-generated', '# generated outputs\n\ngen/exact.py\ngen/tree/\n')
+        self.commit()
+        self.assertEqual(self.flagged(), {'generated/handwritten.py:1'})
+        self.assertEqual(self.flagged('--repo-wide'), {'generated/handwritten.py:1'})
+
     def test_submodules_and_symlinks_are_counted_not_read(self):
         head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=self.repo, capture_output=True, text=True).stdout.strip()
         self.git('update-index', '--add', '--cacheinfo', f'160000,{head},external')
