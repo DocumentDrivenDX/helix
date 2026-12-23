@@ -170,15 +170,59 @@ class CommentStandardTests(unittest.TestCase):
 
     def test_generated_files_are_skipped_only_by_marker_or_listed_path(self):
         noisy = '# increment the counter\ncount = 1\n'
+        self.write('.comment-gate-generated', '\ufeff# generated outputs\r\n\r\ngen/exact.py\r\ngen/tree/\r\n')
+        self.commit()
         self.git('switch', '-qc', 'topic')
         self.write('marked.py', '# @generated\n' + noisy)
         self.write('gen/exact.py', noisy)
         self.write('gen/tree/a.py', noisy)
         self.write('generated/handwritten.py', noisy)
-        self.write('.comment-gate-generated', '# generated outputs\n\ngen/exact.py\ngen/tree/\n')
         self.commit()
         self.assertEqual(self.flagged(), {'generated/handwritten.py:1'})
         self.assertEqual(self.flagged('--repo-wide'), {'generated/handwritten.py:1'})
+
+    def test_directory_entry_matches_only_its_own_prefix(self):
+        noisy = '# increment the counter\ncount = 1\n'
+        self.write('.comment-gate-generated', 'gen/\n')
+        self.commit()
+        self.git('switch', '-qc', 'topic')
+        self.write('gen/other.py', noisy)
+        self.write('gen2/x.py', noisy)
+        self.write('gen.py', noisy)
+        self.write('sub/gen/y.py', noisy)
+        self.commit()
+        self.assertEqual(self.flagged(), {'gen.py:1', 'gen2/x.py:1', 'sub/gen/y.py:1'})
+
+    def test_list_added_by_the_change_does_not_hide_its_own_comments(self):
+        noisy = '# increment the counter\ncount = 1\n'
+        self.git('switch', '-qc', 'topic')
+        self.write('gen/a.py', noisy)
+        self.write('.comment-gate-generated', 'gen/\n')
+        self.commit()
+        self.assertEqual(self.flagged(), {'gen/a.py:1'})
+        self.run_check('--repo-wide', code=0)
+
+    def test_unreadable_list_exits_two(self):
+        self.git('switch', '-qc', 'topic')
+        listed = self.repo / '.comment-gate-generated'
+        listed.write_bytes(b'\xff\xfe\x00bad\n')
+        self.run_check('--repo-wide', code=2)
+        self.commit()
+        self.git('switch', '-qc', 'child')
+        self.write('a.py', 'x = 2\n')
+        self.commit()
+        self.run_check('--base', 'topic', code=2)
+        listed.unlink()
+        listed.mkdir()
+        self.run_check('--repo-wide', code=2)
+        listed.rmdir()
+        listed.symlink_to('seed.py')
+        self.run_check('--repo-wide', code=2)
+        self.commit()
+        self.git('switch', '-qc', 'grandchild')
+        self.write('b.py', 'x = 3\n')
+        self.commit()
+        self.run_check('--base', 'child', code=2)
 
     def test_submodules_and_symlinks_are_counted_not_read(self):
         head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=self.repo, capture_output=True, text=True).stdout.strip()

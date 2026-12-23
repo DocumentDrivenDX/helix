@@ -88,11 +88,25 @@ def changed(base: str) -> list[tuple[str, bytes | None, set[int] | None]]:
     return versions
 
 
-def listed_generated() -> list[str]:
+def listed_generated(base: str | None) -> list[str]:
+    name = '.comment-gate-generated'
     try:
-        lines = Path('.comment-gate-generated').read_text(encoding='utf-8').splitlines()
+        if base is None:
+            if Path(name).is_symlink():
+                raise RuntimeError('is a symlink')
+            data = Path(name).read_bytes()
+        else:
+            entry = git('ls-tree', '-z', base, '--', name)
+            if not entry:
+                return []
+            if not entry.startswith(b'100'):
+                raise RuntimeError(f'is not a regular file at {base[:12]}')
+            data = git('show', f'{base}:{name}')
+        lines = data.decode('utf-8-sig').splitlines()
     except FileNotFoundError:
         return []
+    except (OSError, UnicodeDecodeError, RuntimeError) as error:
+        raise RuntimeError(f'cannot read {name}: {error}') from error
     return [line.strip() for line in lines if line.strip() and not line.lstrip().startswith('#')]
 
 
@@ -199,10 +213,10 @@ def main() -> int:
             if os.environ.get('CI', '').lower() not in ('', '0', 'false') and base == git('rev-parse', 'HEAD').decode().strip():
                 raise RuntimeError(f'--base {args.base} contains HEAD, so CI has nothing to compare; pass the previous push tip or PR base')
         versions = changed(base)
+        generated = listed_generated(None if args.repo_wide else base)
     except (RuntimeError, OSError) as error:
         print(f'check-comments: not checked: {error}', file=sys.stderr)
         return 2
-    generated = listed_generated()
     found: set[tuple[str, int]] = set()
     checked, skipped = set(), set()
     for path, data, added in versions:
