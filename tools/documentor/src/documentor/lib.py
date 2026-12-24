@@ -28,13 +28,10 @@ GAP = re.compile(r"^<!-- helix:gap (\S+) -->$", re.M)  # a HELIX artifact the pa
 FENCE = re.compile(r"^```.*?^```", re.M | re.S)
 KINDS = ("tutorial", "how-to", "reference", "explanation")  # Diátaxis
 SCHEMA = 1  # the `publish.schema` this version reads
-# Directories that never hold a source: build output, vendored code, tool state. (Not `resources`
-# or `public`: a Databricks bundle keeps its jobs under resources/.)
 SKIP = {".git", ".ddx", ".claude", "node_modules", ".venv", "venv", "dist", "build", ".helix",
         "__pycache__", ".tox", "site-packages", ".terraform"}
 
 
-# --- catalog and root -----------------------------------------------------------------------------
 
 def catalog() -> Path:
     """The package's catalog directory (audiences, voice, traits, themes, CI template)."""
@@ -290,7 +287,6 @@ def safe_publish_dest(repo_root: Path, dest: Path, *protected: Path, allowed: tu
     return resolved
 
 
-# --- configuration ------------------------------------------------------------------------------------
 
 def have_yaml() -> bool:
     try:
@@ -347,7 +343,6 @@ def expand(pattern: str, config: dict) -> str:
     return pattern.replace("{helix}", helix_root(config))
 
 
-# --- the repository's files ---------------------------------------------------------------------
 
 INCIDENTAL_DIRS = {"test", "tests", "__tests__", "testdata", "test_data", "e2e", "fixture", "fixtures",
                    "example", "examples", "sample", "samples", "demo", "demos"}
@@ -394,10 +389,8 @@ def matching(files: list[str], pattern: str) -> list[str]:
     return [f for f in files if fnmatch.fnmatch(f, pattern) and f.count("/") == pattern.count("/")]
 
 
-# --- audiences and traits ---------------------------------------------------------------------------
 
 def load_audience(audience_id: str) -> dict:
-    # The id comes from the project: it must name a file of the catalog.
     return load_yaml(helix_catalog() / "publish" / "audiences" / f"{audience_id}.yml", helix_catalog()) or {}
 
 
@@ -447,7 +440,6 @@ def watches(config: dict, root: Path) -> list[tuple[str, str]]:
     return found
 
 
-# --- the plan ------------------------------------------------------------------------------------------
 
 @dataclass
 class PagePlan:
@@ -513,7 +505,6 @@ def plan(config: dict, root: Path) -> list[PagePlan]:
             if f"{audience_id}/{entry['id']}" in skipped:
                 continue
             if entry["id"] in mapped:
-                # The project's own page stands in for this audience page, adopted unchanged.
                 pages.append(PagePlan(audience_id, entry["id"], entry.get("title", entry["id"]), entry.get("kind", ""),
                                       "existing", mapped[entry["id"]], entry.get("task", ""), entry=entry))
                 continue
@@ -539,7 +530,6 @@ def plan(config: dict, root: Path) -> list[PagePlan]:
         for key, delegate in delegated.items():
             part, _, page_id = key.partition("/")
             if part == audience_id and page_id not in planned and key not in skipped:
-                # A delegated page the audience does not define: the project's own reference, linked.
                 pages.append(PagePlan(audience_id, page_id, page_id.replace("-", " ").capitalize(), "reference", "delegated",
                                       f"{out}/{audience_id}/{page_id}.md", tool=delegate.get("tool", ""),
                                       build=delegate.get("build", ""), covers=delegate.get("covers", ""), url=delegate.get("url", "")))

@@ -1,21 +1,4 @@
 #!/usr/bin/env bash
-# Verify the static invariants of an installed HELIX skill directory.
-#
-# Usage: bash verify-skill-layout.sh <skill-root>
-#
-# Asserts:
-#   - <skill-root>/SKILL.md exists and is readable
-#   - SKILL.md frontmatter parses as YAML
-#   - frontmatter `name` equals basename(<skill-root>)  (agentskills.io invariant)
-#   - frontmatter `description` is 1..1024 chars
-#   - catalog is reachable either from a source checkout or generated package
-#   - no sibling helix-* directories (legacy pre-collapse layout)
-#   - no .git directory inside <skill-root> (not a working tree)
-#
-# Exit codes:
-#   0  all assertions pass
-#   1  some assertion failed (prints which)
-#   2  argument error
 
 set -euo pipefail
 
@@ -39,10 +22,6 @@ fi
 
 EXPECTED_NAME="$(basename "$SKILL_ROOT")"
 
-# Parse frontmatter with python (POSIX-compatible enough). Uses PyYAML so
-# YAML block scalars (description: |) are handled correctly — the earlier
-# regex-only parser caught only single-line descriptions and would silently
-# pass a block-scalar SKILL.md with a real description of any length.
 uv run --quiet --no-project --with 'pyyaml>=6' python - "$SKILL_MD" "$EXPECTED_NAME" <<'PY'
 import sys
 import yaml
@@ -90,7 +69,6 @@ if desc_len < 1 or desc_len > 1024:
 print(f"ok: SKILL.md frontmatter (name={name}, description={desc_len} chars)")
 PY
 
-# Check parent dir for legacy helix-* siblings.
 PARENT="$(dirname "$SKILL_ROOT")"
 if find "$PARENT" -maxdepth 1 -type d -name 'helix-*' -not -path "$SKILL_ROOT" 2>/dev/null | grep -q .; then
   echo "FAIL: legacy helix-* sibling directories found in $PARENT" >&2
@@ -99,12 +77,6 @@ if find "$PARENT" -maxdepth 1 -type d -name 'helix-*' -not -path "$SKILL_ROOT" 2
 fi
 echo "ok: no legacy helix-* sibling directories"
 
-# Check that the HELIX catalog is reachable in one of the two supported
-# installed layouts:
-#   source checkout:    skills/helix/SKILL.md + ../../workflows/
-#   generated package: skills/helix/SKILL.md + references/
-# Genie bundles pass the bundle root as <skill-root>, so references/ at the
-# root is also accepted.
 SOURCE_GRAPH="$SKILL_ROOT/../../workflows/graph.yml"
 SOURCE_PRD_TEMPLATE="$SKILL_ROOT/../../workflows/activities/01-frame/artifacts/prd/template.md"
 PACKAGE_GRAPH="$SKILL_ROOT/references/graph.yml"
@@ -119,7 +91,6 @@ else
   exit 1
 fi
 
-# Check that skill root is not itself a git working tree.
 if [[ -e "$SKILL_ROOT/.git" ]]; then
   echo "FAIL: $SKILL_ROOT/.git exists (skill root should not be a working tree)" >&2
   exit 1

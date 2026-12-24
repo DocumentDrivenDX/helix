@@ -1,20 +1,5 @@
 #!/usr/bin/env node
-// render-deck.js — render a HELIX deliverable script (deck) to .pptx.
-//
-// Usage: render-deck.js <script.md> <out.pptx> [--theme theme.yml] [--patterns slide-patterns.yml] [--look <id>]
-//
-// Reads the deliverable Markdown script (frontmatter, ## Content units with
-// **Pattern**/**Body**/**Visual**/**Notes**/**Sources**, the ## Sources
-// table), lays each unit out by its pattern on a 12-column grid using the
-// theme's margins and type scale, and writes one slide per unit (plus
-// continuation slides when a unit's text cannot fit at the size floor).
 // Visuals are drawn from the structured spec on the **Visual** line
-// (workflows/deliverables/visual-specs.md). A look (font pairing, surface
-// mode, marker shape, dominant hue) comes from the Brief's **Look** line,
-// `--look`, or the theme's default. Icons are the SVGs beside this script in
-// icons/, rasterized through rsvg-convert (or ImageMagick) and embedded as
-// PNG; without either tool badges fall back to numbers. Needs pptxgenjs on
-// NODE_PATH.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -28,7 +13,6 @@ try {
   process.exit(2);
 }
 
-// ---------------------------------------------------------------- arguments
 const argv = process.argv.slice(2);
 const positional = [];
 const flags = {};
@@ -45,12 +29,10 @@ const { catalogFile } = require("./lib/catalog");
 const themePath = flags.theme || catalogFile("theme.yml");
 const patternsPath = flags.patterns || catalogFile("slide-patterns.yml");
 
-// ---------------------------------------------------------------- libraries
 const { parseYaml } = require("./lib/yaml");
 const { WIDTH_FACTOR, LINE_HEIGHT, textWidthIn, wrap, fitParagraphs, sizesDown } = require("./lib/measure");
 const { parseScript, parseVisual, items, cells, num, splitLabel } = require("./lib/script");
 
-// ---------------------------------------------------------------- theme
 for (const [what, file] of [["theme", themePath], ["patterns", patternsPath]]) {
   if (!fs.existsSync(file)) { console.error(`render-deck.js: no ${what} file at ${file}`); process.exit(2); }
 }
@@ -61,7 +43,6 @@ const R = Object.assign({ title_h_in: 1.3, footer_h_in: 0.3, gap_in: 0.25, min_p
 const limitsOf = {};
 for (const p of patterns.patterns || []) limitsOf[p.id] = p.limits || {};
 
-// The script is parsed before the theme resolves because the Brief's **Look** picks the look.
 const deck = parseScript(fs.readFileSync(scriptPath, "utf8"));
 
 const hex = (c) => String(c).replace("#", "").toUpperCase();
@@ -111,17 +92,14 @@ const DARK_CONTENT = SURF === "dark";         // content slides on the dark surf
 const DARK_ENDS = SURF !== "light";           // title, dividers, statements, and the ask on the dark surface
 
 function grid(col, span) {
-  // col is 1-based; returns x and w for `span` columns starting at `col`
   return { x: M + (col - 1) * (CW + G), w: span * CW + (span - 1) * G };
 }
 
-// ---------------------------------------------------------------- drawing helpers
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
 let slideCount = 0;
 
 function text(slide, str, box, o = {}) {
-  // Fit `str` into box: shrink from o.size to o.min across o.step, then write.
   const font = o.font || FONT.body;
   const sizes = sizesDown(o.size || SCALE.slide_body, o.min || MIN_PT, o.step || 2);
   const fit = fitParagraphs(String(str).split("\n"), box, { font, bold: !!o.bold, sizes, paraGap: 0 });
@@ -156,7 +134,6 @@ function card(slide, box) {
 function circle(slide, x, y, d, fill) {
   slide.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: fill }, line: { color: fill } });
 }
-// ---------------------------------------------------------------- icons
 const ICON_DIR = path.join(__dirname, "icons");
 const iconCache = new Map();
 let iconToolWarned = false;
@@ -181,8 +158,6 @@ function iconData(name, colorHex) {
   iconCache.set(key, data);
   return data;
 }
-// A badge: the look's marker shape filled with `fill`, holding an icon when one is named and rasterizes, else the number `n`.
-// shape "none" draws the glyph alone in `fill` (for icons on a colored band).
 function badge(slide, x, y, d, fill, o = {}) {
   const shape = o.shape || MARKER.shape || "circle";
   if (shape !== "none") slide.addShape(shape === "square" ? pres.shapes.ROUNDED_RECTANGLE : pres.shapes.OVAL,
@@ -199,7 +174,6 @@ function badge(slide, x, y, d, fill, o = {}) {
   return false;
 }
 function numberBadge(slide, n, x, y, d, fill, fontPt, icon) { badge(slide, x, y, d, fill, { n, pt: fontPt, icon }); }
-// The hero motif: the marker shape at hero size, hollow, in the support hue; an icon inside when named.
 function hero(slide, icon, o = {}) {
   const d = o.size || 3.2, mx = W - M - d, my = o.y == null ? (H - d) / 2 : o.y;
   const shape = MARKER.shape === "square" ? pres.shapes.ROUNDED_RECTANGLE : pres.shapes.OVAL;
@@ -214,7 +188,6 @@ function chevron(slide, box, fill) {
   slide.addShape(pres.shapes.CHEVRON, { x: box.x, y: box.y, w: box.w, h: box.h, fill: { color: fill }, line: { color: K.white, width: 1.5 } });
 }
 
-// Chrome shared by content slides: numbered marker, title, footer, notes.
 function chrome(slide, unit, o = {}) {
   currentUnit = unit.n;
   const dark = o.dark == null ? DARK_CONTENT : !!o.dark;
@@ -237,8 +210,6 @@ function chrome(slide, unit, o = {}) {
     fontSize: theme.motif.slide_number.size_pt || 10, color: mutedC, align: "right", isTextBox: true, margin: 0, valign: "bottom" });
   if (unit.notes && !o.noNotes) slide.addNotes(unit.notes);
 }
-// A title fits one line at the title size, or at two sizes below it; otherwise it breaks into two lines of
-// nearly equal width (no orphaned last word). Returns the text (with a newline when balanced) and the size.
 function balancedTitle(str, widthIn) {
   const base = SCALE.slide_title;
   for (const pt of [base, base - 2, base - 4]) {
@@ -262,7 +233,6 @@ function newSlide(unit, o) {
   return s;
 }
 function bareSlide(dark) {
-  // a slide without the title chrome (title, divider, statement); sets the palette
   const s = pres.addSlide();
   K = dark ? PAL.dark : PAL.light;
   slideCount += 1;
@@ -278,8 +248,6 @@ function footer(slide, unit, o = {}) {
   if (unit.notes) slide.addNotes(unit.notes);
 }
 
-// ---------------------------------------------------------------- visuals
-// Every visual draws into `box` and must keep its text inside it.
 const visuals = {};
 
 visuals["process-flow"] = (slide, box, spec, unit) => {
@@ -313,8 +281,6 @@ visuals["process-flow"] = (slide, box, spec, unit) => {
 };
 
 visuals.timeline = (slide, box, spec) => {
-  // A line of milestones; `now: n` marks the present in the support hue, `missing: n` draws a hollow node reached by a
-  // dashed segment (the milestone that has not happened), and `marker` annotates the missing node, else the present one.
   const ms = items(spec.milestones).slice(0, 6);
   if (!ms.length) return placeholder(slide, box, spec);
   const now = num(spec.now, 0), missing = num(spec.missing, 0);
@@ -360,7 +326,6 @@ visuals["two-column"] = (slide, box, spec, unit) => {
   const rowH = rows.length ? Math.min(1.3, (maxCardH - headH - 0.3) / rows.length) : 0;
   const cardH = Math.min(maxCardH, headH + 0.3 + rows.length * rowH);
   const icons = items(spec.icons);
-  // `hues: main; support` colors each side (main | support | spark); default: the preferred side in main, the other muted
   const hueOf = { main: K.main, support: K.support, spark: K.spark };
   const hues = items(spec.hues).map((h) => hueOf[h.trim()] || K.main);
   [left, right].forEach((head, side) => {
@@ -401,7 +366,6 @@ visuals.table = (slide, box, spec, unit, o = {}) => {
   const left = drawTable(slide, box, columns, rows, { highlight: hl, size: o.size || 14 });
   if (left.length) problems.push(`unit ${unit.n}: ${left.length} table row(s) did not fit beside the bullets; use the table pattern`);
 };
-// Draws header + rows as a native table sized to fit; returns rows that did not fit.
 function drawTable(slide, box, columns, rows, o = {}) {
   const n = columns.length;
   const colW = o.colW || columns.map((_, k) => (k === 0 && n > 1 ? box.w * 0.3 : (box.w * 0.7) / (n - 1)));
@@ -418,7 +382,6 @@ function drawTable(slide, box, columns, rows, o = {}) {
   let total = heights[0], keep = 0;
   for (let k = 1; k < heights.length; k++) { if (total + heights[k] > box.h + 1e-6) break; total += heights[k]; keep = k; }
   if (!keep && rows.length) {
-    // the first row alone is taller than the box: take it anyway, clamped, and say so, rather than loop on it forever
     keep = 1; heights[1] = Math.max(0.3, box.h - heights[0]);
     problems.push(`unit ${currentUnit}: table row '${String(rows[0][0]).slice(0, 30)}' is taller than the slide body and was clamped`);
   }
@@ -455,9 +418,6 @@ visuals.stat = (slide, box, spec, unit) => {
 };
 
 visuals.panels = (slide, box, spec) => {
-  // Cards in a row: one badge (icon or number), a name, a detail. Cards size to their content and center in the
-  // box; every badge is in the main hue, `highlight: n` puts one in the support hue. A name that opens with a
-  // number ("3 specs") renders as a count: the figure large in the display face, the noun beneath.
   const list = items(spec.items).map(cells).slice(0, 4);
   if (!list.length) return placeholder(slide, box, spec);
   const icons = items(spec.icons);
@@ -532,7 +492,6 @@ visuals["risk-grid"] = (slide, box, spec) => {
     const hot = r + c >= 3;
     rect(slide, { x: gridX + c * cw, y: gridY + r * ch, w: cw, h: ch }, hot ? K.hot : K.alt, { round: false, line: K.border });
   }
-  // dots that share a cell spread sideways around the cell's center
   const placed = risks.map(([, lik, imp]) => ({ row: 2 - level(lik), col: level(imp) }));
   const perCell = {}, seen = {};
   placed.forEach((p) => { perCell[p.row + ":" + p.col] = (perCell[p.row + ":" + p.col] || 0) + 1; });
@@ -549,7 +508,6 @@ visuals["risk-grid"] = (slide, box, spec) => {
 
 
 visuals["layer-stack"] = (slide, box, spec, unit) => {
-  // Horizontal bands top to bottom with arrows between them: authority, precedence, a stack.
   const layers = items(spec.layers).slice(0, 6);
   if (!layers.length) return placeholder(slide, box, spec, unit);
   const icons = items(spec.icons), details = items(spec.details);
@@ -579,7 +537,6 @@ visuals["layer-stack"] = (slide, box, spec, unit) => {
 };
 
 visuals.cycle = (slide, box, spec, unit) => {
-  // Pill nodes on a ring with direction arrows between them: a loop, a cadence, an iteration.
   const steps = items(spec.steps).slice(0, 8);
   if (steps.length < 3) return placeholder(slide, box, spec, unit);
   const icons = items(spec.icons);
@@ -589,7 +546,6 @@ visuals.cycle = (slide, box, spec, unit) => {
   const cx = box.x + box.w / 2, cy = box.y + (box.h - capH) / 2;
   const ry = (box.h - capH) / 2 - pillH / 2 - 0.05;
   const rx = Math.min(box.w / 2 - pillW / 2 - 0.05, ry * 1.7);   // keep the ring a plausible ellipse on a wide box
-  // the ring is a guide: it passes behind the pills, so deck-qa skips it (name starts with "guide")
   slide.addShape(pres.shapes.OVAL, { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry, fill: { type: "none" },
     line: { color: K.border, width: 2 }, objectName: "guide ring" });
   const centerW = Math.min(3.0, 2 * rx - pillW - 0.8);
@@ -619,7 +575,6 @@ visuals.cycle = (slide, box, spec, unit) => {
 };
 
 visuals.hub = (slide, box, spec, unit) => {
-  // One center node fanning out to rows: one thing that routes, serves, or governs many.
   const spokes = items(spec.spokes).map(cells).slice(0, 8);
   if (!spokes.length) return placeholder(slide, box, spec, unit);
   const icons = items(spec.icons);
@@ -651,14 +606,12 @@ visuals.hub = (slide, box, spec, unit) => {
 };
 
 visuals["icon-list"] = (slide, box, spec, unit) => {
-  // Rows of icon, label, detail; two columns when the box is wide and the list is long.
   let rows = items(spec.items).map(cells).slice(0, 8);
   if (!rows.length) rows = unit.body.map(splitLabel).map(([l, d]) => ["", l, d]);
   if (!rows.length) return placeholder(slide, box, spec, unit);
   const cols = num(spec.columns, rows.length > 4 && box.w > 8 ? 2 : 1);
   const per = Math.ceil(rows.length / cols);
   if (cols >= 3 && per === 1 && rows.length <= 4) {
-    // one row of three or four across a wide box reads better as cards than as a strip in an empty canvas
     return visuals.panels(slide, box, { items: rows.map(([, l, d]) => `${l} / ${d || ""}`).join("; "),
       icons: rows.map(([i]) => i).join("; "), highlight: spec.highlight, text: spec.text }, unit);
   }
@@ -693,7 +646,6 @@ function drawVisual(slide, box, unit) {
   fn(slide, box, spec, unit);
 }
 
-// ---------------------------------------------------------------- patterns
 const layouts = {};
 
 layouts.title = (unit) => {
@@ -737,7 +689,6 @@ layouts["section-divider"] = (unit) => {
 };
 
 layouts.statement = (unit) => {
-  // One claim at display size with a supporting line and a hero icon: a pivot in the argument.
   const s = bareSlide(DARK_ENDS);
   const spec = parseVisual(unit.visual || "");
   numberBadge(s, unit.n, M, TITLE_Y + 0.12, MARKER.size_in, K.support, 16);
@@ -750,7 +701,6 @@ layouts.statement = (unit) => {
 };
 
 layouts["claim-evidence"] = (unit) => {
-  // bullets on one side, the visual on the other; `side: left` puts the visual left, `split: narrow|wide` gives the bullets 4 or 6 columns
   const spec = parseVisual(unit.visual || "");
   const bcols = { narrow: 4, wide: 6 }[spec.split] || num(spec.split, 5);
   const lb = spec.side === "left" ? grid(13 - bcols, bcols) : grid(1, bcols);
@@ -795,8 +745,6 @@ layouts.table = (unit) => {
   if (rows.length) problems.push(`unit ${unit.n}: ${rows.length} table row(s) did not fit in 4 slides and were dropped`);
 };
 
-// Full-width figure beneath the title; the Visual line's kind decides what is drawn
-// (process-flow, layer-stack, cycle, hub, icon-list, timeline), the body supplies the details.
 layouts.diagram = (unit) => {
   const s = newSlide(unit);
   drawVisual(s, { x: M, y: BODY_Y, w: W - 2 * M, h: BODY_H }, unit);
@@ -835,8 +783,6 @@ layouts["ask-next-steps"] = (unit) => {
   const s = newSlide(unit, { dark: DARK_ENDS });
   const spec = parseVisual(unit.visual || "");
   const icons = items(spec.icons);
-  // Every body bullet is a step. A closing line renders only from the Visual spec's `consequence:`
-  // field; the human-facing voice ends the ask on its last step, with no slogan tail.
   const steps = unit.body, consequence = spec.consequence || "";
   const bandH = 0.85;
   const bandText = spec.ask || unit.title;   // the band carries the decision in the room's terms; repeating the title is reported
@@ -876,7 +822,6 @@ layouts["appendix-sources"] = (unit, deck) => {
   if (rows.length) problems.push(`sources: ${rows.length} row(s) did not fit in 6 appendix slides and were dropped`);
 };
 
-// ---------------------------------------------------------------- main
 pres.title = deck.title;
 pres.author = "HELIX";
 for (const unit of deck.units) {

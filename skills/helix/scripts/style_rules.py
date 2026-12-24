@@ -10,21 +10,10 @@ from __future__ import annotations
 
 import re
 
-# Record identifiers: HELIX-owned, not vendored. A reader outside the project does not have the
-# records; name what is cited and keep the id in ddx.links (voice.yml human-facing `avoid`). The prefixes
-# cover every catalog id_format.prefix and validate-instance.py's PREFIX_TYPES (tests/validate-deliverable.sh
-# checks), plus requirement ids. Two-letter prefixes need the catalog's three digits, so "FR-4" or "US-2" in
-# ordinary text is not read as a record. Case-sensitive. Workstream outcome ids (WS-n) are left out: a status
-# report traces each outcome row to one by design (voice.yml human-facing `avoid`).
 RECORD_PREFIXES = "ADR|API|CONTRACT|DEL|FEAT|NFR|POC|PRD|RISK|SPIKE|STP|UJM"
 RECORD_PREFIXES_SHORT = "DB|FR|PP|SD|TA|TD|TP|TS|UF|US"
 RECORD_ID = re.compile(rf"\b(?:(?:{RECORD_PREFIXES})-\d+|(?:{RECORD_PREFIXES_SHORT})-\d{{3}})(?:-AC\d+)?\b")
 
-# title.slop: headline shapes that read as generated. A title is one sentence
-# with a subject, a verb, and one concrete noun; these are the ways it fails
-# that the human-facing voice profile names (reversals, rule-of-three padding,
-# flattery, generalizations). Ported from sloptimizer's headline rules so the
-# gate holds without that skill installed.
 _APOS = r"(?:'|’)"
 _LISTICLE_NOUNS = (r"(?:things|reasons|ways|lessons|mistakes|signs|secrets|tips|takeaways|truths|myths|"
                    r"ideas|insights|principles|habits|rules|questions|shifts|changes|factors|points|patterns|steps|keys|pillars|traps)")
@@ -47,8 +36,6 @@ _REVERSAL = [re.compile(p, re.I) for p in (
     r"^not\s+(?:a|an|the|just|only|because)\b",
     r"^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b",
 )]
-# "X is not Y, but Z": a slide slogan, but also how a document states a negative finding
-# ("The vendor does not publish a price, but quotes per contract."), so documents leave these out.
 _REVERSAL_BUT = [re.compile(p, re.I) for p in (
     r"\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w",
     rf"\b(?:isn{_APOS}t|aren{_APOS}t|is not|are not|doesn{_APOS}t|don{_APOS}t)\b[^,;.]{{1,60}}[,;.]\s*(?:it{_APOS}s|it is|they{_APOS}re|they are|but)\b",
@@ -68,7 +55,6 @@ _APHORISM = [re.compile(p, re.I) for p in (
     r"^(?:this|that) is (?:what|how|why) \w+ (?:works|matters|wins|scales|holds)\b",
     r"\beverything else is (?:detail|plumbing|noise|downstream)\b",
 )]
-# Slide closers that end a sentence; in document prose they misfire on evidence ("holds latency at scale.").
 _APHORISM_CLOSERS = [re.compile(p, re.I) for p in (r"\b(?:wins|matters|counts)\s*[.!]?$", r"\bat scale\s*[.!]?$")]
 _COUNT = (
     r"(?:\d[\d,]*|a dozen|dozens|hundreds|thousands|"
@@ -179,11 +165,6 @@ _MARKETING = (  # vendored from SloptimizerExternal/MarketingRegister.yml (ignor
     '\\bsingle (?:pane|source) of (?:glass|truth)\\b',
     '\\bgoverned (?:conversational|data|ai) access\\b',
 )
-# HELIX-owned, not vendored from sloptimizer (tests/validate-headline-sync.sh does not touch this
-# list): the human-facing voice profile's three named bland-prose smells the mechanical rules above
-# cannot see — a title or body can pass every rule above and still read like a policy memo. See
-# voice.yml's human-facing `avoid` list, which this ports as a mechanical backstop, not a substitute
-# for the editorial "would a person actually say this" pass in the deliverable prompt.
 _BUREAUCRATIC_EUPHEMISM = (
     '\\bbefore the (?:decision|review|evaluation|assessment) (?:closes|concludes|finalizes|lands)\\b',
     '\\bthe (?:decision|review|evaluation|assessment) (?:closes|concludes|finalizes|lands)\\b',
@@ -194,10 +175,6 @@ _BUREAUCRATIC_EUPHEMISM = (
     '\\bactionable insights?\\b',
     '\\brobust (?:framework|solution|process)\\b',
 )
-# HELIX-owned, not vendored: the negative-parallelism shapes the upstream title rules leave alone because a
-# headline may legitimately say "instead of". In a body bullet they are the guidance's own register echoed
-# back ("not one it makes", "a guess instead of a record", "never a recommendation"), so they run on shapes
-# only. voice.yml's human-facing avoid list names them under negative parallelism and slogan closers.
 _BODY_REVERSAL = [re.compile(p, re.I) for p in (
     r"\bnot one (?:it|we|they|this|that) \w+",
     r"\brather than\b",
@@ -207,7 +184,6 @@ _BODY_REVERSAL = [re.compile(p, re.I) for p in (
     r"^(?:skip|ignore|delay|postpone|wait on|do nothing about) [^,]{1,40}, and (?:the|this|that|your|our) \w+",
 )]
 _EM_DASH = re.compile(r"\u2014|\s\u2013\s|\s--\s")   # an unspaced en dash is a range (2016–2017) and stays
-# HELIX-owned: the copula-avoidance and borrowed-authority shapes voice.yml names; bodies and cells only
 _COPULA_AVOIDANCE = re.compile(r"\b(?:serves?|stands?|acts?|functions?) as\b|\bboasts?\b", re.I)
 _BORROWED_AUTHORITY = re.compile(
     r"\b(?:experts?|analysts?|observers?|many|some|critics?|practitioners?) (?:say|agree|argue|note|believe|consider|suggest)\b"
@@ -489,7 +465,6 @@ def content_words(title: str) -> set[str]:
     for w in re.findall(r"[a-z0-9]+", title.lower()):
         if w in _TITLE_STOPWORDS or len(w) < 3:
             continue
-        # light stemming so gates/gate, templates/template, drifting/drift, agreed/agree meet; never below 4 letters
         if w.endswith("ing") and len(w) > 6:
             w = w[:-3]
         elif w.endswith("ed") and len(w) > 5:

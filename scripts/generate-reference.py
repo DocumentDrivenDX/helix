@@ -166,52 +166,31 @@ SIDEBAR_TITLES = {
 }
 
 
-# ---------------------------------------------------------------------------
-# HELIX real-example mapping (PR 1: defined but DISABLED)
 #
-# Each entry maps an artifact slug to the path of HELIX's actual instance of
-# that artifact in `docs/helix/`. When the mapping is enabled (PR 2), the
-# generator embeds the real document as the artifact's worked example,
-# normalized via the helpers below.
 #
-# This dict is the source-of-truth audit list for the alignment review
-# ahead of the PR 2 flip. validate_helix_real_examples() hard-fails the
-# generator if any path is missing — drift in docs/helix/ surfaces loudly.
 
 HELIX_REAL_EXAMPLES = {
-    # Activity 0 — Discover
     "product-vision":        "docs/helix/00-discover/product-vision.md",
-    # Activity 1 — Frame
     "prd":                   "docs/helix/01-frame/prd.md",
     "concerns":              "docs/helix/01-frame/concerns.md",
     "feature-specification": "docs/helix/01-frame/features/FEAT-013-runtime-install-coverage.md",
-    # Activity 2 — Design
     "architecture":          "docs/helix/02-design/architecture.md",
     "data-design":           "docs/helix/02-design/data-design.md",
     "security-architecture": "docs/helix/02-design/security-architecture.md",
-    # CONTRACT-003 defines the boundary between HELIX content and a runtime.
     "contract":              "docs/helix/02-design/contracts/CONTRACT-003-ddx-adapter-boundary.md",
     "adr":                   "docs/helix/02-design/adr/ADR-002-tracker-write-safety-model.md",
     "solution-design":       "docs/helix/02-design/solution-designs/SD-002-first-class-principles.md",
     "technical-design":      "docs/helix/02-design/technical-designs/TD-012-artifact-types-navigation.md",
-    # Activity 3 — Test
     "test-plan":             "docs/helix/03-test/test-plans/TP-014-helix-workflow-coverage.md",
-    # Activity 4 — Build (no current instance; template-only)
-    # Activity 5 — Deploy
     "deployment-checklist":  "docs/helix/05-deploy/deployment-checklist.md",
     "release-notes":         "docs/helix/05-deploy/release-notes.md",
-    # Activity 6 — Iterate
     "improvement-backlog":   "docs/helix/06-iterate/improvement-backlog.md",
     "metrics-dashboard":     "docs/helix/06-iterate/metrics-dashboard.md",
     "security-metrics":      "docs/helix/06-iterate/security-metrics.md",
 }
 
-# Toggle the rendering path. Enabled in PR 2 after the alignment audit.
 HELIX_REAL_EXAMPLES_ENABLED = True
 
-# Of the slugs in HELIX_REAL_EXAMPLES, only these are publishable per the
-# 2026-05-01 alignment review (AR-2026-05-01-public-examples.md).
-# Others fall through to the example.md fallback or "no example yet".
 HELIX_REAL_EXAMPLES_PUBLISHABLE = {
     "product-vision",
     "prd",
@@ -233,7 +212,6 @@ HELIX_REAL_EXAMPLES_PUBLISHABLE = {
     "security-metrics",
 }
 
-# Branch to pin embedded relative-link rewrites against.
 HELIX_REPO_BLOB_BASE = "https://github.com/DocumentDrivenDX/helix/blob/main"
 
 
@@ -261,8 +239,6 @@ def validate_helix_real_examples() -> None:
         sys.exit(1)
 
 
-# ---------------------------------------------------------------------------
-# Embed normalization (used by the rendering path that flips on in PR 2)
 
 
 def strip_frontmatter(content: str) -> str:
@@ -297,7 +273,6 @@ def shift_headings(content: str, by: int = 1) -> str:
             out.append(line)
             continue
         if not in_fence and line.startswith("#"):
-            # Count existing # marks
             level = len(line) - len(line.lstrip("#"))
             if 1 <= level <= 6 and (len(line) > level and line[level] == " "):
                 new_level = max(1, min(level + by, 6))
@@ -328,7 +303,6 @@ def rewrite_relative_links(content: str, source_path: str, base_url: str = HELIX
         title = m.group(3) or ""
         if url.startswith(("http://", "https://", "/", "#", "mailto:")):
             return m.group(0)
-        # Split off any anchor
         if "#" in url:
             path_part, anchor = url.split("#", 1)
             anchor = "#" + anchor
@@ -350,8 +324,6 @@ def normalize_embedded_doc(content: str, source_path: str) -> str:
     return content
 
 
-# ---------------------------------------------------------------------------
-# Helpers
 
 
 def load_yaml(path: Path) -> dict:
@@ -505,10 +477,6 @@ def render_reference_row(label: str, value: str) -> str:
 
 
 def render_reference_details(summary: str, content: str) -> str:
-    # Encode newlines as entities so the whole row stays a single physical line.
-    # The reference table is raw HTML embedded in markdown; a blank line inside a
-    # <pre><code> cell would terminate goldmark's HTML block and leak the rest of
-    # the content as rendered markdown (stray headings, broken code display).
     body = html.escape(content.strip()).replace("\n", "&#10;")
     return (
         "<details>"
@@ -576,8 +544,6 @@ def render_artifact_reference_section(
     return out
 
 
-# ---------------------------------------------------------------------------
-# Artifact collection
 
 
 def collect_artifacts():
@@ -930,8 +896,6 @@ def render_activity_index(activity_key: str, activity: dict, artifacts: list, sl
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------------------
-# Concerns
 
 
 CONCERN_HEADING_MAP = [
@@ -946,7 +910,6 @@ def parse_concern_md(md: str) -> dict:
     if not md:
         return out
 
-    # Title — first H1
     for line in md.splitlines():
         if line.startswith("# "):
             t = line[2:].strip()
@@ -1068,14 +1031,12 @@ def rewrite_family_readme_links(md: str) -> str:
 
 
 def render_concerns_index(concerns: list) -> str:
-    # Group by display category (consolidated)
     by_display: dict[str, list[dict]] = {}
     for c in concerns:
         raw = c["parsed"]["category"].lower().strip()
         display = CATEGORY_LABELS.get(raw, humanize(raw) if raw else "Other")
         by_display.setdefault(display, []).append(c)
 
-    # Within each category, sort alphabetically by slug
     for display, items in by_display.items():
         items.sort(key=lambda c: c["slug"])
 
@@ -1132,15 +1093,7 @@ def render_concerns_index(concerns: list) -> str:
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------------------
-# Workflow modes (from the HELIX skill)
 #
-# skills/helix/SKILL.md is the source of truth for routing and the per-mode
-# workflow contracts. The pages below are a projection of two of its sections:
-#   ## Routing Rules       -> intent -> mode table on the section index
-#   ## Workflow Contracts  -> one page per "### <Mode>" contract
-# Parsing failures are hard errors so the website drift gate catches skill
-# restructuring instead of silently publishing an empty section.
 
 
 SKILL_GENERATED_NOTE = (
@@ -1192,7 +1145,6 @@ def parse_workflow_contracts() -> list[dict]:
         first, _, body = text.partition("\n")
         title = first[2:].strip() if first.startswith("# ") else path.stem
         body = body.strip("\n")
-        # The contract H2/H3 headings become page H2/H3; nothing to shift.
         contracts.append({"title": title, "slug": path.stem, "body": body, "rel": f"{MODES_REL}/{path.name}"})
     if not contracts:
         print(f"ERROR: no mode contracts found under {MODES_REL}/.", file=sys.stderr)
@@ -1292,13 +1244,9 @@ def render_modes_index(routes: list[tuple[str, str]], contracts: list[dict]) -> 
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------------------
-# Main
 
 
 def main() -> None:
-    # Validate the HELIX_REAL_EXAMPLES mapping before doing anything else.
-    # Hard-fails on stale paths so drift surfaces loudly.
     validate_helix_real_examples()
 
     artifacts = collect_artifacts()
@@ -1311,7 +1259,6 @@ def main() -> None:
         for a in artifacts
     }
 
-    # Wipe and recreate destination directories
     if ARTIFACTS_DEST.exists():
         shutil.rmtree(ARTIFACTS_DEST)
     ARTIFACTS_DEST.mkdir(parents=True)
@@ -1320,9 +1267,6 @@ def main() -> None:
         shutil.rmtree(CONCERNS_DEST)
     CONCERNS_DEST.mkdir(parents=True)
 
-    # Activity section pages must live at the same route parent as their leaf
-    # artifact pages. Hextra derives open/sidebar state from the content tree;
-    # if activity indexes live elsewhere, leaf pages become dead ends.
     for activity_key, activity in ACTIVITIES.items():
         activity_dest = ARTIFACTS_DEST / activity["slug"]
         activity_dest.mkdir(parents=True, exist_ok=True)
@@ -1335,21 +1279,14 @@ def main() -> None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(render_artifact_page(a, all_slugs, slug_to_url))
 
-    # Artifacts index
     (ARTIFACTS_DEST / "_index.md").write_text(render_artifacts_index(artifacts, slug_to_url))
 
-    # Per-concern pages
     for c in concerns:
         (CONCERNS_DEST / f"{c['slug']}.md").write_text(render_concern_page(c))
 
-    # Family-level READMEs (e.g. README-auth-family.md) live alongside the
-    # per-concern directories in workflows/concerns/ and are referenced by
-    # `../README-auth-family.md` links from concern.md files. Publish them
-    # at the same flat level so those links resolve in Hugo.
     for readme in sorted(CONCERNS_SRC.glob("README-*.md")):
         body = load_text(readme)
         title = "Auth family — ownership table"
-        # Strip first H1 to avoid duplicate-title leak
         body = strip_first_h1(body)
         frontmatter = (
             "---\n"
@@ -1359,10 +1296,8 @@ def main() -> None:
         )
         (CONCERNS_DEST / readme.name).write_text(frontmatter + body)
 
-    # Concerns index
     (CONCERNS_DEST / "_index.md").write_text(render_concerns_index(concerns))
 
-    # Workflow-mode pages (projection of skills/helix/SKILL.md)
     if MODES_DEST.exists():
         shutil.rmtree(MODES_DEST)
     MODES_DEST.mkdir(parents=True)
@@ -1372,7 +1307,6 @@ def main() -> None:
             render_mode_page(contract, idx * 10)
         )
 
-    # Remove legacy locations under /reference/glossary/ (now at top level)
     for legacy in (
         LEGACY_GLOSSARY / "artifacts.md",
         LEGACY_GLOSSARY / "concerns.md",

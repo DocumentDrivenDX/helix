@@ -21,11 +21,9 @@ from documentor.lib import config_of, helix_root, is_contained, operator_grant, 
 KINDS = frozenset({"person", "system", "container", "store", "external"})
 STATUSES = frozenset({"built", "placeholder", "decided", "unknown"})
 PLAN_STATUSES = frozenset({"decided", "unknown"})
-# A view past this many elements is split, not shrunk (diagram-design.md).
 MAX_VIEW_ELEMENTS = 15
 MAX_DEPLOYMENT_ELEMENTS = 40
 
-# Colors when the model sets no [theme]: a neutral palette, one accent for the project's own code.
 DEFAULT_THEME = {
     "ground": "#EEF1F4",
     "sunken": "#F7F8FA",
@@ -67,10 +65,7 @@ class Element:
     detail: str = ""
     facts: tuple[str, ...] = ()
     owner: str = "platform"
-    # Another repository's system, by that repository's [system] id (the estate check).
     system: str = ""
-    # For the generated pages: the element's job in one line (cast), its layer (stack), and where
-    # it runs: a tier, counted from the top, and the zone that hosts it (deployment).
     job: str = ""
     layer: str = ""
     tier: int = 0
@@ -85,15 +80,10 @@ class Relation:
     label: str
     status: str
     evidence: tuple[Evidence, ...]
-    # A step in the view's numbered reading order (1, 2, ...), with the sentence that explains it.
     step: int = 0
     note: str = ""
-    # A call that runs for the whole numbered path, such as the spans: drawn heavy, never numbered.
     throughout: bool = False
-    # Why the traffic goes this way, shown beside the label on a deployment view.
     why: str = ""
-    # Data flowing between stages (a table feeding the next), not a call: a dag view draws only
-    # these, and a deployment view leaves them out, so architecture and lineage stay apart.
     data: bool = False
     plan_ref: str | None = None
 
@@ -113,15 +103,10 @@ class View:
     groups: tuple[Group, ...] = ()
     title: str = ""
     takeaway: str = ""
-    # The document that holds the view's markers, relative to the model's directory.
     document: str = "architecture.md"
-    # A hand-drawn presentation of the view, whose element groups must match it.
     plate: str = ""
-    # flowchart (the default), stack, cast, deployment, or journey; a journey view draws `journey`.
     type: str = "flowchart"
     journey: str = ""
-    # Also drawn as a presentation on the site (`documentor tour`): a deployment view, walked by
-    # `journey` when it names one.
     present: bool = False
 
 
@@ -161,7 +146,6 @@ class Model:
     system: System = System()
     theme: dict = field(default_factory=lambda: dict(DEFAULT_THEME))
     journeys: dict[str, Journey] = field(default_factory=dict)
-    # A deployment zone's caption, by zone name: what deploys or provisions it, say.
     zones: dict[str, str] = field(default_factory=dict)
     repos: dict[str, str] = field(default_factory=dict)
 
@@ -291,7 +275,6 @@ def load(path: Path | None = None, root: Path | None = None) -> Model:
             problems.append(f"duplicate element id {element.id}")
         elements.setdefault(element.id, element)
     for view in map(_view, raw.get("view", [])):
-        # A view's id names the files written for it, so it may not name a way to another folder.
         if not (isinstance(view.id, str) and _PLAIN_NAME.fullmatch(view.id)):
             raise ValueError(f"view id {view.id!r} is not a plain name: use letters, digits, '.', '_', and '-', "
                              "starting with a letter or digit")
@@ -316,7 +299,6 @@ def load(path: Path | None = None, root: Path | None = None) -> Model:
     return Model(elements, relations, views, tuple(problems), system, theme, journeys, zones, repos)
 
 
-# --- checks -------------------------------------------------------------------------------------
 
 
 def _flat(text: str) -> str:
@@ -335,7 +317,6 @@ def _file_evidence_problem(owner: str, item: Evidence, model: Model, root: Path)
             checkout = root
         elif alias in model.repos:
             checkout = root / model.repos[alias]
-            # A checkout may sit beside the project; one spelled inside it may not link out.
             if not operator_grant(root, checkout) and not is_contained(root, checkout):
                 return f"{owner}: evidence repo {alias!r} is linked outside the repository or under .git"
         else:
@@ -355,7 +336,6 @@ def _file_evidence_problem(owner: str, item: Evidence, model: Model, root: Path)
             return f"{owner}: evidence path {name} must stay inside its checkout"
     if not target.is_file():
         return f"{owner}: evidence file {name} does not exist"
-    # A named checkout is its own root; the project's own evidence stays in the project's repository.
     base = root if alias is None else checkout
     if not is_contained(base, target):
         return f"{owner}: evidence file {name} is outside the repository or under .git"

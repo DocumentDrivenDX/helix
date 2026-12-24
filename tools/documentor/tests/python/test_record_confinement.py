@@ -26,15 +26,12 @@ class RecordConfinementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
 
-            # --dest at the repo root: refused with exit 1; the checkout stays intact.
             root = make_repo(tmp)
             self.assertEqual(record.main(["--root", str(root), "--dest", str(root)]), 1)
             self.assertTrue((root / "SENTINEL.md").is_file())
             self.assertTrue((root / ".helix.yml").is_file())
             self.assertFalse((root / "_index.md").exists())
 
-            # record_dir "..": refused before anything is published; the content root's parent,
-            # with its precious file, survives.
             root = make_repo(tmp / "second")
             (root / ".helix.yml").write_text(
                 "flows:\n  - id: helix\n    root: docs/helix/\n"
@@ -50,21 +47,17 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertEqual(record.main(["--root", str(root)]), 1)
             self.assertTrue((root / "site" / "PRECIOUS.txt").is_file())
 
-            # record_dir "/" empties after stripping: refused rather than aimed at the content root.
             root = make_repo(tmp / "empty")
             config = {"flows": [{"id": "helix", "root": "docs/helix/"}],
                       "publish": {"site": {"title": "Example", "record_dir": "/"}}}
             with self.assertRaises(ValueError):
                 record.options(root, config)
 
-            # An absolute --dest outside the repository (and thus outside the content root):
-            # refused; nothing is created there.
             root = make_repo(tmp / "third")
             outside = tmp / "outside-site"
             self.assertEqual(record.main(["--root", str(root), "--dest", str(outside)]), 1)
             self.assertFalse(outside.exists())
 
-            # A legitimate destination inside the repository still publishes.
             root = make_repo(tmp / "fourth")
             dest = root / "out" / "record"
             self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 0)
@@ -74,13 +67,11 @@ class RecordConfinementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
 
-            # --dest at or above the HELIX source root: refused; the governed sources survive.
             root = make_repo(tmp / "one")
             self.assertEqual(record.main(["--root", str(root), "--dest", str(root / "docs")]), 1)
             self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
             self.assertFalse((root / "docs/_index.md").exists())
 
-            # A content_root of "." with record_dir docs aims the same directory: refused.
             root = make_repo(tmp / "two")
             (root / ".helix.yml").write_text(
                 "flows:\n  - id: helix\n    root: docs/helix/\n"
@@ -90,14 +81,12 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertTrue((root / "docs/helix/01-frame/prd.md").is_file())
             self.assertFalse((root / "docs/_index.md").exists())
 
-            # --dest inside the repository's .git: refused; git metadata survives.
             root = make_repo(tmp / "three")
             (root / ".git").mkdir()
             (root / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
             self.assertEqual(record.main(["--root", str(root), "--dest", str(root / ".git")]), 1)
             self.assertEqual((root / ".git" / "HEAD").read_text(), "ref: refs/heads/main\n")
 
-            # A destination inside the repository but away from the sources and git still publishes.
             root = make_repo(tmp / "four")
             dest = root / "docs" / "website" / "content" / "record"
             self.assertEqual(record.main(["--root", str(root), "--dest", str(dest)]), 0)
@@ -142,8 +131,6 @@ class RecordConfinementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
 
-            # A .md symlink under the HELIX root whose target lies outside the repository:
-            # refused; no page is published and nothing leaks into the record section.
             root = make_repo(tmp / "repo")
             secret = tmp / "secret.md"
             secret.write_text("# Private\noutside content\n")
@@ -153,15 +140,12 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertFalse((dest / "leak.md").exists())
             self.assertTrue((root / "SENTINEL.md").is_file())
 
-            # An absolute-path symlink leaving the repository is refused the same way.
             root = make_repo(tmp / "absolute")
             (root / "docs/helix/02-design").mkdir()
             (root / "docs/helix/02-design/drift.md").symlink_to(Path(tmp) / "elsewhere" / "doc.md")
             self.assertEqual(record.main(["--root", str(root), "--dest", str(root / "out" / "record")]), 1)
             self.assertFalse((root / "out" / "record" / "drift.md").exists())
 
-            # Legitimate behaviour stays: an in-repo symlink still publishes its target,
-            # and a plain file next to one is unaffected.
             root = make_repo(tmp / "in-repo")
             real = root / "docs" / "helix" / "01-frame" / "real.md"
             real.write_text("# Real\n")
@@ -174,8 +158,6 @@ class RecordConfinementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
 
-            # An activity folder that is a symlink whose target lies outside the repository:
-            # its Markdown files are refused too, not just final-component links.
             root = make_repo(tmp / "folder")
             outside = tmp / "outside-design"
             outside.mkdir()
@@ -186,8 +168,6 @@ class RecordConfinementTests(unittest.TestCase):
             self.assertFalse((dest / "drift.md").exists())
             self.assertTrue((root / "SENTINEL.md").is_file())
 
-            # The flow root itself as a symlink leaving the repository: everything under it
-            # resolves outside and is refused; the checkout stays intact.
             root = make_repo(tmp / "helix-root")
             real = tmp / "real-helix"
             real.mkdir()

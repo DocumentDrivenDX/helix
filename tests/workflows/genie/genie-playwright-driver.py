@@ -57,7 +57,6 @@ class GenieTestDriver:
             )
             page = await context.new_page()
 
-            # Log network and console events for skill activation detection
             page.on("console", self._on_console)
             page.on("response", self._on_response)
 
@@ -73,12 +72,10 @@ class GenieTestDriver:
         """Authenticate with Databricks workspace via DBAUTH cookie."""
         logger.info(f"Navigating to workspace: {self.workspace_url}")
 
-        # Load DBAUTH cookie if provided
         if os.path.exists(self.dbauth_cookie_path):
             with open(self.dbauth_cookie_path, "r") as f:
                 dbauth_value = f.read().strip()
 
-            # Parse workspace host from URL
             workspace_host = self.workspace_url.split('/')[2]  # Extract host from https://host/...
 
             await page.context.add_cookies([{
@@ -92,11 +89,9 @@ class GenieTestDriver:
             }])
             logger.info("DBAUTH cookie loaded")
 
-        # Navigate to workspace
         await page.goto(self.workspace_url, wait_until="networkidle")
-        await asyncio.sleep(2)  # Wait for Genie to load
+        await asyncio.sleep(2)
 
-        # Verify we're in the workspace
         title = await page.title()
         logger.info(f"Workspace loaded: {title}")
 
@@ -110,7 +105,6 @@ class GenieTestDriver:
             result = await self._run_scenario(page, scenario)
             results.append(result)
 
-            # Brief pause between scenarios
             await asyncio.sleep(1)
 
         return results
@@ -128,7 +122,6 @@ class GenieTestDriver:
             logger.error(f"Expected file not found: {expect_file}")
             return False
 
-        # Read prompt and expected output
         with open(prompt_file, "r") as f:
             prompt = f.read().strip()
 
@@ -137,13 +130,10 @@ class GenieTestDriver:
 
         logger.info(f"  Prompt: {prompt[:60]}...")
 
-        # Clear previous events and skill flag
         self.events = []
         self.skill_invocation_found = False
 
-        # Click chat input field
         try:
-            # Find the chat input field (varies by Genie version, try multiple selectors)
             chat_input = await page.query_selector(
                 'input[placeholder*="Message"], textarea[placeholder*="chat"], [contenteditable="true"]'
             )
@@ -152,35 +142,26 @@ class GenieTestDriver:
                 logger.error("Chat input field not found")
                 return False
 
-            # Type the prompt
             await chat_input.click()
             await chat_input.type(prompt, delay=5)
 
-            # Submit (Enter or look for Send button)
             await page.keyboard.press("Enter")
 
-            # Wait for response completion
-            # Genie shows a Stop button while processing, then hides it
             await self._wait_for_response(page)
 
-            # Capture response text and check for skill invocation in DOM
             response_text = await self._capture_response(page)
             skill_in_dom = await self._detect_skill_activation(page)
 
-            # Check expected patterns
             missing = [exp for exp in expected_lines if exp not in response_text]
             if missing:
                 logger.error(f"  Missing expected text: {missing}")
                 return False
 
-            # Check for HELIX skill activation (structural DOM signal)
-            # Only required for scenarios that should invoke the skill
             should_invoke = scenario in ["skill-list", "bootstrap"]
             if should_invoke and not skill_in_dom and not self.skill_invocation_found:
                 logger.error(f"  No HELIX skill activation detected in DOM for {scenario}")
                 return False
 
-            # Save events for this scenario
             self._save_scenario_events(scenario)
 
             logger.info(f"  ✓ {scenario} passed")
@@ -194,8 +175,6 @@ class GenieTestDriver:
 
     async def _wait_for_response(self, page: Page, timeout_seconds: int = 30) -> None:
         """Wait for Genie response to complete."""
-        # Genie shows a Stop button during processing
-        # When it's hidden, response is complete
         stop_button_selector = 'button[aria-label="Stop"] , button:has-text("Stop")'
 
         start_time = asyncio.get_event_loop().time()
@@ -203,7 +182,6 @@ class GenieTestDriver:
             try:
                 stop_button = await page.query_selector(stop_button_selector)
                 if not stop_button:
-                    # Stop button is hidden, response is complete
                     logger.info("  Response completed")
                     return
             except Exception:
@@ -215,12 +193,9 @@ class GenieTestDriver:
 
     async def _capture_response(self, page: Page) -> str:
         """Capture the last response text from Genie."""
-        # Genie chat messages are in a scrollable container
-        # Look for the last assistant message
         selector = '[class*="message"] , [class*="response"] , [role="article"]'
 
         try:
-            # Get all messages and find the last one
             messages = await page.query_selector_all(selector)
             if messages:
                 last_message = messages[-1]
@@ -254,8 +229,6 @@ class GenieTestDriver:
     async def _detect_skill_activation(self, page: Page) -> bool:
         """Detect HELIX skill activation via DOM elements in chat transcript."""
         try:
-            # Look for skill invocation indicators in the chat
-            # Genie may show skill name or tool-call elements
             skill_selectors = [
                 'text="helix"',
                 '[class*="skill"]',
@@ -280,7 +253,6 @@ class GenieTestDriver:
                 except Exception:
                     pass
 
-            # Additional check: look for "tool use" or "skill" in the chat content
             page_text = await page.content()
             if "helix" in page_text.lower() and ("skill" in page_text.lower() or "tool" in page_text.lower()):
                 logger.debug("Found skill references in page content")

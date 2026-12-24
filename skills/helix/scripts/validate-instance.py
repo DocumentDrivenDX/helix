@@ -105,8 +105,6 @@ except ImportError:  # pragma: no cover
 NEEDS_UV = ("PyYAML is not available. Run this script as `uv run --script validate-instance.py`, "
             "or do the checks by hand (workflows/references/without-scripts.md)")
 
-# Uppercase ID prefixes that identify a type when the frontmatter has no
-# `ddx.type`. Catalog `id_format.prefix` entries are merged over this table.
 PREFIX_TYPES = {
     "PRD": "prd",
     "FEAT": "feature-specification",
@@ -235,7 +233,6 @@ def line_of(body: str, offset: int, base: int) -> int:
     return base + body.count("\n", 0, offset)
 
 
-# --- catalog ------------------------------------------------------------------
 
 def resolve_catalog(explicit: str | None, instance: Path) -> Path:
     """Return the `activities` directory, following the skill's fall-through order."""
@@ -326,7 +323,6 @@ def resolve_type(fm: dict | None, explicit: str | None, instance: Path, catalog:
     die(f"could not resolve the artifact type for {instance}; add ddx.type to the frontmatter or pass --type")
 
 
-# --- checks -------------------------------------------------------------------
 
 def ddx_of(fm: dict | None) -> dict:
     """The `ddx:` block, or {} when it is absent or not a mapping (check_frontmatter reports that)."""
@@ -349,9 +345,6 @@ def normalized_links(ddx: dict) -> list:
 
 
 def check_frontmatter(fm: dict | None, report: Report) -> None:
-    # Prose and unrelated frontmatter remain valid; graph addressability is
-    # optional, not a housekeeping warning. Explicit ddx blocks still obey the
-    # identity and authoring-home contract so edits cannot silently fork sources.
     if not has_ddx(fm):
         return
     ddx = fm.get("ddx")
@@ -978,7 +971,6 @@ def check_prose(meta: dict, activities: Path, body: str, base: int, strict: bool
         check_prose_style(units, avoid, severity, report)
 
 
-# --- main ---------------------------------------------------------------------
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

@@ -1,20 +1,9 @@
 #!/usr/bin/env bash
-# Claude Code verify: layout + init-JSON load probe (always) + optional LLM
-# functional check (TEST_FUNCTIONAL=1).
-#
-# Three install modes use different on-disk + load layouts:
-#   default (per-PR): no persistent install. We load via `--plugin-dir
-#     /workspace/helix` for the init-JSON probe AND the static layout check
-#     walks the same path. No symlinks, no registry writes.
-#   TEST_LOCAL_MARKETPLACE=1: install.sh persisted to ~/.claude/plugins/cache.
-#   TEST_PUBLISHED=1: same persistent layout as LOCAL_MARKETPLACE but cloned
-#     from GitHub HEAD.
 
 set -euo pipefail
 
 SHARED_VERIFY="/workspace/helix/tests/install/shared/verify-skill-layout.sh"
 
-# Locate the skill on disk.
 if [[ "${TEST_PUBLISHED:-}" == "1" || "${TEST_LOCAL_MARKETPLACE:-}" == "1" ]]; then
   SKILL_ROOT="$(ls -d "$HOME"/.claude/plugins/cache/*/helix/*/skills/helix 2>/dev/null | head -1)"
   if [[ -z "$SKILL_ROOT" ]]; then
@@ -29,7 +18,6 @@ if [[ "${TEST_PUBLISHED:-}" == "1" || "${TEST_LOCAL_MARKETPLACE:-}" == "1" ]]; t
   echo "→ skill resolved at: $SKILL_ROOT"
   echo "→ claude plugin list:"
   claude plugin list 2>&1
-  # Reject persisted plugins that loaded with errors.
   if claude plugin list 2>&1 | grep -q "failed to load"; then
     echo "FAIL: plugin list reports 'failed to load'"
     exit 1
@@ -41,15 +29,6 @@ fi
 echo "→ static layout checks"
 bash "$SHARED_VERIFY" "$SKILL_ROOT"
 
-# init-JSON load probe — ALWAYS runs (cheap, deterministic, NO real auth needed).
-# Asserts the plugin + skill register cleanly when claude starts the session.
-#
-# The `system`/`init` event is emitted at session startup, BEFORE any model
-# request, so a throwaway dummy key is enough to make claude start and print it.
-# We ignore the call's exit code: a dummy key 401s on the (post-init) model
-# request, but the init line we need is already captured. CI therefore depends on
-# NO ANTHROPIC_API_KEY secret. Real credentials, if present, are used as-is (and
-# the model call also succeeds), but they are never required.
 echo
 echo "→ init-JSON load probe (asserts plugin loads + helix:helix registers)"
 have_real_auth=0
@@ -57,9 +36,6 @@ PROBE_ENV=()
 if [[ -n "${ANTHROPIC_API_KEY:-}" || -f "$HOME/.claude/.credentials.json" ]]; then
   have_real_auth=1
 else
-  # No credentials of any kind — inject a dummy key for THIS command only, so
-  # claude starts and emits init. Scoped via `env` so it neither overrides a
-  # mounted credentials.json nor masks the TEST_FUNCTIONAL real-auth check below.
   PROBE_ENV=(env ANTHROPIC_API_KEY="sk-ant-api03-ci-dummy-no-real-key-needed")
 fi
 PROBE_OUT="$(mktemp)"
@@ -74,9 +50,6 @@ RC=$?
 set -e
 INIT_LINE="$(grep '"subtype":"init"' "$PROBE_OUT" | head -1 || true)"
 if [[ -z "$INIT_LINE" ]]; then
-  # No init line. Under real auth this is a genuine load regression → FAIL. Under
-  # the dummy key (no secret available) treat it as a SKIP: the static layout +
-  # manifest checks above already gate parse defects, and CI must not require auth.
   if [[ "$have_real_auth" == "1" ]]; then
     echo "FAIL: no init line in claude -p output (rc=$RC)"
     head -20 "$PROBE_OUT"

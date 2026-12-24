@@ -8,8 +8,6 @@ skills_dir="$repo_root/skills"
 agents_package_dir="$repo_root/.agents/skills"
 claude_package_dir="$repo_root/.claude/skills"
 
-# Skills whose SKILL.md must carry an argument-hint. A function rather than
-# an associative array so the script runs under macOS's default bash 3.2.
 requires_argument_hint() {
   case "$1" in
     helix) return 0 ;;
@@ -65,7 +63,6 @@ assert_output_contains() {
   fi
 }
 
-# ---------- Plugin layout checks ----------
 
 uvpy "$repo_root/scripts/helix_validate_artifact_meta.py"
 
@@ -78,7 +75,6 @@ agy_plugin_manifest="$repo_root/.antigravity-plugin/plugin.json"
 plugin_hooks="$repo_root/hooks/hooks.json"
 marketplace_manifest="$repo_root/.claude-plugin/marketplace.json"
 
-# Validate plugin.json is parseable JSON with required fields
   uvpy - "$plugin_manifest" "$codex_plugin_manifest" "$agy_plugin_manifest" "$plugin_hooks" "$marketplace_manifest" <<'PYEOF'
 import json, sys
 path, codex_path, agy_path, plugin_hooks, marketplace_path = sys.argv[1:6]
@@ -286,16 +282,13 @@ if os.path.exists(plugin_hooks):
 PYEOF
   [[ $? -eq 0 ]] || fail "plugin.json validation failed"
 
-# hooks/hooks.json is optional — Claude Code auto-loads if present.
 
-# Verify that workflows/ references in SKILL.md files resolve from plugin root
 while IFS= read -r wf_ref; do
   [[ -n "$wf_ref" ]] || continue
   wf_path="$repo_root/$wf_ref"
   [[ -f "$wf_path" ]] || fail "a SKILL.md references $wf_ref which does not exist at $wf_path"
 done < <(grep -roh "workflows/[a-zA-Z0-9/_.-]*\.md" "$repo_root/skills"/*/SKILL.md 2>/dev/null | sort -u)
 
-# ------------------------------------------
 
 extract_frontmatter() {
   local skill_file="$1"
@@ -322,7 +315,6 @@ shopt -s nullglob
 skill_dirs=("$skills_dir"/helix "$skills_dir"/helix-*)
 [[ "${#skill_dirs[@]}" -gt 0 ]] || fail "no published skills found under $skills_dir"
 
-# bash 3.2 has no mapfile; read newline-separated lines into arrays instead.
 expected_skills=()
 while IFS= read -r line; do expected_skills+=("$line"); done < <(
   for path in "${skill_dirs[@]}"; do
@@ -331,9 +323,6 @@ while IFS= read -r line; do expected_skills+=("$line"); done < <(
   done | sort
 )
 
-# Validate .agents/skills/ symlinks — only HELIX-published skills (helix*).
-# Other entries (e.g. ddx-* skills installed by the ddx runtime) are
-# runtime artifacts and intentionally ignored here.
 agents_published_skills=()
 while IFS= read -r line; do agents_published_skills+=("$line"); done < <(
   for path in "$agents_package_dir"/helix*; do
@@ -342,7 +331,6 @@ while IFS= read -r line; do agents_published_skills+=("$line"); done < <(
   done | sort
 )
 
-# Validate .claude/skills/ symlinks — only HELIX-published skills (helix*).
 claude_published_skills=()
 while IFS= read -r line; do claude_published_skills+=("$line"); done < <(
   for path in "$claude_package_dir"/helix*; do
@@ -351,12 +339,10 @@ while IFS= read -r line; do claude_published_skills+=("$line"); done < <(
   done | sort
 )
 
-# Check .agents/skills/ matches skills/
 expected_list="$(printf '%s\n' "${expected_skills[@]}")"
 agents_published_list="$(printf '%s\n' "${agents_published_skills[@]}")"
 [[ "$expected_list" == "$agents_published_list" ]] || fail "published skills in .agents/skills do not match skills/"
 
-# Check .claude/skills/ matches skills/
 claude_published_list="$(printf '%s\n' "${claude_published_skills[@]}")"
 [[ "$expected_list" == "$claude_published_list" ]] || fail "published skills in .claude/skills do not match skills/"
 
@@ -367,11 +353,9 @@ for name in "${expected_skills[@]}"; do
 
   [[ -f "$skill_file" ]] || fail "missing SKILL.md for $name"
 
-  # Validate .agents/skills/ symlinks
   [[ -L "$agents_package_link" ]] || fail "expected $agents_package_link to be a symlink"
   [[ "$(readlink "$agents_package_link")" == "../../skills/$name" ]] || fail "expected $agents_package_link to target ../../skills/$name"
 
-  # Validate .claude/skills/ symlinks
   [[ -L "$claude_package_link" ]] || fail "expected $claude_package_link to be a symlink"
   [[ "$(readlink "$claude_package_link")" == "../../skills/$name" ]] || fail "expected $claude_package_link to target ../../skills/$name"
 
@@ -382,15 +366,10 @@ for name in "${expected_skills[@]}"; do
   description="$(extract_field "$frontmatter" "description")"
   argument_hint="$(extract_field "$frontmatter" "argument-hint")"
 
-  # YAML syntax check: detect unquoted colons in values that break parsers.
-  # Codex's skill loader rejects these with "invalid YAML: mapping values
-  # are not allowed in this context".
   while IFS= read -r line; do
-    # Skip lines that are properly quoted (single or double quotes after key:)
     if [[ "$line" =~ ^[a-z-]+:\ *[\'\"] ]]; then
       continue
     fi
-    # Check for a second colon-space in an unquoted value
     key_removed="${line#*: }"
     if [[ "$key_removed" == *": "* ]]; then
       fail "unquoted colon in $skill_file frontmatter: $line — wrap the value in quotes"
@@ -398,8 +377,6 @@ for name in "${expected_skills[@]}"; do
   done <<< "$frontmatter"
 
   [[ -n "$skill_name" ]] || fail "missing name field in $skill_file"
-  # For symlinked skill directories, the SKILL.md name should match the
-  # symlink target (not the link name), since the link is just an alias.
   if [[ -L "$skills_dir/$name" ]]; then
     target_name="$(basename "$(readlink "$skills_dir/$name")")"
     [[ "$skill_name" == "$target_name" ]] || fail "frontmatter name $skill_name does not match symlink target $target_name for alias $name"
@@ -486,11 +463,6 @@ assert_file_contains \
   "Treat \"works\", \"correct\", \"complete\", \"aligned\", or similar adjectives" \
   "polish mode must reject vague non-measurable acceptance wording"
 
-# Assert every path SKILL.md instructs the runtime to load actually exists in
-# the shipped tree. Catches drift like "SKILL.md references library/foo.yml
-# but only a research-fork copy is shipped" — a defect that lets the
-# plugin install while leaving the skill unable to load its resources at
-# runtime.
 uvpy - "$repo_root/skills/helix/SKILL.md" "$repo_root" <<'PYEOF' || fail "SKILL.md references a path that does not exist in the shipped tree"
 import re, sys
 skill_path, repo_root = sys.argv[1], sys.argv[2]
@@ -528,14 +500,11 @@ if not_referenced:
 sys.exit(1 if (missing or not_referenced) else 0)
 PYEOF
 
-# Mode contracts are the only procedure layer; do not reintroduce a parallel one.
 [[ ! -e "$repo_root/workflows/actions" ]] || fail "workflows/actions/ must not exist; put mode contracts under workflows/modes/"
 if find "$repo_root/workflows/activities" -maxdepth 2 -name actions -print -quit | grep -q .; then
   fail "workflows/activities/*/actions/ must not exist; put prompts under artifacts/ or workflows/modes/"
 fi
 
-# Mode table <-> mode files: every routed mode has a workflows/modes/<mode>.md
-# contract and every non-underscore mode file is routed.
 uvpy - "$repo_root/skills/helix/SKILL.md" "$repo_root/workflows/modes" <<'PYEOF' || fail "routing table and workflows/modes/ disagree"
 import os, re, sys
 skill, modes_dir = sys.argv[1], sys.argv[2]
@@ -564,9 +533,6 @@ for f in ("_authoring", "_report"):
         print(f"SKILL.md does not name workflows/modes/{f}.md under Mode Contracts", file=sys.stderr); sys.exit(1)
 PYEOF
 
-# Catalog drift: SKILL.md points at graph.yml for the artifact-type listing
-# instead of carrying a table, so graph.yml nodes must match the artifact-type
-# directories under workflows/activities/*/artifacts/ exactly.
 uvpy - "$repo_root/skills/helix/SKILL.md" "$repo_root/workflows/graph.yml" "$repo_root/workflows/activities" <<'PYEOF' || fail "workflows/graph.yml nodes do not match workflows/activities/*/artifacts/"
 import os, sys, yaml
 skill, graph_path, activities = sys.argv[1:4]
@@ -592,9 +558,6 @@ if errors:
     print("\n".join(errors), file=sys.stderr); sys.exit(1)
 PYEOF
 
-# workflows/graph.yml drift: regenerate from meta.yml into a temp file and diff
-# against the committed copy. Catches "meta.yml relationships.informs changed
-# but graph.yml wasn't regenerated."
 graph_tmp="$(mktemp)"
 uvpy - "$repo_root" "$graph_tmp" <<'PYEOF' || fail "workflows/graph.yml is stale — run scripts/generate_graph.py"
 import subprocess, sys, shutil, os, filecmp
@@ -614,10 +577,6 @@ if not filecmp.cmp(backup, generated, shallow=False):
 PYEOF
 rm -f "$graph_tmp" "$graph_tmp.committed"
 
-# The references floor is generated package output, not source. Build the
-# package into a temp dir and verify that its floor is an exact copy of the
-# workflows/ catalog. Run the graph generator first so the floor's graph.yml is
-# compared against freshly-generated workflows/graph.yml.
 [[ ! -e "$repo_root/skills/helix/references" ]] || \
   fail "skills/helix/references/ is generated package output and must not be committed on main"
 ref_tmp="$(mktemp -d)"
@@ -636,10 +595,6 @@ if ! diff -r "$ref_tmp" "$pkg_tmp/helix/skills/helix/references" >/dev/null 2>&1
 fi
 rm -rf "$ref_tmp" "$pkg_tmp"
 
-# Portability gate (PRD R-4, success metric "zero runtime-specific commands in
-# skill body"): the routing skill must not name a runtime's tracker vocabulary,
-# host-specific invocation commands, or test-bench machinery. Runtimes own
-# execution; the bench is evidence, not contract.
 uvpy - "$repo_root/skills/helix/SKILL.md" <<'PYEOF' || fail "SKILL.md carries runtime-specific or bench-specific language (PRD R-4)"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -683,15 +638,6 @@ if hits:
     sys.exit(1)
 PYEOF
 
-# Canonical SKILL.md frontmatter check: enforce agentskills.io spec AND the
-# runtime-specific limits we hit in benchmarking:
-#   - codex: description max 1024 chars (HARD: codex refuses to load over)
-#   - claude-code: 1024 recommended
-# v0.2.2 of helix had a 1670-char description that broke every codex
-# routing-eval call. This guard catches that class of regression.
-#
-# Targets the canonical install at skills/helix/SKILL.md (post canonical-
-# promotion; the methodology-* research fork was removed).
 uvpy - "$repo_root" <<'PYEOF' || fail "canonical SKILL.md frontmatter check failed"
 import sys, yaml, glob, os
 repo_root = sys.argv[1]
