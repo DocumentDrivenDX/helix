@@ -5,11 +5,10 @@ ddx:
     home: repo
   depends_on:
     - helix.prd
-    - FEAT-002
+    - FEAT-013
   review:
     self_hash: 47becbfdcc27c6c7cda3ea4c9f2edd049f313c4fa2063325f6dc6816129cdc82
     deps:
-      FEAT-002: a423a845f2d8f6dcdbc1d0536b9ce733ca42d7adaef32c06683a59aac96b7912
       helix.prd: e11b46de6300cc84460245fcfd6739210ce38406a76f90e32d26685938302eb1
     reviewed_at: "2026-06-14T02:49:03Z"
 ---
@@ -49,8 +48,9 @@ to that runtime.
 
 ### Plugin layout
 
-The HELIX repo root is the source of the plugin. `scripts/build-plugin-package.sh`
-assembles the installable package from it:
+The HELIX repo root is the plugin. The repository's marketplace entry and
+`--plugin-dir` load it as it is, and `scripts/build-plugin-package.sh`
+assembles a self-contained package from it for hosts that need one:
 
 ```
 helix/                              # plugin root
@@ -65,7 +65,7 @@ helix/                              # plugin root
 │   └── helix/                      # the single public skill
 │       ├── SKILL.md
 │       ├── scripts/                # optional tools with by-hand routes
-│       └── references/             # generated from workflows/ in the package
+│       └── references/             # generated from workflows/, built package only
 ├── workflows/                      # methodology and catalog source
 ├── hooks/
 │   └── hooks.json                  # auto-loaded; declares no hooks
@@ -75,8 +75,8 @@ helix/                              # plugin root
 ```
 
 `skills/helix/references/` is generated package output. It is not committed on
-`main`; the builder materializes it from `workflows/` so that an installed
-skill resolves its references inside its own directory.
+`main`; the builder materializes it from `workflows/` so that a skill installed
+from the built package resolves its references inside its own directory.
 
 ### Manifest (`plugin.json`)
 
@@ -104,9 +104,10 @@ Key decisions:
 
 ### Resource resolution
 
-The skill reads shared resources from its own `references/` directory in the
-built package; a source checkout resolves the same material from `workflows/`
-(see §Catalog Resolution in the skill). The packaged references must match
+A source or full-repository install (the marketplace entry, which installs
+from the git repository, or `--plugin-dir`) resolves shared resources from
+`workflows/`; a built package resolves them from the skill's own `references/`
+directory (see §Catalog Resolution in the skill). The packaged references must match
 `workflows/` exactly.
 
 ### Installation modes
@@ -132,10 +133,12 @@ conflicting skill name.
    manifests.
 2. The `helix` skill must be discoverable through the plugin's `skills/`
    directory without manual symlink installation.
-3. Shared resources must be available to the skill from the built package's
-   `skills/helix/references/` directory, generated from `workflows/`.
-4. Changing the skill source must take effect in the next runtime session after
-   the package is rebuilt, with no installer step.
+3. Shared resources must be available to the skill from `workflows/` in a
+   source or full-repository install, and from the generated
+   `skills/helix/references/` directory in a built package.
+4. Changing the skill source must take effect in the next runtime session, after
+   the package is rebuilt when the host uses a built package, with no installer
+   step.
 5. The plugin validators must verify plugin layout integrity: manifests exist
    and agree on name and version, `skills` resolves, and the packaged
    references match `workflows/`.
@@ -216,13 +219,14 @@ conflicting skill name.
 
 ## Constraints and Assumptions
 
-- The package is built from the repo by `scripts/build-plugin-package.sh`; the
-  committed tree holds no generated references.
+- A built package comes from the repo through `scripts/build-plugin-package.sh`;
+  the committed tree holds no generated references.
 - The plugin manifest formats follow each runtime's plugin specification.
 
 ## Dependencies
 
 - **helix.prd**: PRD packaging requirements
+- **FEAT-013**: owns multi-runtime distribution and per-host install
 - Claude Code plugin specification (external dependency)
 
 ## Out of Scope
