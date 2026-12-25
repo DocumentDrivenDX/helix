@@ -30,9 +30,11 @@ packages), [[CONTRACT-003-ddx-adapter-boundary]]
 ## Acceptance Criteria
 
 1. **Given** a clean HELIX checkout, **when** `just install-test` runs,
-   **then** each of five runtime scenarios executes its install,
-   produces a passing static verification, and captures a screencast
-   artifact in its scenario directory.
+   **then** each of the five scenarios in `tests/install/run-all.sh`
+   (claude-code, codex-cli and copilot-cli in Docker, grok-build on the
+   host, and genie, which skips without Databricks credentials) installs
+   and passes its verifier, and the Docker scenarios record a screencast
+   when `vhs` is available. `tests/install/ddx/` is outside the gate.
 2. **Given** a workspace administrator with a Databricks PAT, **when**
    `python scripts/install-genie.py` runs with required env vars,
    **then** the bundle is uploaded to
@@ -198,37 +200,23 @@ the same content via `.github/copilot-instructions.md`.
   canonical one-step install command.
 - **Files**: `docs/install/README.md`
 
-### Modified: `docs/install/claude-code.md`
+### Per-host guidance in `docs/install/README.md`
 
-- **Current State**: recommends user-global symlink as the primary
-  path.
-- **Changes**: marketplace flow becomes primary
-  (`/plugin marketplace add DocumentDrivenDX/helix` + `/plugin install
-  helix@helix`); `--plugin-dir` documented as the dev/CI fallback;
-  user-global symlink described as a development-only convenience.
-- **Files**: `docs/install/claude-code.md`
+The per-host guides this design first planned (`claude-code.md`,
+`codex.md`, and a new `copilot.md`) were folded into the "Per-host notes"
+section of `docs/install/README.md`. Each host keeps its own subsection
+there with the content planned here:
 
-### Modified: `docs/install/codex.md`
-
-- **Current State**: covers both Codex CLI and Copilot/Copilot
-  extensions in one doc with "git clone" as the install method.
-- **Changes**: scope narrows to OpenAI Codex CLI only. "git clone"
-  replaced with `codex plugin marketplace add DocumentDrivenDX/helix`
-  plus `codex plugin add helix@helix` (primary), with
-  `npx skills add DocumentDrivenDX/helix -a codex` and manual
-  `mkdir + cp` as fallbacks. Renamed to retain the same filename for
-  backward link compatibility.
-- **Files**: `docs/install/codex.md`
-
-### New: `docs/install/copilot.md`
-
-- **Purpose**: GitHub Copilot-specific install guide split off from
-  the former combined doc.
-- **Content**: `.github/copilot-instructions.md` as canonical install,
-  `.github/instructions/*.instructions.md` with `applyTo:` as
-  per-path scoping, Copilot CLI (`gh copilot`) as headless test
-  surface, GitHub App extensions deprecated note.
-- **Files**: `docs/install/copilot.md`
+- **Claude Code**: marketplace flow primary (`/plugin marketplace add
+  DocumentDrivenDX/helix` + `/plugin install helix@helix`); `--plugin-dir`
+  as the dev/CI fallback.
+- **OpenAI Codex CLI**: Codex CLI only, installed through
+  `codex plugin marketplace add DocumentDrivenDX/helix` plus
+  `codex plugin add helix@helix`, not "git clone".
+- **GitHub Copilot**: a separate subsection covering
+  `.github/copilot-instructions.md` and Copilot CLI (`gh copilot`) as the
+  headless test surface.
+- **Files**: `docs/install/README.md`
 
 ### Modified: `docs/install/databricks-genie.md`
 
