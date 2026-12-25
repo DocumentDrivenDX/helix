@@ -28,7 +28,7 @@ def make_tree(root, covers_line):
     (stories / "US-001-sample.md").write_text(STORY)
     if covers_line is not None:
         (root / "tests").mkdir()
-        (root / "tests" / "sample_test.py").write_text(covers_line)
+        (root / "tests" / "sample.feature").write_text(covers_line)
     return root / "docs" / "helix"
 
 
@@ -45,8 +45,7 @@ class AlignCheckCitationTests(unittest.TestCase):
         return docs, root, align.run(docs, root)
 
     def test_citation_of_nonexistent_ac_is_asserted_unbacked(self):
-        # FEAT-016 AC1: a claimed citation with nothing behind it is blocking.
-        _, _, report = self.run_check("# @covers US-001-AC1\n# @covers US-009-AC9\n")
+        _, _, report = self.run_check("@covers US-001-AC1\n@covers US-009-AC9\n")
         unbacked = [f for f in ac_findings(report) if f["classification"] == "ASSERTED_UNBACKED"]
         self.assertEqual(len(unbacked), 1)
         self.assertEqual(unbacked[0]["severity"], "blocking")
@@ -55,8 +54,7 @@ class AlignCheckCitationTests(unittest.TestCase):
         self.assertEqual(report["blocking_count"], 1)
 
     def test_uncited_ac_is_reported_as_no_citation_for_model_classification(self):
-        # FEAT-010 AC10 input: the script reports the deterministic fact only.
-        _, _, report = self.run_check("# @covers US-001-AC1\n")
+        _, _, report = self.run_check("@covers US-001-AC1\n")
         findings = ac_findings(report)
         self.assertEqual([f["classification"] for f in findings], ["NO_CITATION"])
         self.assertEqual(findings[0]["severity"], "advisory")
@@ -65,7 +63,7 @@ class AlignCheckCitationTests(unittest.TestCase):
         self.assertNotIn("UNCITED_COVERAGE", {f["classification"] for f in report["findings"]})
 
     def test_fully_cited_existing_acs_yield_no_acceptance_findings(self):
-        _, _, report = self.run_check("# @covers US-001-AC1\n# @covers US-001-AC2\n")
+        _, _, report = self.run_check("@covers US-001-AC1\n@covers US-001-AC2\n")
         self.assertEqual(ac_findings(report), [])
         self.assertEqual(report["dimensions"]["acceptance"]["acs_cited"],
                          ["US-001-AC1", "US-001-AC2"])
@@ -76,12 +74,12 @@ class AlignCheckCitationTests(unittest.TestCase):
         self.assertEqual(len(ac_findings(report)), 2)
 
     def test_strict_exit_code_follows_blocking_findings(self):
-        docs, root, _ = self.run_check("# @covers US-009-AC9\n")
+        docs, root, _ = self.run_check("@covers US-009-AC9\n")
         argv = ["--docs-root", str(docs), "--code-root", str(root), "--strict"]
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(align.main(argv), 2)
         self.assertGreaterEqual(json.loads(out.getvalue())["blocking_count"], 1)
-        (root / "tests" / "sample_test.py").write_text("# @covers US-001-AC1\n# @covers US-001-AC2\n")
+        (root / "tests" / "sample.feature").write_text("@covers US-001-AC1\n@covers US-001-AC2\n")
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(align.main(argv), 0)
 
