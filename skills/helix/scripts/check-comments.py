@@ -119,16 +119,18 @@ def language(path: str, first: str) -> str | None:
     return suffix if suffix in MARKERS else None
 
 
-def comments(line: str, kind: str, block: tuple[str, bool] | None) -> tuple[list[tuple[str, bool, bool]], tuple[str, bool] | None]:
+def comments(line: str, kind: str, block: tuple[str, bool] | None) -> tuple[list[tuple[str, bool, bool]], tuple[str, bool] | None, bool]:
     strings = CHAR_STRINGS if kind in CHAR_LANGUAGES else STRINGS
     pattern = re.compile(f'({strings})|({MARKERS[kind]})')
     found: list[tuple[str, bool, bool]] = []
     position, start = 0, 0
+    has_code = False
     while True:
         if block is None:
             match = next((match for match in pattern.finditer(line, position) if match.group(2)), None)
             if match is None:
-                return found, None
+                return found, None, has_code or bool(line[position:].strip())
+            has_code = has_code or bool(line[position:match.start()].strip())
             marker, start, position = match.group(2), match.start(), match.end()
             closer = {'/*': '*/', '<!--': '-->'}.get(marker)
             form = line[position:position + 1] in {'/*': ('*', '!'), '//': ('/', '!')}.get(marker, ())
@@ -138,7 +140,7 @@ def comments(line: str, kind: str, block: tuple[str, bool] | None) -> tuple[list
         body = line[position:end if end >= 0 else None].lstrip('/!* \t').strip()
         found.append((body, not line[:start].strip(), form))
         if end < 0:
-            return found, (closer, form) if closer else None
+            return found, (closer, form) if closer else None, has_code
         block, position, start = None, end + len(closer), len(line)
 
 
@@ -158,13 +160,15 @@ def reasoned(name: str, rest: str) -> bool:
 def failures(text: str, kind: str, public_api: bool) -> set[range] | None:
     lines = [line.rstrip('\r') for line in text.split('\n')]
     parsed, state = [], None
+    in_header = True
     for line in lines:
-        found, state = comments(line, kind, state)
+        found, state, has_code = comments(line, kind, state)
+        in_header = in_header and not has_code
+        if in_header and any(GENERATED.match(body) for body, _, _ in found):
+            return None
         parsed.append(found)
     alone = [bool(found) and found[0][1] for found in parsed]
     header = next((i for i, line in enumerate(lines) if line.strip() and not alone[i]), len(lines))
-    if any(GENERATED.match(body) for found in parsed[:header] for body, _, _ in found):
-        return None
     start = next((i for i in range(header) if lines[i].strip() and not lines[i].startswith('#!')), header)
     end = next((i for i in range(start, header) if not lines[i].strip()), header)
     licensed = range(start, end) if any(LICENSE.search(line) for line in lines[start:end]) else range(0)
