@@ -471,9 +471,9 @@ tension_detection:
 - **Tests**: End-to-end frame run on project without principles file
 
 ### Slice 5: Tension detection and size management
-- Add tension detection and size ceiling logic to the frame action's
-  principles management sub-capability
-- **Files**: `workflows/modes/frame.md` (principles management section)
+- Add tension detection and size ceiling logic to the principles
+  resolution reference
+- **Files**: `workflows/references/principles-resolution.md` (§Tension Detection)
 - **Tests**: Known-conflicting pairs flagged; size thresholds trigger
 
 ### Slice 6: DDx document graph integration

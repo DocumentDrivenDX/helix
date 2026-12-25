@@ -44,9 +44,11 @@ packages), [[CONTRACT-003-ddx-adapter-boundary]]
 ## Acceptance Criteria
 
 1. **Given** a clean HELIX checkout, **when** `just install-test` runs,
-   **then** each of five runtime scenarios executes its install,
-   produces a passing static verification, and captures a screencast
-   artifact in its scenario directory.
+   **then** each of the five scenarios in `tests/install/run-all.sh`
+   (claude-code, codex-cli and copilot-cli in Docker, grok-build on the
+   host, and genie, which skips without Databricks credentials) installs
+   and passes its verifier, and the Docker scenarios record a screencast
+   when `vhs` is available. `tests/install/ddx/` is outside the gate.
 2. **Given** a workspace administrator with a Databricks PAT, **when**
    `python scripts/install-genie.py` runs with required env vars,
    **then** the bundle is uploaded to
@@ -226,9 +228,8 @@ there with the content planned here:
   `codex plugin marketplace add DocumentDrivenDX/helix` plus
   `codex plugin add helix@helix`, not "git clone".
 - **GitHub Copilot**: a separate subsection covering
-  `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`
-  with `applyTo:` scoping, and Copilot CLI (`gh copilot`) as the headless
-  test surface.
+  `.github/copilot-instructions.md` and Copilot CLI (`gh copilot`) as the
+  headless test surface.
 - **Files**: `docs/install/README.md`
 
 ### Modified: `docs/install/databricks-genie.md`
