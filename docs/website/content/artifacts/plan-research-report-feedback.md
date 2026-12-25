@@ -111,13 +111,13 @@ Point 9 belongs to the runtime. Point 15 is a local fix.
 
 ## Status of the proposals
 
-Each proposal is its own pull request and needs owner approval.
+All three proposals have merged.
 
-| Proposal | PR | Files | Waits on |
-| --- | --- | --- | --- |
-| A: route research to a research plan | #164 | `SKILL.md` routing, `routing.md`, research-plan meta, prompt and template, a routing eval | Nothing in #160 or #161; rebase onto #158 for the shared validator and by-hand page |
-| B: derived figures name inputs and method | #165 | decision-brief prompt and meta, component-profile template, figure attributes | #160 and #161, which rewrite the decision-brief prompt |
-| C: research-to-report path | #166 (implements C) | `routing.md` | #158 and #159, which add path-form ids and content pins |
+| Proposal | PR | Files |
+| --- | --- | --- |
+| A: route research to a research plan | #164 (merged) | `SKILL.md` routing, `routing.md`, research-plan meta, prompt and template, a routing eval |
+| B: derived figures name inputs and method | #165 (merged) | decision-brief prompt and meta, component-profile template, figure attributes |
+| C: research-to-report path | #166 (merged) | `routing.md` |
 
 This note is named without the date that `workflows/modes/design.md:36`
 asks of plan files, as is `plan-tempo-documentor-gaps.md`; renaming both is
