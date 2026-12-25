@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Claude Code integration test for HELIX skill activation.
-#
-# Exercises stream-json tool_use events to assert that the helix skill
-# is invoked for each scenario. Exit code 0 on all scenarios passing.
-#
-# Usage:
-#   bash tests/workflows/claude-code/run-scenarios.sh [--no-skill]
-#
-# Environment:
-#   ANTHROPIC_API_KEY: required, Claude API key
-#   HELIX_REPO_PATH: optional, path to helix repo (default: current directory)
 
 set -euo pipefail
 
@@ -26,11 +15,10 @@ if [[ "$NO_SKILL" == "--no-skill" ]]; then
   log_info "Running in --no-skill negative control mode (should fail)"
 fi
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 log_info() {
   echo -e "${GREEN}→${NC} $*"
@@ -44,7 +32,6 @@ log_warn() {
   echo -e "${YELLOW}!${NC} $*"
 }
 
-# Check requirements
 if [[ -z "${ANTHROPIC_API_KEY:-}" ]]; then
   log_error "ANTHROPIC_API_KEY not set"
   exit 1
@@ -60,20 +47,17 @@ if ! command -v jq &> /dev/null; then
   exit 1
 fi
 
-# Build the Docker image
 log_info "Building Docker image: $IMAGE_TAG"
 docker build \
   -t "$IMAGE_TAG" \
   -f "$INSTALL_DIR/Dockerfile" \
   "$HELIX_REPO_PATH" 2>&1 | tail -20
 
-# Create a temporary directory for test outputs
 TEST_TMP=$(mktemp -d)
 trap "rm -rf '$TEST_TMP'" EXIT
 
 log_info "Test temp directory: $TEST_TMP"
 
-# Load and validate routing.jsonl expectations
 EVALS_FILE="$HELIX_REPO_PATH/tests/workflows/claude-code/evals/routing.jsonl"
 if [[ ! -f "$EVALS_FILE" ]]; then
   log_error "Routing evaluations file not found: $EVALS_FILE"
@@ -82,7 +66,6 @@ fi
 
 log_info "Loaded routing evaluations from: $EVALS_FILE"
 
-# Run each scenario
 SCENARIOS=("install-verify" "skill-list" "bootstrap")
 FAILED_SCENARIOS=()
 PASSED_SCENARIOS=()
@@ -107,7 +90,6 @@ for scenario in "${SCENARIOS[@]}"; do
     continue
   fi
 
-  # Build the claude command
   CLAUDE_ARGS=(
     "--bare"
     "--output-format" "stream-json"
@@ -120,12 +102,10 @@ for scenario in "${SCENARIOS[@]}"; do
     CLAUDE_ARGS+=("--plugin-dir" "/workspace/helix")
   fi
 
-  # Run the scenario inside Docker
   PROMPT=$(cat "$PROMPT_FILE")
 
   log_info "  Input: ${PROMPT:0:60}..."
 
-  # Create a script to run inside Docker to handle prompt escaping
   DOCKER_SCRIPT=$(mktemp)
   cat > "$DOCKER_SCRIPT" << 'DOCKER_EOF'
 #!/bin/bash
@@ -147,20 +127,16 @@ DOCKER_EOF
   fi
   rm -f "$DOCKER_SCRIPT"
 
-  # Extract plain text response from stream-json (if in stream format)
-  # Try to extract text from content_block_delta events
   if grep -q '"type":"content_block_delta"' "$STREAM_FILE" 2>/dev/null; then
     RESPONSE=$(jq -r 'select(.type=="content_block_delta" and .delta.type=="text_delta") | .delta.text' "$STREAM_FILE" 2>/dev/null | tr -d '\n' || true)
   fi
 
-  # If no structured response, fall back to plain text output
   if [[ -z "$RESPONSE" ]]; then
     RESPONSE=$(cat "$STREAM_FILE" | tr -d '\n')
   fi
 
   echo "$RESPONSE" > "$RESPONSE_FILE"
 
-  # For non-bootstrap scenarios, check expected text patterns
   if [[ "$scenario" != "bootstrap" ]]; then
     local failed=0
     while IFS= read -r expected; do
@@ -176,36 +152,27 @@ DOCKER_EOF
     fi
   fi
 
-  # Check for helix skill invocation via stream-json tool_use event
-  # (except for install-verify which doesn't necessarily invoke the skill)
   SKILL_INVOKED=0
   if [[ "$scenario" != "install-verify" ]]; then
-    # Look for content_block_start with tool_use type and name="Skill"
-    # The helix skill name should be in input.skill_name or similar
     SKILL_INVOKED=$(jq -r 'select(.type=="content_block_start" and .content_block.type=="tool_use" and .content_block.name=="Skill") | .content_block.input.skill_name // "none"' "$STREAM_FILE" 2>/dev/null | grep -c "helix" || true)
 
     if [[ $SKILL_INVOKED -eq 0 ]]; then
-      # Fallback: check for any reference to "helix" Skill in the stream
       SKILL_INVOKED=$(jq -r 'select(.content_block.type=="tool_use" or .type=="tool_use") | select(.content_block.name=="Skill" or .name=="Skill" or .content_block.input.skill_name=="helix" or .input.skill_name=="helix")' "$STREAM_FILE" 2>/dev/null | wc -l)
     fi
 
     if [[ $SKILL_INVOKED -eq 0 ]]; then
       if [[ $SKIP_SKILL_INSTALL -eq 1 ]]; then
-        # In --no-skill mode, expected that skill is NOT invoked
-        # This is the negative control - we expect failures
         log_info "  Expected: Skill not invoked in --no-skill mode"
         FAILED_SCENARIOS+=("$scenario")
         continue
       else
         log_warn "  No helix Skill invocation detected in stream-json"
-        # For bootstrap, this is a blocker. For others, it's a warning
         if [[ "$scenario" == "bootstrap" ]]; then
           FAILED_SCENARIOS+=("$scenario")
           continue
         fi
       fi
     elif [[ $SKIP_SKILL_INSTALL -eq 1 ]]; then
-      # In --no-skill mode, we found skill invoked - this is wrong
       log_error "  ERROR: Skill invoked in --no-skill mode!"
       FAILED_SCENARIOS+=("$scenario")
       continue
@@ -216,7 +183,6 @@ DOCKER_EOF
   PASSED_SCENARIOS+=("$scenario")
 done
 
-# Negative control: run with --no-skill and verify it fails or produces different behavior
 if [[ $SKIP_SKILL_INSTALL -eq 0 ]]; then
   log_info "Running negative control: --no-skill"
 
@@ -229,7 +195,6 @@ if [[ $SKIP_SKILL_INSTALL -eq 0 ]]; then
     "$IMAGE_TAG" \
     bash -c "echo '$PROMPT' | claude --bare --output-format stream-json --allowed-tools ''" > "$NEGATIVE_STREAM" 2>&1; then
 
-    # Check that skill was NOT invoked
     SKILL_NOT_INVOKED=$(jq 'select(.type=="content_block_start" and .content_block.type=="tool_use" and .content_block.name=="Skill")' "$NEGATIVE_STREAM" 2>/dev/null | wc -l)
 
     if [[ $SKILL_NOT_INVOKED -gt 0 ]]; then
@@ -242,7 +207,6 @@ if [[ $SKIP_SKILL_INSTALL -eq 0 ]]; then
   fi
 fi
 
-# Print results
 echo
 log_info "Test Results"
 log_info "============"

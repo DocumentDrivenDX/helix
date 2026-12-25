@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Graph profiles (ADR-017): profile files are well-formed and select real
-# artifact types, every non-default profile graph is current, and a marker's
-# `profile:` keys resolve (absent = software-delivery; unknown = malformed).
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/uvpy.sh"
@@ -66,8 +63,6 @@ assert resolve(offering) == [], "service-offering marker must resolve"
 print("OK: profiles")
 PYEOF
 
-# Validation tiers (T4): incomplete content passes at the default tier in an atlas
-# flow and fails at the publish tier; software-delivery is strict at both.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/knowledge" "$tmp/docs/helix"
@@ -89,14 +84,10 @@ uvpy "$validator" "$tmp/knowledge/incomplete.md" --catalog "$repo_root/workflows
 if uvpy "$validator" "$tmp/knowledge/incomplete.md" --catalog "$repo_root/workflows" --tier publish >/dev/null; then fail "incomplete content should fail at the publish tier"; fi
 if uvpy "$validator" "$tmp/docs/helix/incomplete.md" --catalog "$repo_root/workflows" >/dev/null; then fail "incomplete content should still fail in software-delivery"; fi
 
-# Scope variants: a reusable component-profile is judged by its own section list.
 uvpy "$validator" "$repo_root/workflows/activities/00-discover/artifacts/component-profile/example-reusable.md" --catalog "$repo_root/workflows" >/dev/null \
   || fail "reusable component-profile example should validate"
 sed 's/^  scope: reusable/  scope: contextual/' "$repo_root/workflows/activities/00-discover/artifacts/component-profile/example-reusable.md" > "$tmp/as-contextual.md"
 if uvpy "$validator" "$tmp/as-contextual.md" --catalog "$repo_root/workflows" >/dev/null; then fail "reusable content labelled contextual should fail"; fi
-# A reusable tech-spike (a spike published as knowledge) is judged by its own section list: test
-# setup, views affected and reproduction required, no recommendation. Its `answers` link carries
-# the number of the open question it answers, and the technology-atlas profile accepts the kind.
 spike="$repo_root/tests/fixtures/validate-instance/reusable-spike.md"
 mkdir -p "$tmp/knowledge/spikes"
 cp "$spike" "$tmp/knowledge/spikes/TS-001-examplestore-restore.md"
@@ -120,8 +111,6 @@ spike_case 's/question: 2,/question: two,/' "BLOCKING +links\.0\.question "
 spike_case '/^  scope: reusable$/d' "BLOCKING +required_sections\.recommendations "
 echo "OK: validation tiers and scope variants"
 
-# Pinned publications (T6): a deliverable validated at the publish tier needs pinned sources, and a
-# pinned deliverable keeps its sources' content after the living source changes.
 pinner="$repo_root/skills/helix/scripts/pin-sources.py"
 repo="$tmp/pinrepo"
 mkdir -p "$repo/knowledge" "$repo/publications"
@@ -147,7 +136,6 @@ ddx:
 # Publication
 MD
 git -C "$repo" add . && git -C "$repo" commit -q -m pub
-# pin_findings <doc>: the publish tier's pin_links checks; fails unless the validator printed JSON (exit 0 or 1).
 pin_findings() { { uvpy "$validator" "$1" --catalog "$repo_root/workflows" --tier publish --format json || [ $? -eq 1 ]; } \
   | uvpy -c 'import json,sys; print(",".join(sorted(f["check"] for f in json.load(sys.stdin)["findings"] if f["check"].startswith("pin_links"))))'; }
 found=$(pin_findings "$repo/publications/pub.md") || fail "validator did not report JSON"
@@ -167,8 +155,6 @@ uvpy "$pinner" pin "$repo/publications/pub.md" >/dev/null && git -C "$repo" diff
   || fail "re-pinning must not move an existing pin"
 echo "OK: pinned publications"
 
-# Unreadable front matter elsewhere is named and skipped; path-form ids (root, relative, non-ASCII)
-# and legacy `target:` ids resolve; pin writes each rev under its own link only.
 printf -- '---\nddx: true\n---\n# Odd\n' > "$repo/knowledge/odd.md"
 printf -- '---\ntitle: [bad\n---\n# Bad\n' > "$repo/knowledge/bad.md"
 printf -- '---\ndate: 2026-02-30\n---\n# Bad date\n' > "$repo/knowledge/baddate.md"
@@ -220,8 +206,6 @@ uvpy "$pinner" check "$repo/publications/paths.md" >"$tmp/paths.out" 2>&1 || fai
 $(cat "$tmp/paths.out")"
 echo "OK: pin writes each link's own rev"
 
-# Links pin cannot edit safely are refused, and the file stays byte-identical: a value that is an alias,
-# a last value that is a block list. A `./` root path resolves; a list kind is skipped.
 cat > "$repo/publications/refuse.md" <<'MD'
 ---
 kind: &kind evaluates
@@ -250,7 +234,6 @@ $(cat "$tmp/refuse.out")"
   || fail "pin should name the alias and block-list links (add rev by hand)
 $(cat "$tmp/refuse.out")"
 git -C "$repo" rm -q publications/refuse.md && git -C "$repo" commit -q -m "drop refuse"
-# A link entry or list that is itself an alias is refused too.
 for links in $'  links:\n    - *l\n    - *l' '  links: *s' $'  links:\n    - &m\n      id: knowledge/plain.md\n      kind: evaluates\n    - *m'; do
   printf -- '---\nanchor: &l\n  id: knowledge/plain.md\n  kind: informed_by\nlist: &s\n  - *l\nddx:\n  id: DEL-008\n%s\n---\n# Alias\n' "$links" > "$repo/publications/alias.md"
   cp "$repo/publications/alias.md" "$tmp/alias.before"
@@ -262,7 +245,6 @@ done
 rm "$repo/publications/alias.md"
 echo "OK: pin refuses links it cannot edit safely"
 
-# A blank `rev:`, also as the first key of a list item, is filled in place, never duplicated.
 cat > "$repo/publications/fill.md" <<'MD'
 ---
 ddx:
@@ -288,7 +270,6 @@ assert text.count("rev:") == 2 and "    - rev: git:" in text, text
 assert all(str(l["rev"]).startswith("git:") for l in links), links
 PYEOF
 git -C "$repo" rm -qf publications/fill.md && git -C "$repo" commit -q -m "drop fill"
-# An unpinned link followed by a link whose first key is a blank rev: both are pinned.
 printf -- '---\nddx:\n  id: DEL-009\n  links:\n    - id: knowledge/plain.md\n      kind: informed_by\n    - rev:\n      id: knowledge/café.md\n      kind: evaluates\n---\n# Next\n' > "$repo/publications/next.md"
 git -C "$repo" add . && git -C "$repo" commit -q -m next
 uvpy "$pinner" pin "$repo/publications/next.md" >"$tmp/next.out" 2>&1 || fail "pin should fill a first-key blank rev after an unpinned link:
@@ -302,8 +283,6 @@ PYEOF
 git -C "$repo" rm -qf publications/next.md && git -C "$repo" commit -q -m "drop next"
 echo "OK: pin fills blank and orphaned revs in place"
 
-# A cited source whose front matter breaks after a pin, of either scheme, is still found at its pinned content:
-# a non-mapping ddx, stored CRLF line endings, or a missing closing delimiter.
 for scheme in git sha256; do
   for broken in mapping crlf unclosed; do
     flag=; [ "$scheme" = sha256 ] && flag=--sha256
@@ -331,7 +310,6 @@ $(cat "$tmp/brk.out")"
 done
 echo "OK: a source broken after its pin is still found"
 
-# A bracketed filename is a literal path, never a pattern matching another file's commit.
 printf -- '---\nddx:\n  id: br1\n---\n# Br1\n' > "$repo/knowledge/br1.md"
 git -C "$repo" add . && git -C "$repo" commit -q -m br1
 printf -- '---\nddx:\n  id: br-bracket\n---\n# Bracket\n\nbracketed\n' > "$repo/knowledge/br[1].md"
@@ -358,7 +336,6 @@ uvpy "$pinner" materialize "$repo/publications/br.md" "$tmp/br" >/dev/null 2>&1 
 git -C "$repo" rm -qf "knowledge/br1.md" "knowledge/br[1].md" publications/br.md && git -C "$repo" commit -q -m "drop bracket"
 echo "OK: bracketed filenames are literal paths"
 
-# The document's own front matter is an input error (exit 2, no write); a path that is not tracked is missing.
 for bad in 'ddx: true' 'title: [bad' 'date: 2026-02-30' $'ddx:\n  links: true' $'ddx:\n  links: false' $'ddx:\n  links: {}'; do
   printf -- '---\n%s\n---\n# X\n' "$bad" > "$repo/publications/bad.md"
   cp "$repo/publications/bad.md" "$tmp/bad.before"
@@ -377,7 +354,6 @@ set +e; uvpy "$pinner" check "$repo/publications/bad.md" >"$tmp/bad.out" 2>&1; r
 rm "$repo/publications/bad.md"
 echo "OK: pin input errors"
 
-# Content pins: sha256 of the source's bytes, through a legacy target: link and a relative path.
 cat > "$repo/publications/hashed.md" <<'MD'
 ---
 ddx:
@@ -430,7 +406,6 @@ uvpy "$pinner" pin "$repo/publications/hashed.md" --sha256 2>&1 | grep -q "note 
 git -C "$repo" checkout -q -- knowledge/plain.md; rm -f "$repo/publications/hashed.md.bak"
 set +e; uvpy "$pinner" materialize "$repo/publications/hashed.md" --sha256 >/dev/null 2>&1; rc=$?; set -e
 [ "$rc" = 2 ] && [ ! -e ./--sha256 ] || fail "materialize should reject a target that looks like an option (exit $rc)"
-# A git pin left behind by a squash (the commit still exists, but not in this branch's history) is replaced.
 base=$(git -C "$repo" rev-parse HEAD)
 printf 'squashed away\n' >> "$repo/knowledge/plain.md" && git -C "$repo" commit -qam "to be squashed"
 gone=$(git -C "$repo" rev-parse HEAD)
@@ -445,7 +420,6 @@ PYEOF
 uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1 && grep -q "replaces git:$gone" "$tmp/hashed.out" \
   || fail "pin should replace a git rev that a squash left out of this branch's history:
 $(cat "$tmp/hashed.out")"
-# After a squash that also changed the source, the orphaned pin is not re-pointed at different content.
 git -C "$repo" commit -qam "repinned"
 base=$(git -C "$repo" rev-parse HEAD)
 printf 'edit one\n' >> "$repo/knowledge/plain.md" && git -C "$repo" commit -qam "pin target"
@@ -467,7 +441,6 @@ set +e; uvpy "$pinner" pin "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&
 $(cat "$tmp/hashed.out")"
 set +e; uvpy "$pinner" check "$repo/publications/hashed.md" >"$tmp/hashed.out" 2>&1; set -e
 grep -q "not in this branch's history" "$tmp/hashed.out" || fail "check should note a pin whose commit is outside this branch's history"
-# Two links that pin different revisions of one file must not overwrite each other on materialize.
 old=$(git -C "$repo" log --format=%H -- knowledge/pg.md | tail -1); new=$(git -C "$repo" log -1 --format=%H -- knowledge/pg.md)
 printf -- '---\nddx:\n  id: DEL-007\n  links:\n    - id: pg-brief\n      kind: informed_by\n      rev: git:%s\n    - id: pg-brief\n      kind: evaluates\n      rev: git:%s\n---\n# Two\n' "$old" "$new" > "$repo/publications/two.md"
 rm -rf "$tmp/two"; set +e; uvpy "$pinner" materialize "$repo/publications/two.md" "$tmp/two" >"$tmp/two.out" 2>&1; rc=$?; set -e
@@ -476,9 +449,6 @@ rm -rf "$tmp/two"; set +e; uvpy "$pinner" materialize "$repo/publications/two.md
 rm "$repo/publications/two.md"
 echo "OK: content pins"
 
-# Scenario (SD-003 acceptance): Node.js vs Python. Reusable briefs live
-# in an atlas repo; a client graph in another repo holds the Decision Brief and
-# a publication that cites them by graph and pinned revision.
 fx="$repo_root/tests/fixtures/scenario-runtime-choice"
 sc="$tmp/scenario"
 mkdir -p "$sc"
@@ -489,7 +459,6 @@ rev="git:$(git -C "$sc/atlas" rev-parse HEAD)"
 for f in atlas/technology/nodejs.md atlas/technology/python.md client/decisions/DB-001-test-decision.md client/publications/DEL-001-test-publication.md; do
   uvpy "$validator" "$sc/$f" --catalog "$repo_root/workflows" >/dev/null || fail "scenario fixture $f should validate at the default tier"
 done
-# Approve: unpinned cross-graph links must block, pinned ones pass.
 for f in client/decisions/DB-001-test-decision.md client/publications/DEL-001-test-publication.md; do
   if uvpy "$validator" "$sc/$f" --catalog "$repo_root/workflows" --tier publish >/dev/null; then fail "$f with unpinned cross-graph links should fail at the publish tier"; fi
   uvpy - "$sc/$f" "$rev" <<'PY'
@@ -504,12 +473,10 @@ PY
   uvpy "$pinner" check "$sc/$f" | grep -q "external" || fail "pin-sources should report cross-graph links as external"
 done
 git -C "$sc/client" add . && git -C "$sc/client" commit -q -m "pinned"
-# The local DB-001 link is pinned from client history; cross-graph pins came from the atlas.
 uvpy "$pinner" pin "$sc/client/publications/DEL-001-test-publication.md" >/dev/null || fail "pin should succeed"
 for f in client/decisions/DB-001-test-decision.md client/publications/DEL-001-test-publication.md; do
   uvpy "$validator" "$sc/$f" --catalog "$repo_root/workflows" --tier publish >/dev/null || fail "pinned $f should validate at the publish tier"
 done
-# The atlas evolves; the approved publication still resolves its pinned sources.
 printf '\nA later edit to the briefs.\n' >> "$sc/atlas/technology/nodejs.md"
 git -C "$sc/atlas" commit -qam "briefs evolve"
 git -C "$sc/atlas" show "${rev#git:}:technology/nodejs.md" | grep -q "later edit" && fail "pinned atlas revision must not contain the later edit"
@@ -517,8 +484,6 @@ git -C "$sc/atlas" show "${rev#git:}:technology/python.md" >/dev/null || fail "p
 grep -q "rev: $rev" "$sc/client/publications/DEL-001-test-publication.md" || fail "publication must still carry the original pin"
 echo "OK: scenario (Node.js vs Python)"
 
-# Authority and contradictions (ADR-018, T5/T7): a profile that grants only
-# advisory authority rejects a governing link; `contradicts` is informational.
 authdoc() { # links-yaml
   printf -- '---\nddx:\n  id: DB-009\n  type: decision-brief\n  authoring:\n    home: repo\n  links:\n%s\n---\n\n# Links\n' "$1"
 }
@@ -549,8 +514,6 @@ set +e; uvpy "$validator" "$tmp/knowledge/bad-date.md" --catalog "$repo_root/wor
 [ "$rc" = 2 ] && grep -q "front matter is not valid YAML" "$tmp/bad-date.err" || fail "invalid front matter should be a named input error, exit 2 (exit $rc)"
 echo "OK: authority and contradictions"
 
-# Service offering: each selected type's example, at the path the profile gives it, is clean at both
-# tiers. Unlike an atlas flow, incomplete content blocks at the default tier too.
 offering="$tmp/offering"
 mkdir -p "$offering"
 printf 'flows:\n  - id: offering\n    profile: service-offering\n    root: docs/offering/\n' > "$offering/.helix.yml"
@@ -573,7 +536,6 @@ PY
 placed=0
 while IFS= read -r doc; do
   for tier in default publish; do
-    # Publishing a deliverable needs pinned sources, which the example does not have.
     case "$tier:$doc" in publish:*/deliverables/*) continue ;; esac
     uvpy "$validator" "$doc" --catalog "$repo_root/workflows" --tier "$tier" >"$tmp/offering.out" 2>&1 \
       || fail "${doc#"$offering"/} should validate at the $tier tier:
@@ -597,7 +559,6 @@ offering_case operate/runbooks/1.md '/^  scope: procedure$/d' "BLOCKING +require
 offering_case operate/runbooks/1.md 's/^## If a Step Fails$/## Problems/' "BLOCKING +required_sections\.if_a_step_fails "
 offering_case pilot/pilot-plan.md 's/^## Results and Decision$/## Outcome/' "BLOCKING +required_sections\.results_and_decision "
 offering_case launch/go-to-market-plan.md 's/^## Onboarding Capacity$/## Capacity/' "BLOCKING +required_sections\.onboarding_capacity "
-# Uncommenting the template's scope line must give frontmatter the validator can read.
 sed 's/^  # scope: procedure/  scope: procedure/' "$repo_root/workflows/activities/05-deploy/artifacts/runbook/template.md" >"$offering/docs/offering/case.md"
 grep -q '^  scope: procedure' "$offering/docs/offering/case.md" || fail "the runbook template should offer the procedure scope"
 uvpy "$validator" "$offering/docs/offering/case.md" --catalog "$repo_root/workflows" --type runbook >"$tmp/offering.out" 2>&1 || fail "the runbook template at procedure scope should be readable and have its sections:

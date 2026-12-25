@@ -1,20 +1,6 @@
 #!/usr/bin/env bash
-# Databricks Genie Code integration test for HELIX skill activation.
-#
-# Exercises Playwright to drive headless Chromium against a Databricks workspace,
-# testing HELIX skill invocation via DOM signals and response content validation.
-# Captures webm recordings and per-prompt JSON event logs.
-#
-# Exit code 0 on all scenarios passing.
-#
-# Usage:
-#   bash tests/workflows/genie/run-scenarios.sh [--no-skill]
-#
-# Environment:
 #   DATABRICKS_HOST: workspace host (e.g., https://adb-xxx.azuredatabricks.net)
 #   DATABRICKS_WORKSPACE_URL: full workspace URL (e.g., https://adb-xxx.azuredatabricks.net/?o=123)
-#   DBAUTH_COOKIE_PATH: path to file containing DBAUTH session cookie value
-#   HELIX_REPO_PATH: optional, path to helix repo (default: current directory)
 
 set -euo pipefail
 
@@ -27,11 +13,10 @@ DRIVER_SCRIPT="$HELIX_REPO_PATH/tests/workflows/genie/genie-playwright-driver.py
 
 NO_SKILL="${1:-}"
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 log_info() {
   echo -e "${GREEN}→${NC} $*"
@@ -45,7 +30,6 @@ log_warn() {
   echo -e "${YELLOW}!${NC} $*"
 }
 
-# Check required environment
 if [[ -z "${DATABRICKS_HOST:-}" ]]; then
   log_error "DATABRICKS_HOST not set (e.g., https://adb-xxx.azuredatabricks.net)"
   exit 1
@@ -66,7 +50,6 @@ if [[ ! -f "$DBAUTH_COOKIE_PATH" ]]; then
   exit 1
 fi
 
-# Check dependencies
 if ! command -v uv &> /dev/null; then
   log_error "uv not found in PATH; it supplies Python and the driver's dependencies"
   exit 1
@@ -78,17 +61,14 @@ log_info "Workspace: $DATABRICKS_HOST"
 log_info "Workspace URL: $DATABRICKS_WORKSPACE_URL"
 log_info "DBAUTH cookie: $DBAUTH_COOKIE_PATH"
 
-# Validate evals file
 if [[ ! -f "$EVALS_FILE" ]]; then
   log_error "Routing evaluations file not found: $EVALS_FILE"
   exit 1
 fi
 log_info "Loaded routing evaluations from: $EVALS_FILE"
 
-# Create recordings directory
 mkdir -p "$RECORDINGS_DIR"
 
-# Run scenarios
 SCENARIOS=("install-verify" "skill-list" "bootstrap")
 FAILED_SCENARIOS=()
 PASSED_SCENARIOS=()
@@ -115,11 +95,9 @@ for scenario in "${SCENARIOS[@]}"; do
     continue
   fi
 
-  # Read and log the prompt
   PROMPT=$(cat "$PROMPT_FILE")
   log_info "  Input: ${PROMPT:0:60}..."
 
-  # Run the Playwright driver
   DRIVER_ARGS=(
     "--workspace-url" "$DATABRICKS_WORKSPACE_URL"
     "--dbauth-cookie" "$DBAUTH_COOKIE_PATH"
@@ -140,7 +118,6 @@ for scenario in "${SCENARIOS[@]}"; do
   fi
 done
 
-# Report results
 echo
 log_info "Test Results"
 log_info "============"
@@ -160,11 +137,9 @@ fi
 
 log_info "All scenarios passed"
 
-# Aggregate per-scenario events into single INT-GN-events.json
 log_info ""
 log_info "Aggregating events..."
 
-# Create combined events file
 COMBINED_EVENTS_FILE="$RECORDINGS_DIR/INT-GN-events.json"
 python3 << 'PYTHON_EOF'
 import json
@@ -196,11 +171,9 @@ with open('"$COMBINED_EVENTS_FILE"', 'w') as f:
 print(f"Wrote combined events to {Path('"$COMBINED_EVENTS_FILE"').name}")
 PYTHON_EOF
 
-# Check for recordings
 log_info ""
 log_info "Recordings and events:"
 
-# List any webm files created by Playwright
 if ls "$RECORDINGS_DIR"/*.webm > /dev/null 2>&1; then
   log_info "  Video: $RECORDINGS_DIR/*.webm (created by Playwright)"
 else

@@ -1,22 +1,8 @@
 #!/usr/bin/env node
-// render-doc.js — render a HELIX deliverable script (kind: brief or one-pager) to a themed HTML
-// document, and to PDF when a headless Chrome/Chromium is available.
-//
-// Usage: render-doc.js <script.md> <out.html> [--theme theme.yml] [--patterns slide-patterns.yml]
-//        [--look <id>] [--kind brief|one-pager] [--pdf <out.pdf>] [--chrome <path>]
-//
-// Reads the same deliverable Markdown script render-deck.js reads (frontmatter, ## Content units
-// with **Pattern**/**Body**/**Visual**/**Notes**/**Sources**, the ## Sources table) and lays it out
-// as a flowing document instead of slides: one section per unit, in order, using the same Visual
-// spec grammar (workflows/deliverables/visual-specs.md) rendered as HTML/SVG instead of pptx shapes.
 // `brief` flows normally across as many printed pages as the content needs; `one-pager` packs the
 // same units into a dense two-column single page and warns past the theme's word budget. The theme
 // (workflows/deliverables/theme.yml) supplies the palette, the type scale (`typography.scale.doc_*`),
-// the page geometry (`layout.document`), and the look (font pairing, dominant hue) exactly as
 // render-deck.js uses it, so a deck and a document from the same project read as one system. No
-// native dependency: the HTML is self-contained (icons inlined as SVG, `currentColor`-tinted, no
-// rasterizer needed). PDF export shells out to a local Chrome/Chromium in headless print-to-pdf mode
-// when one is found; without one, the HTML is still written and the script says so.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -24,7 +10,6 @@ const { execFileSync } = require("child_process");
 const { parseYaml } = require("./lib/yaml");
 const { parseScript, parseVisual, items, cells, num, splitLabel } = require("./lib/script");
 
-// ---------------------------------------------------------------- arguments
 const argv = process.argv.slice(2);
 const positional = [];
 const flags = {};
@@ -50,7 +35,6 @@ const doc = parseScript(fs.readFileSync(scriptPath, "utf8"));
 const problems = [];   // dishonest-render defects; reported, exit 1 after writing
 const warnings = [];   // worth fixing, reported, exit unchanged
 
-// ---------------------------------------------------------------- kind, look, theme resolution
 const KIND = flags.kind || doc.brief.Kind || "brief";
 if (KIND !== "brief" && KIND !== "one-pager") { console.error(`render-doc.js: kind must be 'brief' or 'one-pager', got '${KIND}'`); process.exit(2); }
 
@@ -76,9 +60,6 @@ const FONT = {
   body: [(look.body && look.body.family) || theme.typography.body.family, ...(theme.typography.body.fallback || [])].join(", "),
 };
 const MARKER_SHAPE = look.marker || (theme.motif.section_marker && theme.motif.section_marker.shape) || "circle";
-// classic's own marker is bare numerals, no shape — extend that restraint to cards too: rules and
-// whitespace instead of rounded boxes with a colored accent rail (the generic "AI-generated
-// design" card chrome), so the page reads as a printed report rather than a web dashboard.
 const AUSTERE = MARKER_SHAPE === "none";
 const SCALE = theme.typography.scale;
 const DOC = theme.layout.document || { page: "Letter", margin_in: 1.0, max_words_one_pager: 450 };
@@ -87,12 +68,10 @@ const BODY_PT = (SCALE.doc_body || 11) - (COMPACT ? 2.2 : 0);
 const HEAD_PT = (SCALE.doc_heading || 14) - (COMPACT ? 2.5 : 0);
 const CAP_PT = (SCALE.doc_caption || 9) - (COMPACT ? 0.8 : 0);
 
-// ---------------------------------------------------------------- helpers
 function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 function inline(s) {
-  // the only inline markup a script body carries: **bold**
   return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 }
 function citeIds(sourcesField) {
@@ -106,7 +85,6 @@ function citeSup(sourcesField) {
 let wordCount = 0;
 function countWords(s) { wordCount += String(s || "").split(/\s+/).filter(Boolean).length; }
 
-// icons inlined as raw SVG (currentColor picks up the wrapping element's CSS `color`); no rasterizer needed
 const ICON_DIR = path.join(__dirname, "icons");
 const iconCache = new Map();
 function iconSvg(name) {
@@ -121,8 +99,6 @@ function iconSvg(name) {
   return svg;
 }
 function badge(o = {}) {
-  // a filled circle/square holding an icon (white glyph) or a number, shaped by the look's marker;
-  // `bare` (or the look's own `marker: none`) draws the glyph alone in the hue, no fill
   const fill = o.fill || K.main;
   const inner = o.icon ? `<span class="glyph">${iconSvg(o.icon)}</span>` : `<span class="glyph num">${esc(o.n != null ? o.n : "")}</span>`;
   if (o.bare || MARKER_SHAPE === "none") return `<span class="badge bare" style="color:${fill}">${inner}</span>`;
@@ -130,7 +106,6 @@ function badge(o = {}) {
   return `<span class="badge${shapeCls}" style="background:${fill}">${inner}</span>`;
 }
 
-// status words a table's last column gets pill-styled for, generically (not specific to any one artifact type)
 const STATUS = {
   met: "positive", fit: "positive", published: "positive", high: "positive", pass: "positive",
   unmet: "negative", "no fit": "negative", fail: "negative",
@@ -145,7 +120,6 @@ function statusPill(text) {
   return `<span class="pill pill-${sem}">${esc(text)}</span>`;
 }
 
-// ---------------------------------------------------------------- visual renderers (HTML per Visual-spec kind)
 function vTable(spec, unit) {
   const columns = spec.columns ? cells(spec.columns) : [];   // no invented header; the gate wants columns named
   let rows = items(spec.rows).map(cells);
@@ -193,7 +167,6 @@ function vStat(spec, unit) {
   return `<div class="stat-row">${cards}</div>`;
 }
 // a ring gauge, drawn in place of a panel's badge when its own name reads as a grade
-// ("High confidence"): no new visual-spec kind needed, the content already carries the grade
 const GRADE_PCT = { high: 0.86, medium: 0.55, low: 0.24 };
 function dialSvg(pct, hue, d) {
   const r = d / 2 - 3, c = 2 * Math.PI * r, cx = d / 2, cy = d / 2;
@@ -240,8 +213,6 @@ function vRiskGrid(spec, unit) {
   const W = 460, H = 190, axisW = 60, padTop = 14, padBottom = 34;
   const gw = W - axisW - 20, gh = H - padTop - padBottom;
   const cw = gw / 3, ch = gh / 3, gx = axisW, gy = padTop;
-  // rows are impact (High at the top, r=0) and columns are likelihood (Low at the left, c=0), matching
-  // the axis labels below; a cell is "hot" when high impact and high likelihood compound (c - r >= 1)
   let cells_ = "";
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
     const hot = c - r >= 1;
@@ -283,7 +254,6 @@ function renderVisual(unit) {
   if (spec.truncated) problems.push(`unit ${unit.n}: the Visual spec was cut at a period inside a field value`);
   if (spec.kind === "none") return "";   // an authored "no figure": the body carries the unit
   const fn = spec.kind && VISUALS[spec.kind];
-  // a Visual caption is authoring guidance for the gate and is not drawn, so it does not count toward the page budget
   if (!fn) {
     warnings.push(`unit ${unit.n}: visual kind '${spec.kind || "(none given)"}' has no document layout; nothing was drawn (the body carries the unit)`);
     return "";
@@ -321,8 +291,6 @@ SECTIONS["risk-matrix"] = (unit, n) => {
 SECTIONS["ask-next-steps"] = (unit, n) => {
   const spec = parseVisual(unit.visual || "");
   const icons = items(spec.icons), owners = items(spec.owners), dates = items(spec.dates);
-  // Every body bullet is a step. A closing line renders only when the Visual spec names one
-  // (`consequence: ...`); the human-facing voice ends the ask on its last step, with no slogan tail.
   const steps = unit.body, consequence = spec.consequence || "";
   const askText = spec.ask || unit.title;
   if (!spec.ask) warnings.push(`unit ${unit.n}: the ask has no 'ask:' field, so it repeats the title`);
@@ -345,22 +313,14 @@ function renderUnit(unit, n) {
   return fn(unit, n);
 }
 
-// ---------------------------------------------------------------- masthead + assembly
 const titleUnit = doc.units.find((u) => u.pattern === "title");
 const titleBody = (titleUnit && titleUnit.body) || [];
 // The title unit's body is the introduction: real authored prose (one sentence per bullet in the
-// script, joined into a paragraph here), not a mechanical dump of the Brief's own planning fields
 // (Audience, Decision or action sought) — those exist to steer authoring, not to be read verbatim.
-// One bullet alone still renders as a short dek line for scripts that have not been given a full
-// introduction yet.
 const introParas = titleBody.length > 1 ? [titleBody.join(" ")] : [];
 const dek = titleBody.length === 1 ? titleBody[0] : "";
-// The masthead carries only what the author wrote: the title, the introduction, and an "As of" date when
-// the Brief has one (a reference without a date cannot be trusted later). No kind label, no byline.
 const asOf = doc.brief["As of"] || doc.brief["Date"] || "";
 const kicker = asOf ? `As of ${asOf}` : "";
-// No "Prepared for" byline: the Brief's Audience field steers authoring and is not reader-facing prose.
-// A byline, when a document wants one, is written into the script (`--byline` or the Brief's `Byline`).
 const metaBits = [];
 const byline = flags.byline || doc.brief.Byline;
 if (byline) metaBits.push(`<span>${esc(byline)}</span>`);
@@ -369,9 +329,6 @@ const iconName = (parseVisual((titleUnit && titleUnit.visual) || "").icon) || "d
 const rawContentUnits = doc.units.filter((u) => u.pattern !== "title" && u.pattern !== "appendix-sources");
 const appendixUnit = doc.units.find((u) => u.pattern === "appendix-sources");
 
-// The first unit becomes a glanceable hero band under the masthead — not a numbered section —
-// when it's a claim-evidence unit whose visual is panels (a verdict/confidence/gap-shaped
-// summary): the reader should see the finding before any numbered argument.
 let heroUnit = null, contentUnits = rawContentUnits;
 const firstUnit = rawContentUnits[0];
 if (firstUnit && firstUnit.pattern === "claim-evidence" && parseVisual(firstUnit.visual || "").kind === "panels") {
@@ -386,28 +343,17 @@ const heroHtml = heroUnit ? (() => {
 const sectionsHtml = contentUnits.map((u, k) => renderUnit(u, k + 1)).join("\n");
 const appendixHtml = appendixUnit ? SECTIONS["appendix-sources"](appendixUnit, contentUnits.length + 1) : "";
 
-// one-pager: a deterministic two-column grid of facts with the ask spanning full width at the
-// bottom, never CSS multicol (which balances by available height, not by page — it will not
-// reliably hold to one printed page). Every other pattern splits left/right in reading order.
 function unitWeight(u) {
-  // a rough proxy for rendered height: row/item count dominates over bullet count
   const spec = parseVisual(u.visual || "");
   const rowsN = items(spec.rows).length || items(spec.risks).length || items(spec.items).length;
   if (rowsN) return 2 + rowsN * 1.3;
   return 2 + u.body.length * 0.9;
 }
-// A pattern whose own visual is already two-part or wide (a comparison, a plotted grid, the ask)
-// wastes a half-width column and renders full-width instead, in reading order; only single-column
-// "fact" shapes (table, claim-evidence, stat, panels, icon-list) pack into the balanced grid.
 const FULL_WIDTH_PATTERNS = new Set(["two-column-comparison", "risk-matrix", "ask-next-steps"]);
 let onepagerHtml = "";
 if (KIND === "one-pager") {
   const gridUnits = contentUnits.filter((u) => !FULL_WIDTH_PATTERNS.has(u.pattern));
   const fullUnits = contentUnits.filter((u) => FULL_WIDTH_PATTERNS.has(u.pattern));
-  // greedy load-balance by weight so a short section doesn't strand a tall column's neighbor with
-  // empty space beside it, but walk gridUnits in document order (not sorted by weight) so a lighter
-  // unit numbered ahead of a heavier one still lands in the reading-order-first column when weights
-  // are close or tied — a reader scans left-column-then-right-column, and "2" above "1" reads as broken
   const col1 = [], col2 = [];
   let w1 = 0, w2 = 0;
   for (const u of gridUnits) {
@@ -602,7 +548,6 @@ const html = `<!doctype html>
 fs.writeFileSync(outPath, html, "utf8");
 console.log(`wrote ${outPath} (${KIND}, ${contentUnits.length} sections, look ${lookId}: ${FONT.display.split(",")[0]}/${FONT.body.split(",")[0]}, ~${wordCount} words)`);
 
-// ---------------------------------------------------------------- optional PDF export
 if (flags.pdf) {
   const candidates = [flags.chrome,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",

@@ -1,39 +1,4 @@
 #!/usr/bin/env bash
-# Gate: every microsite page carries a verifiable Innsigle seal, signed by the
-# right key (Innsigle ADR-004), and the built site renders it.
-#
-# Source side — `innsigle verify --all` (pinned via scripts/innsigle-cli.sh)
-# maps every claim under .innsigle/public/claims/ back to its source under
-# docs/website/content, checks the sha256 digest against the current bytes and
-# the signature against .innsigle/public/keys.json, and lists unsealed sources.
-# On top of that this gate enforces the key policy:
-#   curated page (no `generated: true`)  -> claim signed by the HUMAN key
-#   generated page (`generated: true`)   -> claim signed by the BUILD key
-# and, once a build key is configured, that the human key has endorsed it.
-#
-# Build side — the site is built here with hugo stderr captured; a warning
-# starting with "innsigle:" that says a page's seal is stale (edited since
-# sealing) is reported but does not fail — that is just unsigned content,
-# not a broken one. Other "innsigle:" warnings (unreadable source, unsupported
-# digest) do fail. Then website/public must serve /.well-known/innsigle/keys.json
-# and every sealed page's HTML must carry the colophon quoting its attestation.
-#
-# Unsigned content is not a build blocker: a curated page that was never sealed
-# or was edited since its last seal (STALE) only warns, everywhere, including
-# CI — sealing requires the human key (1Password, never in CI), so a
-# contributor without desktop access to it cannot be blocked from merging.
-# What still fails the build is evidence of a broken or wrong signature: a
-# claim signed by the wrong key, an orphaned/ambiguous claim, or a claim the
-# CLI cannot parse.
-#
-# Strictness. Build-key claims are minted by CI, not committed, so:
-#   INNSIGLE_REQUIRED=1 (CI)  generated pages must be sealed and rendered, and
-#                             the build key must exist and be endorsed
-#   otherwise (a laptop)      generated pages may be unsealed unless
-#                             INNSIGLE_BUILD_KEY is set; a missing endorsement
-#                             is a warning
-# Fix curated pages with `just innsigle-seal`; see `just innsigle-build-key`
-# and `just innsigle-endorse` for the build key.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -47,13 +12,9 @@ site_dir="website/public"
 base_url="https://documentdrivendx.github.io/helix/"
 strict="${INNSIGLE_REQUIRED:-0}"
 
-# Locally the gate skips (exit 0, with a message) when a tool is not available, so `just test` stays
-# runnable on a host without them; CI sets INNSIGLE_REQUIRED=1 and a skip becomes a failure there.
 skip() { if [ "$strict" = 1 ]; then echo "FAIL: $*" >&2; exit 1; fi; echo "SKIP: innsigle gate: $*"; exit 0; }
 command -v hugo >/dev/null || skip "hugo not installed"
 command -v jq >/dev/null || skip "jq not installed"
-# the CLI prints its usage and exits 1 on --help, so test the output, not the status; capture it first
-# (piping straight into grep -q would close the pipe early and, under pipefail, read a working CLI as missing)
 probe="$(bash scripts/innsigle-cli.sh --help 2>&1 || true)"
 grep -q 'seal --all' <<<"$probe" || { echo "$probe" | tail -5 >&2; skip "innsigle CLI (v0.5.0+) not resolvable (npx needs network; see scripts/innsigle-cli.sh)"; }
 
@@ -67,7 +28,6 @@ require_all=0; [ "$strict" = 1 ] && require_all=1
 have_build=0; [ -n "${INNSIGLE_BUILD_KEY:-}" ] && have_build=1
 [ "$require_all" = 1 ] && have_build=1
 
-# --- issuer document: roles and the human -> build endorsement -------------------------------------
 jq -e --arg id "$human_id" '.keys[] | select(.key_id == $id and .role == "human" and .revoked_at == null)' "$keys_json" >/dev/null \
   || { echo "FAIL: $keys_json lacks an unrevoked key $human_id with role human" >&2; fail=1; }
 endorsement_file=""
@@ -89,7 +49,6 @@ elif [ "$strict" = 1 ]; then
   echo "FAIL: $config has no keys.build; generated pages need the build key (just innsigle-build-key)" >&2; fail=1
 fi
 
-# --- source side: crypto from the CLI, key policy here ---------------------------------------------
 is_generated() { awk 'NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^generated: true$/{found=1} END{exit !found}' "$1"; }
 report="$(mktemp)"; cli_err="$(mktemp)"
 trap 'rm -f "$report" "$cli_err"' EXIT
@@ -137,7 +96,6 @@ if [ "$unsealed_generated" -gt 0 ]; then
   else echo "note: generated pages are sealed by the build key in CI; set INNSIGLE_BUILD_KEY to seal them here" >&2; fi
 fi
 
-# --- build side -------------------------------------------------------------------------------------
 echo "Building site..."
 hugo_err="$(mktemp)"
 trap 'rm -f "$report" "$cli_err" "$stale_srcs" "$hugo_err"' EXIT
@@ -161,8 +119,6 @@ if [ -n "$endorsement_file" ] && [ ! -f "$site_dir/.well-known/innsigle/endorsem
   echo "FAIL: endorsement not published under $site_dir/.well-known/innsigle/endorsements/" >&2; fail=1
 fi
 
-# Hugo lowercases every URL path, so ADR-002.md publishes at adr-002/. The published paths are matched
-# against an exact listing rather than [ -f ], because a case-insensitive filesystem would hide a case mismatch.
 published="$(mktemp)"
 (cd "$site_dir" && find . -name 'index.html' -type f | sed 's#^\./##' | sort) > "$published"
 rendered=0 unrendered=0 unsealed_pages=0

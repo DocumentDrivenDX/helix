@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Exercise skills/helix/scripts/validate-instance.py against catalog examples
-# (expect exit 0) and a deliberately broken PRD fixture (expect exit 1 with
-# specific check ids).
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/uvpy.sh"
@@ -16,8 +13,6 @@ trap 'rm -rf "$tmpdir"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-# Every catalog example must satisfy its own type's validation block and
-# resolve to the type whose directory it lives in.
 count=0
 for path in "$repo_root"/workflows/activities/*/artifacts/*/example*.md; do
   type_id="$(basename "$(dirname "$path")")"
@@ -32,7 +27,6 @@ $(cat "$tmpdir/out")"
 done
 [ "$count" -ge 50 ] || fail "expected to validate every catalog example, ran $count"
 
-# Optional UX sections: each fixture fills its type's optional sections and must validate.
 ux=0
 for path in "$fixtures"/ux/*.md; do
   type_id="$(basename "$path" .md)"
@@ -44,7 +38,6 @@ $(cat "$tmpdir/out")"
 done
 [ "$ux" -eq 9 ] || fail "expected 9 optional-section fixtures, ran $ux"
 
-# Broken PRD: missing required section, leftover placeholder, failed catalog regex.
 if uvpy "$validator" "$fixtures/broken-prd.md" --catalog "$repo_root/workflows" >"$tmpdir/broken.out" 2>&1; then
   fail "broken-prd.md should exit 1"
 fi
@@ -116,7 +109,6 @@ grep -Eq "^BLOCKING +unique_ids " "$tmpdir/skip-publish.out" \
   || fail "a skipped constraint should block at the publish tier:
 $(cat "$tmpdir/skip-publish.out")"
 
-# JSON output carries the same findings and a summary.
 uvpy - "$validator" "$fixtures/broken-prd.md" <<'PYEOF' || fail "json output shape is wrong"
 import json, subprocess, sys
 proc = subprocess.run([sys.executable, sys.argv[1], sys.argv[2], "--format", "json"], capture_output=True, text=True)
@@ -129,7 +121,6 @@ assert data["summary"]["blocking"] == len([f for f in data["findings"] if f["sev
 assert all(f["check"] == "placeholder" and f["line"] for f in data["findings"] if f["check"] == "placeholder"), "placeholder findings need a line"
 PYEOF
 
-# Unresolvable type is a usage error (exit 2), not a validation failure.
 printf -- '---\nddx:\n  id: X-1\n  authoring:\n    home: repo\n---\n# untyped\n' >"$tmpdir/untyped.md"
 if uvpy "$validator" "$tmpdir/untyped.md" --catalog "$repo_root/workflows" >"$tmpdir/untyped.out" 2>&1; then
   fail "untyped instance should not validate"
@@ -137,15 +128,10 @@ fi
 grep -q "could not resolve the artifact type" "$tmpdir/untyped.out" \
   || fail "untyped instance should report an unresolvable type"
 
-# --type resolves it; the near-empty document then fails on required_sections.
 uvpy "$validator" "$tmpdir/untyped.md" --catalog "$repo_root/workflows" --type prd >"$tmpdir/typed.out" 2>&1 && \
   fail "--type prd on an empty document should still fail required_sections"
 grep -q "type=prd " "$tmpdir/typed.out" || fail "--type should select the prd type"
 
-# Prose audit (workflows/voice.yml limits and phrase lists; workflows/references/writing-pass.md).
-# A type people read (`prose.audience: human`: a deliverable, a decision brief, release notes,
-# a status report) is audited, and its example meets its voice profile; other types are not. Guide pages are checked by documentor
-# (tests/validate-publish.sh).
 audited=0
 for path in "$repo_root"/workflows/activities/*/artifacts/*/example*.md; do
   grep -q "audience: human" "$(dirname "$path")/meta.yml" || continue
@@ -157,8 +143,6 @@ $(grep 'prose\.' "$tmpdir/strict.out")"
 done
 [ "$audited" -ge 1 ] || fail "expected the examples of types people read to be audited, ran $audited"
 
-# A breach is a warning by default and blocking with --strict-prose; a quoted phrase and a
-# generated block are not read.
 prose="$tmpdir/prose.md"
 cp "$repo_root/workflows/activities/06-iterate/artifacts/deliverable/example.md" "$prose"
 {
@@ -185,8 +169,6 @@ if uvpy "$validator" "$prose" --catalog "$repo_root/workflows" --strict-prose >"
 fi
 grep -Eq "^BLOCKING +prose\.sentence " "$tmpdir/strict.out" || fail "--strict-prose should report blocking prose.sentence"
 
-# An agent-read type (an ADR) is not audited; a project's .helix.yml can make findings blocking and
-# list paths to skip.
 project="$tmpdir/project"
 mkdir -p "$project/docs/helix/02-design/adr" "$project/docs/helix/04-build"
 decided="$project/docs/helix/02-design/adr/ADR-900-decided.md"
@@ -207,9 +189,6 @@ cp "$prose" "$project/docs/helix/04-build/log.md"
 uvpy "$validator" "$project/docs/helix/04-build/log.md" --catalog "$repo_root/workflows" --type deliverable >"$tmpdir/exempt.out" 2>&1
 grep -q "prose\." "$tmpdir/exempt.out" && fail "a path listed in .helix.yml prose.exempt should not be audited"
 
-# Visual blocks (workflows/references/visuals.md): a well-formed block and a source reference pass; a
-# missing or repeated id, a form outside its kind, and a missing question block; a kind and form the
-# type does not list warn.
 visuals="$tmpdir/ADR-901-visuals.md"
 cp "$repo_root/workflows/activities/02-design/artifacts/adr/example.md" "$visuals"
 cat >>"$visuals" <<'MD'
@@ -235,9 +214,6 @@ uvpy "$validator" "$visuals" --catalog "$repo_root/workflows" >"$tmpdir/visuals.
 $(cat "$tmpdir/visuals.out")"
 grep -q "visual\." "$tmpdir/visuals.out" && fail "well-formed visual blocks produced findings:
 $(cat "$tmpdir/visuals.out")"
-# Literal samples inside an outer fence (longer backticks or tildes) are text, not visuals: a repeated
-# or invalid sample beside the real figures above passes.
-# umf.visual 1.5.0 flow/architecture is accepted cleanly on Architecture instances.
 arch_visual="$tmpdir/architecture-flow.md"
 cp "$repo_root/workflows/activities/02-design/artifacts/architecture/example.md" "$arch_visual"
 cat >>"$arch_visual" <<'MD'
@@ -334,8 +310,6 @@ for expected in "BLOCKING +visual\.id .*needs .id=" "BLOCKING +visual\.id .*'sto
 $(cat "$tmpdir/visuals.out")"
 done
 
-# Structured blocks: an assessment's `assessment:` and a paper's `recommendations:` are checked for
-# shape, and assessment-tables.py keeps the Markdown tables equal to them.
 tables="$repo_root/skills/helix/scripts/assessment-tables.py"
 sb="$tmpdir/structured"
 mkdir -p "$sb"
@@ -364,13 +338,9 @@ expect_block "$pp_src" 's/    review_by: 2027-02-06/    review_by: 2026-01-01/' 
 expect_block "$pp_src" 's/    since: 2026-11-06/    since: 2026-11-06\n    approved_by: Someone/' "BLOCKING +recommendations\.0 .*together or not at all"
 expect_block "$pp_src" 's/, kind: supported_by, rev: example}$/, kind: informed_by, rev: example}/' "BLOCKING +recommendations\.0 .*linked as supported_by"
 expect_block "$pp_src" '/    conditions: /d' "BLOCKING +recommendations\.0 .*conditional stance states its conditions"
-# a stance outside a position paper, and a criteria block outside an assessment
 expect_block "$ta_src" 's/^assessment:/recommendations: []\nassessment:/' "BLOCKING +recommendations\.placement "
 expect_block "$pp_src" 's/^recommendations:/assessment: {}\nrecommendations:/' "BLOCKING +assessment\.placement "
 
-# Weights: a paper says how much a criterion counts on a three-step scale, only for a criterion a
-# supported_by assessment has a finding for. A weight is a judgement, so an assessment and
-# criteria.yml may not carry one. Limits of the Position holds the table of when the other option wins.
 expect_block "$pp_src" 's/    weight: decisive/    weight: 5/' "BLOCKING +weights\.0 .*one of decisive, important, minor"
 expect_block "$pp_src" 's/  - criterion: dependency-isolation/  - criterion: speed/' "BLOCKING +weights\.1 .*'speed' is not in criteria.yml"
 expect_block "$pp_src" 's/  - criterion: dependency-isolation/  - criterion: script-distribution/' "BLOCKING +weights\.1 .*has a finding for 'script-distribution'"
@@ -386,13 +356,11 @@ expect_block "$pp_src" 's/^$/&/' "BLOCKING +catalogue .*'dependency-isolation' c
 cp "$repo_root/workflows/activities/00-discover/artifacts/criteria.yml" "$sb/"
 expect_block "$pp_src" 's/^| Condition | Option that wins | Evidence |$/| Condition | Evidence |/' "BLOCKING +limits_table .*columns"
 expect_block "$pp_src" '/^| The repository.s existing runtime is Node.js /d; /^| A script needs a library /d' "BLOCKING +limits_table .*at least one row"
-# A paper with no Limits table predates it: a warning at either tier, so it still publishes.
 sed '/^| Condition | Option that wins | Evidence |$/,/^| A script needs a library /d' "$pp_src" >"$sb/nolimits.md"
 grep -q 'Option that wins' "$sb/nolimits.md" && fail "test setup: the Limits table was not removed"
 uvpy "$validator" "$sb/nolimits.md" --catalog "$repo_root/workflows" >"$tmpdir/case.out" 2>&1 \
   && grep -Eq "^WARNING +limits_table .*no table" "$tmpdir/case.out" || fail "a paper with no Limits table should warn and pass at the default tier:
 $(cat "$tmpdir/case.out")"
-# (the example's pins are placeholders, so it cannot pass the publish tier; the Limits finding must still be a warning there)
 uvpy "$validator" "$sb/nolimits.md" --catalog "$repo_root/workflows" --tier publish >"$tmpdir/case.out" 2>&1 || true
 grep -Eq "^WARNING +limits_table .*no table" "$tmpdir/case.out" && ! grep -Eq "^BLOCKING +limits_table" "$tmpdir/case.out" \
   || fail "a paper with no Limits table should only warn about it at the publish tier:
@@ -408,8 +376,6 @@ uvpy "$tables" --write "$sb/wdrift.md" >/dev/null && cmp -s "$sb/wdrift.md" "$pp
   || fail "assessment-tables.py --write should restore the Decision Criteria table"
 rm -f "$sb/weightsonly.md" "$sb/wdrift.md"
 
-# Views: with a views.yml beside criteria.yml, a criterion's `view:` must name a view in it; one id
-# or a list. Without views.yml a `view:` is not checked.
 sed 's/^    concern: none$/    concern: none\n    view: finance/' "$repo_root/workflows/activities/00-discover/artifacts/criteria.yml" >"$sb/criteria.yml"
 uvpy "$validator" "$sb/TA-001.md" --catalog "$repo_root/workflows" >/dev/null 2>&1 || fail "a view: without views.yml should not be checked"
 printf 'views:\n  - {id: finance, label: Finance}\n  - {id: apps-dev, label: Apps Dev}\n' >"$sb/views.yml"
@@ -424,7 +390,6 @@ expect_block "$ta_src" 's/^$/&/' "BLOCKING +catalogue .*views.yml needs a .views
 rm -f "$sb/views.yml" "$sb/criteria.yml.bak"
 cp "$repo_root/workflows/activities/00-discover/artifacts/criteria.yml" "$sb/"
 
-# Malformed shapes are findings, never tracebacks; the table tool refuses a malformed block.
 expect_block "$ta_src" 's/^  subjects:$/  subjects:\n    - nodejs/' "BLOCKING +assessment\.shape .*subjects"
 expect_block "$ta_src" 's/^  criteria: \[.*\]$/  criteria: 5/' "BLOCKING +assessment\.shape .*criteria"
 expect_block "$ta_src" 's/^  criteria: \[.*\]$/  criteria: script-distribution/' "BLOCKING +assessment\.shape .*criteria"
@@ -436,7 +401,6 @@ expect_block "$pp_src" 's/subject: component-profile-python-reusable/subject: [a
 expect_block "$pp_src" 's/stance: conditional/stance: [a]/' "BLOCKING +recommendations\.0 .*stance must be one of"
 expect_block "$pp_src" 's/based_on: \[{assessment: TA-001, criteria: \[text-and-file-handling\]}\]/based_on: [TA-001]/' "BLOCKING +recommendations\.0 .*linked as supported_by"
 expect_block "$pp_src" 's/    since: 2026-11-06/    since: 20261106/' "BLOCKING +recommendations\.0 .*YYYY-MM-DD"
-# Pins are required at the publish tier only; cited criteria need a catalogue.
 cp "$pp_src" "$sb/pinless.md"; sed -i.bak 's/- {id: TA-001, kind: supported_by, rev: example}/- {id: TA-001, kind: supported_by}/' "$sb/pinless.md"
 uvpy "$validator" "$sb/pinless.md" --catalog "$repo_root/workflows" >/dev/null 2>&1 || fail "a paper without a pin should validate at the default tier"
 TIER="--tier publish" expect_block "$sb/pinless.md" 's/^$/&/' "BLOCKING +recommendations\.0 .*needs a pinned rev"
@@ -444,13 +408,11 @@ nocat="$tmpdir/nocatalogue"; mkdir -p "$nocat"; touch "$nocat/.helix.yml"; cp "$
 uvpy "$validator" "$nocat/PP-001.md" --catalog "$repo_root/workflows" >"$tmpdir/case.out" 2>&1 && fail "cited criteria without criteria.yml should block"
 grep -Eq "BLOCKING +recommendations\.0 .*does not have" "$tmpdir/case.out" || fail "expected the missing-catalogue finding:
 $(cat "$tmpdir/case.out")"
-# A catalogue entry without a label is a finding, not a KeyError in the table tool.
 printf 'criteria:\n  - id: script-distribution\n' >"$sb/criteria.yml"
 expect_block "$ta_src" 's/^$/&/' "BLOCKING +catalogue .*string .id. and .label"
 if uvpy "$tables" "$ta_src" >"$tmpdir/tables.out" 2>&1; then :; fi
 cp "$repo_root/workflows/activities/00-discover/artifacts/criteria.yml" "$sb/"
 
-# A pipe in a finding is escaped on write and the table stays well formed.
 sed 's/finding: Brief section Capabilities}$/finding: "a | b"}/' "$ta_src" >"$sb/pipe.md"
 uvpy "$tables" --write "$sb/pipe.md" >/dev/null || fail "writing a finding with a pipe should succeed"
 grep -Fq '| Text and file handling | a \| b | a \| b |' "$sb/pipe.md" || fail "a pipe in a finding should be escaped in the table:
@@ -458,7 +420,6 @@ $(grep -n 'Text and file' "$sb/pipe.md")"
 uvpy "$tables" "$sb/pipe.md" >/dev/null || fail "a table with an escaped pipe should check clean"
 uvpy "$validator" "$sb/pipe.md" --catalog "$repo_root/workflows" >/dev/null || fail "a finding with a pipe should validate"
 
-# Generated tables: current examples pass; a drifted cell fails the check; --write repairs it.
 uvpy "$tables" "$ta_src" "$pp_src" >"$tmpdir/tables.out" 2>&1 || fail "catalog examples' tables should match their blocks:
 $(cat "$tmpdir/tables.out")"
 sed 's/^| Script distribution | Unknown (not in the brief) | Unknown/| Script distribution | Fine | Unknown/' "$ta_src" >"$sb/drift.md"
@@ -467,8 +428,6 @@ grep -q "FAIL" "$tmpdir/tables.out" || fail "a drifted table should report FAIL"
 uvpy "$tables" --write "$sb/drift.md" >/dev/null && cmp -s "$sb/drift.md" "$ta_src" \
   || fail "assessment-tables.py --write should restore the generated table"
 
-# Keys: a short name in a block stands for a document id; ddx.links keep full ids and pins, and the
-# document records what each key resolved to, so repointing a key is never a silent change.
 printf 'keys:\n  nodejs: component-profile-nodejs-reusable\n  python: component-profile-python-reusable\n' >"$sb/keys.yml"
 sed -e 's/^    - {id: component-profile-nodejs-reusable, label: Node.js}/    - {id: nodejs, label: Node.js}/' \
     -e 's/^    - {id: component-profile-python-reusable, label: Python}/    - {id: python, label: Python}/' \
@@ -484,13 +443,11 @@ uvpy "$validator" "$sb/case.md" --catalog "$repo_root/workflows" >"$tmpdir/case.
 grep -Eq "BLOCKING +assessment\.subjects .*'nodejs-unknown' is not linked" "$tmpdir/case.out" || fail "an unknown key should read as an unlinked id:
 $(cat "$tmpdir/case.out")"
 expect_block "$sb/keyed.md" 's/^    - {id: component-profile-python-reusable, kind: evaluates, rev: example}/    - {id: python, kind: evaluates, rev: example}\n    - {id: component-profile-python-reusable, kind: supported_by, rev: example}/' "BLOCKING +keys .*both a key in keys.yml and a linked document id"
-# Repointing a key is caught in every document that used it; a document must record what it used.
 printf 'keys:\n  nodejs: component-profile-python-reusable\n  python: component-profile-nodejs-reusable\n' >"$sb/keys.yml"
 expect_block "$sb/keyed.md" 's/^$/&/' "BLOCKING +keys .*key 'nodejs' resolves to 'component-profile-python-reusable' in keys.yml, but this document records 'component-profile-nodejs-reusable'"
 printf 'keys:\n  nodejs: component-profile-nodejs-reusable\n  python: component-profile-python-reusable\n' >"$sb/keys.yml"
 expect_block "$sb/keyed.md" '/^  python: component-profile-python-reusable$/d' "BLOCKING +keys .*key 'python' resolves to .* records None"
 expect_block "$sb/keyed.md" 's/^  python: component-profile-python-reusable$/  python: component-profile-python-reusable\n  old: component-profile-go-reusable/' "BLOCKING +keys .*records key 'old', which keys.yml no longer defines"
-# keys.yml itself: a repeated key, a key that is a document id, a boolean-looking key, a bad shape.
 printf 'keys:\n  nodejs: component-profile-nodejs-reusable\n  nodejs: component-profile-python-reusable\n' >"$sb/keys.yml"
 expect_block "$sb/keyed.md" 's/^$/&/' "BLOCKING +keys .*duplicate key 'nodejs'"
 printf -- '---\nddx:\n  id: some-doc-id\n---\nstub\n' >"$sb/stub.md"
@@ -501,11 +458,9 @@ printf 'keys:\n  no: component-profile-nodejs-reusable\n' >"$sb/keys.yml"
 expect_block "$sb/keyed.md" 's/^$/&/' "BLOCKING +keys .*bare yes, no, on or off as a boolean"
 printf 'keys: [a]\n' >"$sb/keys.yml"
 expect_block "$sb/keyed.md" 's/^$/&/' "BLOCKING +keys .*needs a .keys:. mapping"
-# ...but a malformed keys.yml does not block a document that has no block.
 cp "$repo_root/workflows/activities/01-frame/artifacts/prd/example.md" "$sb/prd.md"
 uvpy "$validator" "$sb/prd.md" --catalog "$repo_root/workflows" >"$tmpdir/case.out" 2>&1 || fail "a bad keys.yml should not block a document without a block:
 $(cat "$tmpdir/case.out")"
-# A position paper uses keys the same way, for its subject and its based_on assessment.
 printf 'keys:\n  python: component-profile-python-reusable\n  ta1: TA-001\n' >"$sb/keys.yml"
 sed -e 's/subject: component-profile-python-reusable/subject: python/' \
     -e 's/based_on: \[{assessment: TA-001,/based_on: [{assessment: ta1,/' \
@@ -516,7 +471,6 @@ $(cat "$tmpdir/case.out")"
 uvpy "$tables" "$sb/ppkeyed.md" >/dev/null || fail "a keyed position paper should generate the same table"
 rm -f "$sb/keys.yml" "$sb/ppkeyed.md" "$sb/keyed.md"
 
-# Figure attributes: {basis=... accessed=... source=...} is checked wherever it appears; code is not.
 fig() {  # text placed after the Findings heading (\n = newline), expected regex (empty = must pass)
   sed "s|^## Findings\$|## Findings\n\n$1|" "$ta_src" >"$sb/fig.md"
   if [ -z "$2" ]; then
@@ -553,13 +507,10 @@ fig 'Five years. {accessed=2026-11-06}' "BLOCKING +figure\.basis "
 fig 'Wrapped. {basis=guess\n  accessed=2026-11-06 source=x}' "BLOCKING +figure\.basis "
 fig 'Twice. {basis=guess basis=published accessed=2026-11-06 source=x}' "BLOCKING +figure\.duplicate .*basis"
 fig 'Quoted brace. {basis=guess source="api/{id}" accessed=2026-11-06}' "BLOCKING +figure\.basis "
-# The finding points at the line the attribute list is on.
 fig 'Five years. {basis=guess accessed=2026-11-06 source=x}' "BLOCKING +figure\.basis "
 want="$(grep -n 'basis=guess' "$sb/fig.md" | head -1 | cut -d: -f1)"
 grep -Eq "figure\.basis .*\[line $want\]" "$tmpdir/case.out" || fail "figure finding should be on line $want:
 $(cat "$tmpdir/case.out")"
-# Under a profile that validates structure only by default, a figure finding is a warning until
-# --tier publish, when it blocks.
 proj="$tmpdir/atlasproj"; mkdir -p "$proj/knowledge"
 printf 'flows:\n  - id: atlas\n    profile: technology-atlas\n    root: knowledge/\n' >"$proj/.helix.yml"
 cp "$repo_root/workflows/activities/00-discover/artifacts/criteria.yml" "$proj/knowledge/"
@@ -573,9 +524,6 @@ fi
 grep -Eq "^BLOCKING +figure\.basis " "$tmpdir/case.out" || fail "expected a blocking figure.basis at the publish tier:
 $(cat "$tmpdir/case.out")"
 
-# Reader views: a reusable brief closes with a Views section of four headings. A brief with none
-# predates the section and only warns, at either tier, so it still publishes; a Views section that
-# drops or empties a heading blocks.
 brief_src="$repo_root/workflows/activities/00-discover/artifacts/component-profile/example-reusable.md"
 awk '/^## Views$/{skip=1} /^## Confidence$/{skip=0} !skip' "$brief_src" >"$sb/noviews.md"
 grep -q '^## Views$' "$sb/noviews.md" && fail "test setup: the Views section was not removed"
@@ -592,7 +540,6 @@ uvpy "$validator" "$proj/knowledge/brief.md" --catalog "$repo_root/workflows" >"
   && grep -Eq "^WARNING +views .*Finance" "$tmpdir/case.out" || fail "a malformed Views section should be a warning at an atlas flow's default tier:
 $(cat "$tmpdir/case.out")"
 
-# A Decision Brief's identifier is read from ddx.id, not the text.
 db_src="$repo_root/workflows/activities/02-design/artifacts/decision-brief/example.md"
 db_case() {  # file, expected exit, finding regex (empty: none expected), message
   local rc=0
@@ -634,7 +581,6 @@ db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern
 sed -i.bak 's/^      in: ddx.authoring.home$/      in: body/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
 db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db.md" 1 "^BLOCKING +catalog.pattern_checks.0 .*id_format" \
   "pattern: id_format against the body is a catalog error"
-# A pattern check reads fields as written: absent or null links are empty, not the text `[]`.
 perl -0pi -e 's/    - pattern: id_format\n      in: body\n/    - pattern: ".+"\n      in: ddx.links\n/' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml"
 grep -q 'in: ddx.links' "$tmpdir/dbcat/activities/02-design/artifacts/decision-brief/meta.yml" || fail "the links pattern fixture did not apply"
 for links in '' '  links:\n'; do
@@ -642,8 +588,6 @@ for links in '' '  links:\n'; do
   db_catalog="$tmpdir/dbcat" db_case "$tmpdir/db-no-links.md" 1 "^BLOCKING +pattern_checks.0 " \
     "a pattern check requiring links should block when links are ${links:+null}${links:-absent}"
 done
-# A decision brief is read by the person deciding: the human-facing avoid list applies to the units the prose
-# audit reads. Hidden regions, skipped lines, quoted mentions and a dash meaning "none" are not reported.
 uvpy - "$db_src" "$tmpdir/db-slop.md" <<'PYEOF'
 import sys
 text = open(sys.argv[1], encoding="utf-8").read().replace("## Context\n", "## Context\n\nThis brief weighs ADR-009 — a choice that boasts a gate and serves as one. Not a guess, but a record.\n", 1)
@@ -711,7 +655,6 @@ $(cat "$tmpdir/case.out")"
 rc=0; style_case --strict-prose || rc=$?
 [ "$rc" = 1 ] && grep -Eq "^BLOCKING +prose.style " "$tmpdir/case.out" || fail "--strict-prose should make the style findings blocking (exit $rc):
 $(cat "$tmpdir/case.out")"
-# In a flow whose default tier is structure-only, --strict-prose warns at the default tier and blocks at publish.
 cp "$tmpdir/db-slop.md" "$proj/knowledge/DB-001.md"
 rc=0; uvpy "$validator" "$proj/knowledge/DB-001.md" --type decision-brief --catalog "$repo_root/workflows" --strict-prose >"$tmpdir/case.out" 2>&1 || rc=$?
 [ "$rc" = 0 ] && grep -Eq "^WARNING +prose.style " "$tmpdir/case.out" && ! grep -Eq "^BLOCKING +prose.style " "$tmpdir/case.out" \
@@ -722,7 +665,6 @@ rc=0; uvpy "$validator" "$proj/knowledge/DB-001.md" --type decision-brief --cata
 $(cat "$tmpdir/case.out")"
 rm "$proj/knowledge/DB-001.md"
 
-# The guard docsync runs on a shared draft's edits. docsync hands it a copy outside the project.
 guard="$repo_root/skills/helix/scripts/assessment-tables-guard"
 [ -x "$guard" ] || fail "the table guard should be executable"
 mkdir -p "$sb/copy"

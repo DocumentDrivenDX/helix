@@ -51,11 +51,8 @@ HELIX_VOCAB = re.compile(
     re.I,
 )
 PLACEHOLDER = re.compile(r"\[NEEDS CLARIFICATION|\[TODO\]|\bTBD\b|\[Fill in\]|<placeholder>|\[\.\.\.\]")
-# A bracketed Capitalized phrase is usually a template slot left behind; markdown links `[text](url)` and ids like
-# `[ADR-003]` do not match (same rule as validate-instance.py, warning severity)
 BRACKET_TOKEN = re.compile(r"(?<!\[)\[(?:[A-Z][a-z]+)(?:[ /][A-Za-z]+)*\](?!\()")
 NUMBER = re.compile(r"(?<![\w.])(?:\$?\d[\d,]*(?:\.\d+)?\s?(?:%|k|K|M|B|x)?)(?![\w.])")
-# Methodology terms an audience outside the project would need defined; a warning, since some are plain English elsewhere
 JARGON = re.compile(r"\b(?:concerns?|stop triggers?|autonomy levels?|quality floors?|ratchets?|framing|[\w-]+ modes?|the record|the profile|spikes?|project artifacts?|sibling profiles?)\b", re.I)
 GENERIC_VISUALS = {"chart", "diagram", "image", "table", "graph", "picture", "photo", "screenshot", "none", "n/a"}
 
@@ -158,7 +155,6 @@ def units(content: str, offset: int) -> list[dict]:
             cur["_last"] = fm.group(1)
         elif cur.get("_last") and line.strip():
             lines = cur["fields"][cur["_last"]]["lines"]
-            # a wrapped bullet continues the previous bullet; the renderer joins the same way
             if cur["_last"] == "Body" and lines and not line.strip().startswith(("-", "*", "•")):
                 lines[-1] = lines[-1] + " " + line.strip()
             else:
@@ -200,15 +196,12 @@ def visual_shapes(vline: str) -> list[str]:
             for k, cell in enumerate(item.split(" / ")):
                 cell = cell.strip()
                 if cell and re.search(r"[A-Za-z]", cell):
-                    # a node label names a part of a figure (a layer, a step, a spoke); it is not a section title
                     out.append((cell, node_field or (k == 0 and kv.group(1) in NODE_FIRST_CELL)))
     return out
 
 
-# Visual fields whose values label parts of a figure rather than stand as titles: the container-title rule is off for them.
 NODE_FIELDS = {"steps", "layers", "milestones", "center", "left", "right"}
 NODE_FIRST_CELL = {"spokes", "items", "rows", "stats", "risks"}
-# Patterns whose layout draws the body bullets on the slide; elsewhere the bullets are the script's evidence of record.
 BODY_ON_SLIDE = {"claim-evidence", "agenda", "quote", "ask-next-steps", "statement", "section-divider"}
 
 
@@ -226,11 +219,6 @@ def unit_weight(vtext: str, n_bullets: int) -> float:
     return 2 + n_bullets * 0.9
 
 
-# Calibration for the brief page estimate: an empirical weight-per-page constant read off real
-# render-doc.js output (an 8-unit brief with a mix of tables, a two-column comparison, and a risk
-# grid rendered to 4 pages: total weight 60.3, so ~15.1 weight per page), not a modeled page
-# geometry. It is deliberately named and kept in one place so it can be recalibrated without hunting
-# through the check; treat its output as a sanity range, not a page count.
 DOC_WEIGHT_PER_PAGE = 15.0
 
 
@@ -276,9 +264,6 @@ def main() -> int:
     if not source_ids:
         add("BLOCKING", "sources", "Sources table has no S<n> rows")
 
-    # The chosen flow decides two things the gate needs early: whether headings are claims (a deck or a
-    # persuasive document) or labels (a reference such as candidate-briefing), and whether the ask beat
-    # is required. Without a flow file both default to the deck's rules.
     story_text = secs.get("Story", (0, ""))[1]
     flow_m = re.search(r"\*\*Flow\*\*:\s*([\w-]+)", story_text)
     flow = load_flow(Path(args.catalog) if args.catalog else None, path, flow_m.group(1) if flow_m else "")
@@ -316,12 +301,6 @@ def main() -> int:
     doc_word_total = 0   # one-pager budget: matches render-doc.js's own word counter
     doc_weight_total = 0.0   # brief page estimate: see unit_weight/DOC_WEIGHT_PER_PAGE
     prev_pattern, run = None, 0
-    # slide-patterns.yml's density and per-pattern limits size a projected slide (read in seconds,
-    # at a distance); a document page is read up close, at leisure, and normally repeats a pattern
-    # (two tables back to back is a fact, not monotony) — so a document gets more room, not the
-    # slide's own numbers. WORD_SCALE/COUNT_SCALE are a deliberately rough multiple, not a modeled
-    # page geometry; DOC_WEIGHT_PER_PAGE below is the same kind of estimate, calibrated against
-    # real render-doc.js output, for the one check (brief length) a word-count proxy can't reach.
     WORD_SCALE, COUNT_SCALE = 2.5, 1.5
     limit_consec = int(pats["density"].get("consecutive_same_pattern_max", 2)) * (2 if is_doc else 1)
     for u in us:
@@ -358,9 +337,6 @@ def main() -> int:
                     "no period inside a field value (the spec ends at the first '. ')", vis.get("line"))
         if vis and (vtext.lower().strip(" .") in GENERIC_VISUALS or words(vtext) < 6):
             add("BLOCKING", "visual.generic", f"unit {u['n']} visual is not specified (say what it shows, its series, and source)", vis.get("line"))
-        # An owner, a date, or a likelihood/impact grade on the page is a plan or a judgment; the source has to
-        # state it, or the Assumptions section has to say it was inferred and why. The number check cannot see
-        # "two weeks" or "medium / high", so this does.
         if vtext.startswith("kind:"):
             provenance = (sources_text + "\n" + secs.get("Assumptions and gaps", (0, ""))[1]).lower()
             for field in ("owners", "dates"):
@@ -384,11 +360,7 @@ def main() -> int:
             for m in JARGON.finditer(txt):
                 add("WARNING", "vocabulary.jargon", f"unit {u['n']} {label} uses {m.group(0)!r}, a term the audience would need defined", ln)
         bullets = ([bodyf["text"]] if bodyf.get("text") else []) + [l for l in bodyf.get("lines", []) if l.strip().startswith(("-", "*", "•"))]
-        # every text shape the slide will carry gets the shape rules; the title and the shapes together get the
-        # restatement check (a bullet that repeats a panel, a verdict that repeats the title)
         if pattern == "title" and is_doc:
-            # on a brief or one-pager the title unit's Body is the rendered introduction, the most-read prose
-            # on the page; it gets the shape rules (reversals, closers, dashes) like any bullet
             for sh in [re.sub(r"^[-*•]\s+", "", b.strip()) for b in bullets]:
                 for msg in shape_slop(sh):
                     add("BLOCKING", "shape.slop", f"unit {u['n']} introduction {sh[:50]!r}: {msg}", bodyf.get("line"))
@@ -430,18 +402,13 @@ def main() -> int:
                 if words(btext) > bw_max:
                     add("WARNING", "limits.body_words", f"unit {u['n']}: body {words(btext)} words, {pattern} allows {round(bw_max)}{doc_note}", bodyf.get("line"))
             if "title_words" in spec and words(t) > spec["title_words"]:
-                # a section heading, not a slide title: no document scaling — a claim heading stays
-                # a claim heading no matter the kind, this limit is about label discipline, not room
                 add("WARNING", "limits.title_words", f"unit {u['n']}: title over {spec['title_words']} words", u["line"])
-        # numbers in body must appear in Sources
         for m in NUMBER.finditer(btext):
             num = m.group(0).strip().rstrip(",.")
             if re.fullmatch(r"\d", num):  # single digits are usually list counts
                 continue
             if not re.search(rf"(?<![\w.]){re.escape(num)}(?![\w.])", sources_text):
                 add("BLOCKING", "numbers.sourced", f"unit {u['n']}: figure {num!r} is not in the Sources table", bodyf.get("line"))
-        # the same rule for the text a Visual spec puts on the page: cells, captions, verdicts; the spec's own
-        # layout fields (columns: 1, highlight: 2, n: 3) are structure, not figures
         vcells = re.sub(r"\b(?:columns|highlight|n|cols|rows_max|width|size):\s*\d+", " ", vtext)
         for m in NUMBER.finditer(vcells):
             num = m.group(0).strip().rstrip(",.")
@@ -455,11 +422,6 @@ def main() -> int:
         if f.get("Sources") and not cited:
             add("BLOCKING", "sources.empty", f"unit {u['n']} cites no S<n> source", f["Sources"]["line"])
 
-    # Whole-document budgets: a one-pager and a brief are read as a page, not projected as slides,
-    # so the thing worth checking is the page itself, not per-unit slide limits. Both estimates are
-    # approximate (word count for the one-pager, the same weight heuristic render-doc.js uses to lay
-    # out a page for the brief) — a warning that says so, never a block, because the render-and-look
-    # step in `modes/present.md` is the actual ground truth.
     if kind == "one-pager":
         title_m = re.search(r"^# (.+)$", body, re.M)
         doc_word_total += words(title_m.group(1)) if title_m else 0
@@ -468,10 +430,7 @@ def main() -> int:
             add("WARNING", "limits.one_pager_words",
                 f"one-pager: {doc_word_total} words exceeds theme.yml's max_words_one_pager ({budget}); "
                 "drop a unit rather than thin every bullet")
-    # a brief has no page budget: it runs as many pages as its record needs (NFR-3)
 
-    # horizontal logic: reading only the titles must tell the story, so each
-    # title should share at least one content word with the one before it.
     story = [] if label_headings else [u for u in us if u["fields"].get("Pattern", {}).get("text") != "appendix-sources"]
     for prev, cur in zip(story, story[1:]):
         if not (content_words(prev["title"]) & content_words(cur["title"])):
@@ -479,8 +438,6 @@ def main() -> int:
                 f"units {prev['n']} and {cur['n']}: titles share no content word; the titles-only read may not connect "
                 f"({prev['title'][:40]!r} -> {cur['title'][:40]!r})", cur["line"])
 
-    # Coverage: the Brief declares breadth and concept controls; the Story's
-    # Concept coverage table accounts for every inventory group.
     brief = secs.get("Brief", (0, ""))[1]
     story = secs.get("Story", (0, ""))[1]
     def brief_field(name: str) -> str:
@@ -539,8 +496,6 @@ def main() -> int:
     render = secs.get("Render", (0, ""))[1]
     if "Render" in secs:
         if "inspected" not in render.lower():
-            # a warning, not a block: a host without the render toolchain still ships the script, and the Render
-            # section then says which targets were not produced and why (meta.yml carries the same severity)
             add("WARNING", "render.inspected", "Render section does not record that every slide was rendered to an image and inspected; "
                 "if the host lacks the render toolchain, say which targets were not produced and why")
         if not re.search(r"\.(pptx|html|pdf|docx)\b", render):

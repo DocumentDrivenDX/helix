@@ -51,18 +51,11 @@ ADR_STATUS_VOCAB = ["superseded", "deprecated", "rejected", "accepted", "propose
 RE_NFR_HEADING = re.compile(r"^#{1,4}\s+.*(non[- ]?functional|NFR).*$", re.IGNORECASE | re.MULTILINE)
 RE_NFR_REF = re.compile(r"\bNFR-?\d+\b|\bnon[- ]?functional\b", re.IGNORECASE)
 
-# @covers citations count only when they live in an EXECUTABLE test/source file —
-# unit tests, shell/bats tests, gherkin .feature files. Markdown/MDX/YAML are
-# deliberately excluded: a `@covers` in a test-plan doc or prose is documentation
-# of intent, not an exercising test, and counting it would inflate the citation
-# floor — exactly the gameable phantom the exercise-not-just-cite rule guards against.
 CODE_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".go", ".rs",
             ".java", ".kt", ".rb", ".scala", ".swift", ".cs", ".php",
             ".sh", ".bats", ".feature"}
 SKIP_DIRS = {"node_modules", ".git", "dist", "build", ".next", "out", "vendor",
              "target", "__pycache__", ".turbo", "coverage", ".venv",
-             # vendored agent/skill trees carry the methodology's own EXAMPLE @covers
-             # citations — scanning them yields phantom/dangling citations, so skip them.
              ".agents", ".claude", ".ddx", ".cursor", ".github"}
 
 
@@ -89,7 +82,6 @@ def find_files(root: Path, pattern: re.Pattern) -> list[Path]:
     return sorted(out, key=str)
 
 
-# ---------------------------------------------------------------- parse the stack
 def parse_prd(docs_root: Path) -> tuple[list[str], list[str], Path | None]:
     prd = None
     for cand in (docs_root / "01-frame" / "prd.md",):
@@ -180,7 +172,6 @@ def extract_adr_status(text: str) -> str:
 
 def parse_adrs(docs_root: Path) -> tuple[dict, list[str]]:
     adrs, naming = {}, []
-    # case-insensitive discovery so lowercase/4-digit names are *found* then flagged
     for dirpath, dirnames, filenames in os.walk(docs_root):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for fn in sorted(filenames):
@@ -210,7 +201,6 @@ def scan_covers(code_root: Path) -> dict:
     return {ac: sorted(set(files)) for ac, files in cited.items()}
 
 
-# --------------------------------------------------------------------- run checks
 def run(docs_root: Path, code_root: Path) -> dict:
     findings: list[dict] = []
 
@@ -224,7 +214,6 @@ def run(docs_root: Path, code_root: Path) -> dict:
     adrs, adr_naming = parse_adrs(docs_root)
     cited = scan_covers(code_root)
 
-    # --- Decomposition: subsystem -> FEAT
     covered_subs = {norm(s) for ft in feats.values() for s in ft["subsystems"]}
     if subsystems and not feats:
         add("subsystem->FEAT", "blocking", "UNDERSPECIFIED",
@@ -233,29 +222,24 @@ def run(docs_root: Path, code_root: Path) -> dict:
         if norm(s) not in covered_subs:
             add("subsystem->FEAT", "blocking", "INCOMPLETE",
                 f"subsystem '{s}' is named by no FEAT's Covered PRD Subsystem(s)")
-    # --- Decomposition: FR -> FEAT
     covered_frs = {fr for ft in feats.values() for fr in ft["requirements"]}
     for fr in frs:
         if fr not in covered_frs:
             add("FR->FEAT", "blocking", "INCOMPLETE",
                 f"{fr} is listed in no FEAT's Covered PRD Requirements")
-    # --- Decomposition: FEAT -> story
     feats_with_story = {st["feature"] for st in stories.values() if st["feature"]}
     for fid in feats:
         if fid not in feats_with_story:
             add("FEAT->story", "blocking", "INCOMPLETE",
                 f"{fid} is named by no user story's **Feature** field")
-    # --- Mega-FEAT (advisory)
     for fid, ft in feats.items():
         if len(ft["subsystems"]) > 1 and not ft["cross_rationale"]:
             add("mega-FEAT", "advisory", "UNDERSPECIFIED",
                 f"{fid} covers {len(ft['subsystems'])} subsystems with no **Cross-Subsystem Rationale** (likely split)")
-    # --- Story Feature header present
     for sid, st in stories.items():
         if not st["feature"]:
             add("story-feature-link", "advisory", "UNDERSPECIFIED",
                 f"{sid} has no **Feature**: FEAT-NNN header")
-    # --- Naming
     for n in adr_naming:
         add("adr-naming", "advisory", "UNDERSPECIFIED", n)
     mono = find_files(docs_root, re.compile(r"^user-stories\.md$"))
@@ -263,7 +247,6 @@ def run(docs_root: Path, code_root: Path) -> dict:
         add("story-granularity", "advisory", "UNDERSPECIFIED",
             f"{m}: monolithic user-stories.md (want one file per story US-NNN-<slug>.md)")
 
-    # --- Acceptance: @covers citation inventory (presence only; exercise = stochastic)
     all_acs = sorted({ac for st in stories.values() for ac in st["acs"]})
     acs_cited = [ac for ac in all_acs if ac in cited]
     acs_uncited = [ac for ac in all_acs if ac not in cited]
@@ -276,22 +259,17 @@ def run(docs_root: Path, code_root: Path) -> dict:
         add("ac-citation", "blocking", "ASSERTED_UNBACKED",
             f"@covers {ac} cites an AC id that exists in no user story ({', '.join(cited[ac])})")
 
-    # --- ADR inventory
     adr_status = {}
     for a in adrs.values():
         adr_status[a["status"]] = adr_status.get(a["status"], 0) + 1
     adr_status = dict(sorted(adr_status.items()))
 
-    # --- NFR candidate artifacts: a SEARCH POINTER for the model, NOT an NFR-item count.
-    #     NFR items are not reliably parseable, so the model extracts and verifies them.
     nfr_files = []
     for f in find_files(docs_root, re.compile(r".+\.md$")):
         text = read(f)
         if RE_NFR_HEADING.search(text) or RE_NFR_REF.search(text):
             nfr_files.append(str(f))
 
-    # --- parser warnings: when canonical anchors are absent, a zero denominator is
-    #     INDETERMINATE, not a clean floor — surface that so 0 is never misread as aligned.
     warnings = []
     if not prd:
         warnings.append("No prd.md under docs-root; capability/decomposition denominators are indeterminate.")
@@ -307,9 +285,6 @@ def run(docs_root: Path, code_root: Path) -> dict:
     elif not stories:
         warnings.append("No canonical US-NNN-<slug>.md story files found; the AC denominator is indeterminate.")
 
-    # --- Coverage-matrix INPUTS (deterministic floor only). These are inputs the model
-    #     assembles into the Step-4-classified Dimension Coverage Matrix — the script
-    #     assigns NO Step 4 classification and leaves model-only dimensions uncomputed.
     def counts(check_set):
         b = sum(1 for f in findings if f["check"] in check_set and f["severity"] == "blocking")
         a = sum(1 for f in findings if f["check"] in check_set and f["severity"] == "advisory")
@@ -447,7 +422,6 @@ def main(argv=None) -> int:
 
 
 def _infer_code_root(docs_root: Path) -> Path:
-    # docs/helix -> repo root (two levels up if the path ends with docs/helix)
     p = docs_root
     if p.name == "helix" and p.parent.name == "docs":
         return p.parent.parent
