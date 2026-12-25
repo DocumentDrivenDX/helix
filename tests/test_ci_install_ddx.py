@@ -24,6 +24,15 @@ class CiInstallDdxTests(unittest.TestCase):
                 self.assertIn('bash scripts/ci/install-ddx.sh', text)
                 self.assertNotIn(FLOATING_INSTALL, text)
 
+    def test_workflows_set_up_uv_before_the_installer(self):
+        for path in WORKFLOWS:
+            with self.subTest(workflow=path.name):
+                text = path.read_text(encoding='utf-8')
+                uv_step = text.find('astral-sh/setup-uv@')
+                self.assertNotEqual(uv_step, -1, 'workflow must set up uv')
+                self.assertLess(uv_step, text.find('bash scripts/ci/install-ddx.sh'),
+                                'install-ddx.sh runs uv, so uv must be set up first')
+
     def test_shared_installer_pins_and_verifies_install_sh(self):
         text = INSTALLER.read_text(encoding='utf-8')
         self.assertTrue(INSTALLER.is_file(), 'scripts/ci/install-ddx.sh must exist')
