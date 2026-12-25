@@ -50,12 +50,14 @@ from documentor.lib import (
     resolved_delegates, wipe, write_text, copy_file,
 )
 
+# A link or image; a link's text may hold an image (`[![alt](img.svg)](img.svg)`), rewritten too.
 LINK = re.compile(r"(!?\[(?:[^\[\]]|!\[[^\]]*\]\([^)]*\))*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 HREF = re.compile(r'(href=")([^"]+)(")')
 ASSET_SUFFIXES = {".png", ".svg", ".jpg", ".jpeg", ".gif", ".webp", ".html", ".pdf"}
 HUGO_CONFIGS = ("hugo.yaml", "hugo.yml", "hugo.toml", "config.toml", "config.yaml")
 
 
+# --- what the repository has ----------------------------------------------------------------------
 
 def mkdocs_config(root: Path) -> Path | None:
     for candidate in (root / "mkdocs.yml", root / "docs" / "mkdocs.yml"):
@@ -134,6 +136,7 @@ def schema_output_dirs(root: Path, config: dict, target: str | None = None,
     raise ValueError(f"schema publishing does not support target: {target}")
 
 
+# --- the pages -----------------------------------------------------------------------------------------
 
 def ordered_pages(out: Path, audience_id: str, audience: dict, extra: list) -> list[tuple[str, Path, dict]]:
     """(page id, file, entry) in audience order, then project additions, then any other page."""
@@ -232,6 +235,7 @@ class Linker:
         if not asset and not (self.repo_url and resolved.exists()):
             return raw
         contained(self.root, resolved, "linked file")
+        # A file the project shares from elsewhere in its repository is named from the repository.
         shared = not resolved.is_relative_to(self.root)
         relative = resolved.relative_to(git_boundary(self.root) if shared else self.root)
         if asset:
@@ -283,6 +287,7 @@ def sources_block(sources: list[str]) -> str:
     return f'\n\n<details class="guide-sources"><summary>Built from {len(sources)} sources</summary><ul>{items}</ul></details>\n'
 
 
+# --- Hugo (an existing site, or a new Hextra one) --------------------------------------------------
 
 def emit_hugo(root: Path, config: dict, site_dir: Path, content_dir: str, hextra: bool,
               inline_sources: bool = True, content_base: Path | None = None,
@@ -302,6 +307,8 @@ def emit_hugo(root: Path, config: dict, site_dir: Path, content_dir: str, hextra
     make_dirs(root, content, "site content directory", granted)
     published = {path.resolve(): (f"{prefix}/{aid}/" if pid == "index" else f"{prefix}/{aid}/{pid}/")
                  for aid, _, pages in sections for pid, path, _ in pages}
+    # An existing site's assets go beside its pages, as the record's media do, so the site's own
+    # static tree stays untouched; a scaffolded site keeps them under its static directory.
     linker = Linker(root, content if content_base else site_dir / "static", published, settings.get("repo_url", ""), settings.get("branch", "main"), prefix, granted)
     docs = {"type": "docs", "sidebar": {"open": True}} if hextra else {}
     home_sections = []
@@ -319,6 +326,7 @@ def emit_hugo(root: Path, config: dict, site_dir: Path, content_dir: str, hextra
             sources = [spec for spec, _ in page.sources]
             meta = {"title": title, "weight": position.get(pid, 100 + order), "sources": sources,
                     "task": entry.get("task", ""),
+                    # `kind` is reserved front matter in Hugo (removed in v0.144), so the page kind is `page_kind`.
                     "page_kind": page.meta.get("kind", entry.get("kind", ""))} | docs
             lead = ""
             if meta["page_kind"] and hextra:
@@ -526,6 +534,7 @@ def into_hugo(root: Path, config: dict, run_hugo: bool) -> int:
     return 0
 
 
+# --- mkdocs ---------------------------------------------------------------------------------------------
 
 def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
     """The pages under the mkdocs docs directory, with a nav fragment to include."""
@@ -538,11 +547,14 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
     content = docs_dir / content_dir
     out = root / publish_out(config)
     sections = collect(root, config)
+    # mkdocs copies everything under docs_dir, following symlinks: all of it must be publishable.
     if docs_dir.exists():
         check_tree(root, docs_dir, "mkdocs docs_dir", skip_git=False)
     contained(root, docs_dir, "mkdocs docs_dir")
     contained(root, content, "site content directory")
     if content.resolve() == out.resolve() or out.resolve().is_relative_to(content.resolve()):
+        # The guide already lives inside the mkdocs tree: nothing to copy, only the nav to write, and
+        # it names every page of the plan that exists (generated, written, adopted, delegated).
         from documentor.lib import plan
 
         nav = []
@@ -557,6 +569,8 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
                     if page.url and re.match(r"^[a-z]+:", page.url):
                         entries.append({page.title: page.url})
                     elif page.url:
+                        # The url is written relative to where the page would sit; the nav wants it
+                        # relative to the docs directory.
                         target = (root / page.path).parent / page.url
                         try:
                             entries.append({page.title: Path(posixpath.normpath(str(target))).resolve().relative_to(docs_dir.resolve()).as_posix()})
@@ -590,6 +604,7 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
                 print(f"documentor site: {path} has no helix:publish header", file=sys.stderr)
                 return 1
             name = "index.md" if pid == "index" else f"{pid}.md"
+            # Links between pages stay relative (the layout is the same); other links go through the linker.
             local = {p: posixpath.relpath(published[p], aid) for p in published}
             relinker = Linker(root, content, local, settings.get("repo_url", ""), settings.get("branch", "main"))
             text = relinker.rewrite(path, show_visuals(root, config, page.body)).rstrip("\n") + sources_block([s for s, _ in page.sources])
@@ -605,6 +620,7 @@ def into_mkdocs(root: Path, config: dict, run_build: bool) -> int:
         + yaml.safe_dump(nav, sort_keys=False, allow_unicode=True), "mkdocs nav")
     print(f"wrote {sum(len(p) for _, _, p in sections)} pages into {content} and {content / 'nav.yml'}")
     if run_build and shutil.which("mkdocs"):
+        # mkdocs empties its site_dir before it builds.
         output = mk.parent / str(mk_config.get("site_dir") or "site")
         if _within(root.resolve(), output.resolve()):
             raise ValueError(f"mkdocs site_dir holds the project, refused: {output}")
@@ -694,6 +710,7 @@ def check_site(root: Path, site: Path, run_build: bool, base_url: str | None, ta
     return 0
 
 
+# --- entry -----------------------------------------------------------------------------------------------
 
 def build(root: Path, site: Path, run_build: bool, base_url: str | None, target: str | None = None) -> int:
     try:
@@ -716,6 +733,8 @@ def _build(root: Path, site: Path, run_build: bool, base_url: str | None, target
     if target in ("static", "hextra"):
         granted = operator_grant(root, site)
         contained(root, site, "site directory", granted)
+    # The sections the guide does not write: the record and the project's own generated sections
+    # go in first, so a Hugo build sees them; a new site is rebuilt by its scaffold, so they follow it.
     if target in ("hugo",):
         content_root = content_root_for(root, config, target)
         contained(root, content_root, "site content root")
@@ -815,6 +834,7 @@ def link_sections(config: dict, site: Path, root: Path | None = None, granted: t
                 menu.append({"name": entry["title"], "pageRef": entry["url"], "weight": len(menu) + 1})
             link = entry["url"].strip("/") + "/"
             if not re.search(r'{{< card\s+[^>]*link="/?' + re.escape(link) + r'"', home):
+                # Shortcode arguments must not be broken by a configured quote or newline.
                 title = str(entry["title"]).replace('"', '&quot;').replace("\n", " ")
                 reader = str(entry["reader"]).replace('"', '&quot;').replace("\n", " ")
                 card = f'  {{{{< card link="{link}" title="{title}" subtitle="{reader}" >}}}}\n'
@@ -835,6 +855,8 @@ def add_sections(root: Path, config: dict, content_root: Path, granted: tuple[Pa
         from documentor import record
 
         source, _, project, opts = record.options(root, config)
+        # The content root may live outside the checkout (documentor site --site); the build grants
+        # exactly that directory to the record's destination check.
         status = record.publish(source, content_root / opts["prefix"], project, opts,
                                 allowed_base=content_root)
         if status:
@@ -867,6 +889,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--shots", action="store_true", help="after building, screenshot each page (desktop, dark, phone)")
     args = parser.parse_args(argv)
     root = (args.root or find_root(Path.cwd())).resolve()
+    # As spelled: a --site typed outside the project is granted, the default or an inside one is not.
     site = Path(os.path.abspath(args.site)) if args.site else root / ".helix" / "site"
     if args.check:
         status = check_site(root, site, not args.no_build, args.base_url, args.target)

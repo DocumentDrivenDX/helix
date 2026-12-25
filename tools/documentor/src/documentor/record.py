@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+# Activity directory name in source -> display label.
 ACTIVITIES: dict[str, str] = {
     "00-discover": "Discover",
     "01-frame":    "Frame",
@@ -37,8 +38,10 @@ ACTIVITIES: dict[str, str] = {
 
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?\n)---\s*\n", re.DOTALL)
 H1_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
+# `ddx.authoring.export` entries: rendered files a deliverable script lists.
 EXPORT_BLOCK_RE = re.compile(r"^\s*export:\s*\n((?:\s*-\s*\S+\s*\n?)+)", re.MULTILINE)
 EXPORT_ITEM_RE = re.compile(r"^\s*-\s*(\S+)\s*$", re.MULTILINE)
+# Inline markdown links and images: [text](target) / ![alt](target).
 LINK_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 EXTERNAL_PREFIXES = ("http://", "https://", "//", "mailto:", "tel:", "data:", "javascript:")
 
@@ -112,6 +115,8 @@ def collect_artifacts(source: Path, repo_root: Path | None = None) -> list[dict]
         for md in sorted(activity_dir.rglob("*.md")):
             if any(part.startswith(".") for part in md.relative_to(activity_dir).parts):
                 continue  # skip scratch/dotfiles (e.g. .plan-codex-review.md)
+            # Check every artifact's resolved path, not just a final-component link: an
+            # activity folder or the flow root may itself be a symlink leaving the repository.
             artifact = contained(repo_root or source, md, "artifact")
             rel = md.relative_to(activity_dir)
             parts = list(rel.parts)
@@ -148,6 +153,7 @@ def build_url_map(records: list[dict], source_root: Path, prefix: str) -> dict[P
         url = f"/{prefix}/" + rec["dest_rel"].with_suffix("").as_posix().lower() + "/"
         url_map[rec["src"].resolve()] = url
         if rec["collection"]:
+            # A bare directory link (e.g. `adr/`) lands on the collection index.
             url_map[rec["src"].resolve().parent] = f"/{prefix}/{rec['collection'].lower()}/"
     return url_map
 
@@ -215,6 +221,7 @@ def rewrite_links(body: str, src_path: Path, repo_root: Path, url_map: dict[Path
         if not target or low.startswith(EXTERNAL_PREFIXES):
             return m.group(0)
         if target.startswith("/"):
+            # Absolute filesystem path that leaked into a source doc.
             idx = target.find(helix_rel + "/")
             if idx == -1:
                 return m.group(0)  # genuine site-absolute link
@@ -224,8 +231,12 @@ def rewrite_links(body: str, src_path: Path, repo_root: Path, url_map: dict[Path
         if resolved in url_map:
             return f"{prefix}({url_map[resolved]}{frag})"
         if resolved.exists():
+            # A file outside the repository, or git metadata, gets no URL.
             in_repo = repository_name(repo_root, resolved)
         else:
+            # Many source docs reference repo files with the wrong `../` depth
+            # (broken on the site and in the raw repo). Re-anchor the tail at a
+            # repo top-level dir if that names a file that actually exists.
             in_repo = None
             tail = [p for p in PurePosixPath(target).parts if p not in ("..", ".", "/")]
             for base in (repo_root, repo_root / "docs"):
@@ -266,6 +277,9 @@ def publish_exports(rec: dict, src_fm: str, repo_root: Path, dest: Path, prefix:
     links: list[tuple[str, str]] = []
     for rel in export_paths(src_fm):
         src = repo_root / rel
+        # Resolve only for the containment check; keep the unresolved name so an
+        # in-repo symlink named for its format (deck.pdf -> blob123) still publishes
+        # as that format.
         if PurePosixPath(rel).is_absolute():
             raise ValueError(
                 f"authoring.export entry outside the repository, refused: {rel!r} "
@@ -344,6 +358,8 @@ def render_collection_index(name: str, items: list[dict], weight: int, opts: dic
         "",
     ]
     for it in sorted(items, key=lambda r: r["slug"]):
+        # Hugo lowercases page URLs; the link must match or it 404s on a
+        # case-sensitive host (it did in production: caps stems vs lowercase dirs).
         note = f" _(superseded by {it['superseded_by']})_" if it.get("superseded_by") else ""
         lines.append(f"- [{it['title']}]({it['slug'].lower()}/){note}")
     lines.append("")
@@ -368,12 +384,15 @@ def render_top_index(records: list[dict], project: str, source: Path, opts: dict
         f"_Auto-generated from `{source.name}/` by `documentor record`._",
         "",
     ]
+    # Group records by activity. Within each activity, list top-level pages and
+    # collection indexes.
     for activity_key, activity_label in ACTIVITIES.items():
         members = [r for r in records if r["activity_key"] == activity_key]
         if not members:
             continue
         lines.append(f"## {activity_label}")
         lines.append("")
+        # Top-level singletons first (no collection), then collections.
         singletons = [r for r in members if r["collection"] is None]
         collections: dict[str, list[dict]] = {}
         for r in members:
@@ -403,6 +422,9 @@ def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Pa
 
     from documentor.lib import safe_publish_dest
 
+    # publish() rebuilds whatever already stands at dest; confine it to the repository and keep it
+    # away from the governed sources and the git metadata. A site build grants its own content root
+    # (which may live outside the checkout); the record command itself grants nothing.
     dest = safe_publish_dest(opts["repo_root"], dest, source, *opts.get("flow_roots", ()), opts["repo_root"] / ".git",
                              allowed=granted)
     wipe(opts["repo_root"], dest, "record destination", granted)
@@ -416,13 +438,17 @@ def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Pa
     url_map = build_url_map(records, source, opts["prefix"])
     url_map.update(publish_images(records, source, dest, opts["prefix"], repo_root, granted))
 
+    # Emit each page.
     for i, rec in enumerate(records):
         out_path = dest / rec["dest_rel"]
+        # Weight ordering: by activity number, then by collection, then by slug.
+        # i is the sorted-walk index, so it already encodes the right order.
         page = render_page(rec, source, weight=(i + 1) * 10,
                            repo_root=repo_root, url_map=url_map, dest=dest, opts=opts,
                            granted=granted)
         write_text(repo_root, out_path, page, "record page", granted)
 
+    # Emit collection indexes for each subdirectory that holds files.
     collections: dict[str, list[dict]] = {}
     for r in records:
         if r["collection"]:
@@ -431,6 +457,7 @@ def publish(source: Path, dest: Path, project: str, opts: dict, allowed_base: Pa
         idx = render_collection_index(coll_name, collections[coll_name], weight=5, opts=opts)
         write_text(repo_root, dest / coll_name / "_index.md", idx, "record index", granted)
 
+    # Emit top-level index.
     write_text(repo_root, dest / "_index.md", render_top_index(records, project, source, opts),
                "record index", granted)
 
@@ -459,6 +486,8 @@ def options(root: Path, config: dict, dest_dir: str | None = None) -> tuple[Path
         raise ValueError(f"record_dir must be relative to the site content root, got {raw_dir!r}")
     prefix_path = PurePosixPath(raw_dir.strip("/"))
     if not prefix_path.parts or ".." in prefix_path.parts:
+        # An empty or upward-walking record_dir would aim publish()'s rmtree at the content root
+        # or above it.
         raise ValueError(f"record_dir must name a directory under the site content root, got {raw_dir!r}")
     prefix = prefix_path.as_posix()
     repo_url = str(settings.get("repo_url") or "").rstrip("/")
