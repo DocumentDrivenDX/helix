@@ -88,6 +88,28 @@ def changed(base: str) -> list[tuple[str, bytes | None, set[int] | None]]:
     return versions
 
 
+def listed_generated(base: str | None) -> list[str]:
+    name = '.comment-gate-generated'
+    try:
+        if base is None:
+            if Path(name).is_symlink():
+                raise RuntimeError('is a symlink')
+            data = Path(name).read_bytes()
+        else:
+            entry = git('ls-tree', '-z', base, '--', name)
+            if not entry:
+                return []
+            if not entry.startswith(b'100'):
+                raise RuntimeError(f'is not a regular file at {base[:12]}')
+            data = git('show', f'{base}:{name}')
+        lines = data.decode('utf-8-sig').splitlines()
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeDecodeError, RuntimeError) as error:
+        raise RuntimeError(f'cannot read {name}: {error}') from error
+    return [line.strip() for line in lines if line.strip() and not line.lstrip().startswith('#')]
+
+
 def language(path: str, first: str) -> str | None:
     suffix = Path(path).suffix.lower().lstrip('.')
     if HASH_NAMES.match(Path(path).name):
@@ -97,16 +119,18 @@ def language(path: str, first: str) -> str | None:
     return suffix if suffix in MARKERS else None
 
 
-def comments(line: str, kind: str, block: tuple[str, bool] | None) -> tuple[list[tuple[str, bool, bool]], tuple[str, bool] | None]:
+def comments(line: str, kind: str, block: tuple[str, bool] | None) -> tuple[list[tuple[str, bool, bool]], tuple[str, bool] | None, bool]:
     strings = CHAR_STRINGS if kind in CHAR_LANGUAGES else STRINGS
     pattern = re.compile(f'({strings})|({MARKERS[kind]})')
     found: list[tuple[str, bool, bool]] = []
     position, start = 0, 0
+    has_code = False
     while True:
         if block is None:
             match = next((match for match in pattern.finditer(line, position) if match.group(2)), None)
             if match is None:
-                return found, None
+                return found, None, has_code or bool(line[position:].strip())
+            has_code = has_code or bool(line[position:match.start()].strip())
             marker, start, position = match.group(2), match.start(), match.end()
             closer = {'/*': '*/', '<!--': '-->'}.get(marker)
             form = line[position:position + 1] in {'/*': ('*', '!'), '//': ('/', '!')}.get(marker, ())
@@ -116,7 +140,7 @@ def comments(line: str, kind: str, block: tuple[str, bool] | None) -> tuple[list
         body = line[position:end if end >= 0 else None].lstrip('/!* \t').strip()
         found.append((body, not line[:start].strip(), form))
         if end < 0:
-            return found, (closer, form) if closer else None
+            return found, (closer, form) if closer else None, has_code
         block, position, start = None, end + len(closer), len(line)
 
 
@@ -136,13 +160,15 @@ def reasoned(name: str, rest: str) -> bool:
 def failures(text: str, kind: str, public_api: bool) -> set[range] | None:
     lines = [line.rstrip('\r') for line in text.split('\n')]
     parsed, state = [], None
+    in_header = True
     for line in lines:
-        found, state = comments(line, kind, state)
+        found, state, has_code = comments(line, kind, state)
+        in_header = in_header and not has_code
+        if in_header and any(GENERATED.match(body) for body, _, _ in found):
+            return None
         parsed.append(found)
     alone = [bool(found) and found[0][1] for found in parsed]
     header = next((i for i, line in enumerate(lines) if line.strip() and not alone[i]), len(lines))
-    if any(GENERATED.match(body) for found in parsed[:header] for body, _, _ in found):
-        return None
     start = next((i for i in range(header) if lines[i].strip() and not lines[i].startswith('#!')), header)
     end = next((i for i in range(start, header) if not lines[i].strip()), header)
     licensed = range(start, end) if any(LICENSE.search(line) for line in lines[start:end]) else range(0)
@@ -191,6 +217,7 @@ def main() -> int:
             if os.environ.get('CI', '').lower() not in ('', '0', 'false') and base == git('rev-parse', 'HEAD').decode().strip():
                 raise RuntimeError(f'--base {args.base} contains HEAD, so CI has nothing to compare; pass the previous push tip or PR base')
         versions = changed(base)
+        generated = listed_generated(None if args.repo_wide else base)
     except (RuntimeError, OSError) as error:
         print(f'check-comments: not checked: {error}', file=sys.stderr)
         return 2
@@ -199,7 +226,9 @@ def main() -> int:
     for path, data, added in versions:
         text = (data or b'').decode('utf-8-sig', errors='replace')
         kind = language(path, text.partition('\n')[0])
-        unscanned = data is None or kind is None or '\0' in text
+        unscanned = data is None or kind is None or '\0' in text or any(
+            path == entry or entry.endswith('/') and path.startswith(entry) for entry in generated
+        )
         failed = None if unscanned else failures(text, kind, any(fnmatch.fnmatch(path, glob) for glob in args.public_api))
         if failed is None:
             skipped.add(path)

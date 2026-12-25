@@ -168,6 +168,90 @@ class CommentStandardTests(unittest.TestCase):
         self.write('missing.rs', attribute.replace('reason = "bindings emitted by macro"', 'dead_code'))
         self.assertEqual(self.flagged(), {'weak.rs:1', 'missing.rs:1'})
 
+    def test_generated_files_are_skipped_only_by_marker_or_listed_path(self):
+        noisy = '# increment the counter\ncount = 1\n'
+        self.write('.comment-gate-generated', '\ufeff# generated outputs\r\n\r\ngen/exact.py\r\ngen/tree/\r\n')
+        self.commit()
+        self.git('switch', '-qc', 'topic')
+        self.write('marked.py', '# @generated\n' + noisy)
+        self.write('marked.go', '/*\n * @generated\n */\npackage example\n// increment the counter\n')
+        self.write('stacked.go', '/* ADR-012 */ /* @generated */\npackage example\n// increment the counter\n')
+        self.write('gen/exact.py', noisy)
+        self.write('gen/tree/a.py', noisy)
+        self.write('generated/handwritten.py', noisy)
+        self.commit()
+        self.assertEqual(self.flagged(), {'generated/handwritten.py:1'})
+        self.assertEqual(self.flagged('--repo-wide'), {'generated/handwritten.py:1'})
+
+    def test_generated_marker_after_code_does_not_skip_file(self):
+        self.git('switch', '-qc', 'topic')
+        fixtures = {
+            'block.go': ('/* ADR-012 */ package example\n// @generated\n// increment the counter\n', 3),
+            'continued.go': ('/* ADR-012\n */ package example\n// @generated\n// increment the counter\n', 4),
+            'inline.go': ('/* ADR-012 */ package example /* @generated */\n// increment the counter\n', 2),
+            'late.go': ('package example\n// @generated\n// increment the counter\n', 3),
+            'raw.go': ('/* ADR-012 */ package example\n/* ADR-013 */ var text = `\n// @generated\n`\n// increment the counter\n', 5),
+        }
+        for path, (contents, _) in fixtures.items():
+            self.write(path, contents)
+        self.commit()
+        expected = {f'{path}:{line}' for path, (_, line) in fixtures.items()}
+        self.assertLessEqual(expected, self.flagged())
+        self.assertLessEqual(expected, self.flagged('--repo-wide'))
+
+    def test_generated_list_treats_glob_characters_literally(self):
+        self.write('.comment-gate-generated', 'src/*.py\n')
+        self.commit()
+        self.git('switch', '-qc', 'topic')
+        self.write('src/*.py', '# increment the counter\n')
+        self.write('src/handwritten.py', '# increment the counter\n')
+        self.commit()
+        self.assertEqual(self.flagged(), {'src/handwritten.py:1'})
+        self.assertEqual(self.flagged('--repo-wide'), {'src/handwritten.py:1'})
+
+    def test_directory_entry_matches_only_its_own_prefix(self):
+        noisy = '# increment the counter\ncount = 1\n'
+        self.write('.comment-gate-generated', 'gen/\n')
+        self.commit()
+        self.git('switch', '-qc', 'topic')
+        self.write('gen/other.py', noisy)
+        self.write('gen2/x.py', noisy)
+        self.write('gen.py', noisy)
+        self.write('sub/gen/y.py', noisy)
+        self.commit()
+        self.assertEqual(self.flagged(), {'gen.py:1', 'gen2/x.py:1', 'sub/gen/y.py:1'})
+
+    def test_list_added_by_the_change_does_not_hide_its_own_comments(self):
+        noisy = '# increment the counter\ncount = 1\n'
+        self.git('switch', '-qc', 'topic')
+        self.write('gen/a.py', noisy)
+        self.write('.comment-gate-generated', 'gen/\n')
+        self.commit()
+        self.assertEqual(self.flagged(), {'gen/a.py:1'})
+        self.run_check('--repo-wide', code=0)
+
+    def test_unreadable_list_exits_two(self):
+        self.git('switch', '-qc', 'topic')
+        listed = self.repo / '.comment-gate-generated'
+        listed.write_bytes(b'\xff\xfe\x00bad\n')
+        self.run_check('--repo-wide', code=2)
+        self.commit()
+        self.git('switch', '-qc', 'child')
+        self.write('a.py', 'x = 2\n')
+        self.commit()
+        self.run_check('--base', 'topic', code=2)
+        listed.unlink()
+        listed.mkdir()
+        self.run_check('--repo-wide', code=2)
+        listed.rmdir()
+        listed.symlink_to('seed.py')
+        self.run_check('--repo-wide', code=2)
+        self.commit()
+        self.git('switch', '-qc', 'grandchild')
+        self.write('b.py', 'x = 3\n')
+        self.commit()
+        self.run_check('--base', 'child', code=2)
+
     def test_submodules_and_symlinks_are_counted_not_read(self):
         head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=self.repo, capture_output=True, text=True).stdout.strip()
         self.git('update-index', '--add', '--cacheinfo', f'160000,{head},external')
