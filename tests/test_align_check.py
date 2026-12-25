@@ -1,9 +1,9 @@
 """Tests for the deterministic acceptance-citation floor of helix_align_check.py.
 
-Requirement authority: FEAT-016 AC1; FEAT-010 FR-6 (`@covers` citation tag).
-Not covered: FEAT-016 AC2-AC4 (ratchet, resolution, PRD claims) and the
-UNCITED_COVERAGE classification; the script emits only NO_CITATION and leaves
-that classification to the model.
+Requirement authority: FEAT-010 FR-9 (`@covers` citation traceability).
+Not covered: FEAT-016 AC1 as written (the script does not read test names out
+of artifacts), AC2-AC6, and the UNCITED_COVERAGE classification; the script
+emits only NO_CITATION and leaves that classification to the model.
 """
 from pathlib import Path
 import contextlib
@@ -18,6 +18,8 @@ spec = importlib.util.spec_from_file_location(
     "helix_align_check", ROOT / "scripts" / "helix_align_check.py")
 align = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(align)
+
+TAG = "@" "covers"
 
 STORY = "# US-001 Story\n\n**Feature**: FEAT-001\n\n- US-001-AC1 first\n- US-001-AC2 second\n"
 
@@ -45,7 +47,7 @@ class AlignCheckCitationTests(unittest.TestCase):
         return docs, root, align.run(docs, root)
 
     def test_citation_of_nonexistent_ac_is_asserted_unbacked(self):
-        _, _, report = self.run_check("@covers US-001-AC1\n@covers US-009-AC9\n")
+        _, _, report = self.run_check(f"{TAG} US-001-AC1\n{TAG} US-009-AC9\n")
         unbacked = [f for f in ac_findings(report) if f["classification"] == "ASSERTED_UNBACKED"]
         self.assertEqual(len(unbacked), 1)
         self.assertEqual(unbacked[0]["severity"], "blocking")
@@ -54,7 +56,7 @@ class AlignCheckCitationTests(unittest.TestCase):
         self.assertEqual(report["blocking_count"], 1)
 
     def test_uncited_ac_is_reported_as_no_citation_for_model_classification(self):
-        _, _, report = self.run_check("@covers US-001-AC1\n")
+        _, _, report = self.run_check(f"{TAG} US-001-AC1\n")
         findings = ac_findings(report)
         self.assertEqual([f["classification"] for f in findings], ["NO_CITATION"])
         self.assertEqual(findings[0]["severity"], "advisory")
@@ -63,7 +65,7 @@ class AlignCheckCitationTests(unittest.TestCase):
         self.assertNotIn("UNCITED_COVERAGE", {f["classification"] for f in report["findings"]})
 
     def test_fully_cited_existing_acs_yield_no_acceptance_findings(self):
-        _, _, report = self.run_check("@covers US-001-AC1\n@covers US-001-AC2\n")
+        _, _, report = self.run_check(f"{TAG} US-001-AC1\n{TAG} US-001-AC2\n")
         self.assertEqual(ac_findings(report), [])
         self.assertEqual(report["dimensions"]["acceptance"]["acs_cited"],
                          ["US-001-AC1", "US-001-AC2"])
@@ -74,12 +76,12 @@ class AlignCheckCitationTests(unittest.TestCase):
         self.assertEqual(len(ac_findings(report)), 2)
 
     def test_strict_exit_code_follows_blocking_findings(self):
-        docs, root, _ = self.run_check("@covers US-009-AC9\n")
+        docs, root, _ = self.run_check(f"{TAG} US-009-AC9\n")
         argv = ["--docs-root", str(docs), "--code-root", str(root), "--strict"]
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(align.main(argv), 2)
         self.assertGreaterEqual(json.loads(out.getvalue())["blocking_count"], 1)
-        (root / "tests" / "sample.feature").write_text("@covers US-001-AC1\n@covers US-001-AC2\n")
+        (root / "tests" / "sample.feature").write_text(f"{TAG} US-001-AC1\n{TAG} US-001-AC2\n")
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(align.main(argv), 0)
 
