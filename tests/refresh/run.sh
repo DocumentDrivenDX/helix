@@ -11,14 +11,13 @@ trap "rm -rf $REPORT_DIR" EXIT
 
 echo "Extracting fixture classifications..." >&2
 
-declare -A classifications
-declare -A counts
-counts[ALIGNED]=0
-counts[INCOMPLETE]=0
-counts[DIVERGENT]=0
-counts[UNDERSPECIFIED]=0
-counts[STALE_PLAN]=0
-counts[BLOCKED]=0
+classifications=""
+count_ALIGNED=0
+count_INCOMPLETE=0
+count_DIVERGENT=0
+count_UNDERSPECIFIED=0
+count_STALE_PLAN=0
+count_BLOCKED=0
 
 fixture_files=$(find "$FIXTURE_DIR" -type f -name "*.md" | sort)
 
@@ -40,8 +39,8 @@ while IFS= read -r fixture_path; do
       ;;
   esac
   
-  classifications["$rel_path"]="$classification"
-  counts[$classification]=$((counts[$classification] + 1))
+  classifications="${classifications}${rel_path}|${classification}"$'\n'
+  eval "count_${classification}=\$((count_${classification} + 1))"
 done <<< "$fixture_files"
 
 echo "✓ Extracted classifications from fixture" >&2
@@ -61,7 +60,7 @@ expected_counts=(
 for expected in "${expected_counts[@]}"; do
   key="${expected%%:*}"
   value="${expected##*:}"
-  actual="${counts[$key]}"
+  eval "actual=\$count_${key}"
   if [[ "$actual" -ne "$value" ]]; then
     echo "FAIL: Classification count mismatch for $key. Expected $value, got $actual" >&2
     exit 1
@@ -72,8 +71,8 @@ echo "✓ Classification counts verified" >&2
 
 echo "Validating expected tree structure..." >&2
 
-for rel_path in "${!classifications[@]}"; do
-  classification="${classifications[$rel_path]}"
+while IFS='|' read -r rel_path classification; do
+  [[ -n "$rel_path" ]] || continue
   fixture_path="$FIXTURE_DIR/$rel_path"
   expected_path="$EXPECTED_DIR/$rel_path"
   
@@ -93,19 +92,20 @@ for rel_path in "${!classifications[@]}"; do
       exit 1
     fi
   fi
-done
+done <<< "$classifications"
 
 echo "✓ Expected tree structure validated" >&2
 
 echo "Verifying no stray paths outside 00-..06- range..." >&2
 
 invalid_paths=()
-for rel_path in "${!classifications[@]}"; do
+while IFS='|' read -r rel_path _; do
+  [[ -n "$rel_path" ]] || continue
   activity_dir=$(echo "$rel_path" | cut -d/ -f1)
   if ! [[ "$activity_dir" =~ ^0[0-6]-[a-z]+ ]]; then
     invalid_paths+=("$rel_path")
   fi
-done
+done <<< "$classifications"
 
 if [[ ${#invalid_paths[@]} -gt 0 ]]; then
   echo "FAIL: Found artifacts outside allowed range:" >&2
@@ -126,19 +126,20 @@ REPORT_FILE="$REPORT_DIR/refresh-report.txt"
   echo ""
   echo "## Classification Summary"
   echo ""
-  echo "ALIGNED: ${counts[ALIGNED]}"
-  echo "INCOMPLETE: ${counts[INCOMPLETE]}"
-  echo "DIVERGENT: ${counts[DIVERGENT]}"
-  echo "UNDERSPECIFIED: ${counts[UNDERSPECIFIED]}"
-  echo "STALE_PLAN: ${counts[STALE_PLAN]}"
-  echo "BLOCKED: ${counts[BLOCKED]}"
+  echo "ALIGNED: $count_ALIGNED"
+  echo "INCOMPLETE: $count_INCOMPLETE"
+  echo "DIVERGENT: $count_DIVERGENT"
+  echo "UNDERSPECIFIED: $count_UNDERSPECIFIED"
+  echo "STALE_PLAN: $count_STALE_PLAN"
+  echo "BLOCKED: $count_BLOCKED"
   echo ""
   echo "## Divergent Items with Handoff Fields"
   echo ""
   
   divergent_found=0
-  for rel_path in "${!classifications[@]}"; do
-    if [[ "${classifications[$rel_path]}" == "DIVERGENT" ]]; then
+  while IFS='|' read -r rel_path classification; do
+    [[ -n "$rel_path" ]] || continue
+    if [[ "$classification" == "DIVERGENT" ]]; then
       divergent_found=$((divergent_found + 1))
       echo "File: $rel_path"
       echo "Classification: DIVERGENT"
@@ -146,9 +147,9 @@ REPORT_FILE="$REPORT_DIR/refresh-report.txt"
       echo "Reason: Artifact contradicts current template definition"
       echo ""
     fi
-  done
+  done <<< "$classifications"
   
-  if [[ $divergent_found -ne ${counts[DIVERGENT]} ]]; then
+  if [[ $divergent_found -ne $count_DIVERGENT ]]; then
     echo "ERROR: Divergent count mismatch" >&2
     exit 1
   fi
