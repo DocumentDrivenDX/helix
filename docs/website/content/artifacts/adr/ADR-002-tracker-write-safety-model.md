@@ -15,6 +15,7 @@ collection: adr
 ```yaml
 ddx:
   id: ADR-002
+  superseded_by: CONTRACT-003
   authoring:
     home: repo
   depends_on:
@@ -32,7 +33,13 @@ ddx:
 
 | Date | Status | Deciders | Related | Confidence |
 |------|--------|----------|---------|------------|
-| 2026-03-27 | Proposed | HELIX maintainers | tracker, installer, tests | High |
+| 2026-03-27 | Rejected; superseded by CONTRACT-003 | HELIX maintainers | tracker, installer, tests | High |
+
+> **Historical record.** Rejected and superseded by
+> [CONTRACT-003](/artifacts/contracts/contract-003-ddx-adapter-boundary/). HELIX does
+> not ship a tracker: execution and work tracking belong to the target
+> runtime, which owns its own tracker and write safety. The decision below was
+> never adopted and is kept only as history.
 
 ## Context
 

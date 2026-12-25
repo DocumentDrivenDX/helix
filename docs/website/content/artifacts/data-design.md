@@ -33,8 +33,8 @@ generated: true
   compatible schema evolution without breaking existing tooling.
 - Authority: [CONTRACT-001](/artifacts/contracts/contract-001-ddx-helix-boundary/)
   (`ddx bead` and `.ddx/beads.jsonl` belong to DDx; HELIX consumes via the
-  CLI), [ADR-002](/artifacts/adr/) (tracker write safety model — referenced where
-  available), and [API-001](/artifacts/contracts/api-001-helix-tracker-mutation/)
+  CLI), [ADR-002](/artifacts/adr/) (tracker write safety model — rejected, superseded
+  by CONTRACT-003; historical), and [API-001](/artifacts/contracts/api-001-helix-tracker-mutation/)
   (HELIX-side mutation surface).
 
 ## Entities and Stores
