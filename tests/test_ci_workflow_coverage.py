@@ -63,6 +63,7 @@ class CiWorkflowCoverage(unittest.TestCase):
         self.assertIsNotNone(m, "justfile: missing `test:` aggregate")
         lanes = set(m.group(1).split())
         required = {
+            "test-align-check",
             "test-ux-governance",
             "test-profiles",
             "test-plugin-catalog-resolution",
