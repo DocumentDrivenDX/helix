@@ -296,14 +296,14 @@ fi
 CLONES=$(awk '
   FNR == 1 { section = "" }
   /^## / { section = $0 }
-  /git clone/ && section != "## No-fork policy" && section != "## Manual install (no installer)" { print FILENAME ":" FNR ": " $0 }
+  /git clone/ && !(FILENAME ~ /databricks-genie\.md$/ && section == "## Manual install (no installer)") { print FILENAME ":" FNR ": " $0 }
 ' "$INSTALL_DOCS_DIR"/*.md)
 if [[ -n "$CLONES" ]]; then
   echo "FAIL: install procedures must name a canonical install command, not git clone (FEAT-013 DOC-02):" >&2
   echo "$CLONES" >&2
   exit 1
 fi
-echo "ok: install docs use canonical install commands (FEAT-013 DOC-02, DOC-04)"
+echo "ok: install docs carry no git clone outside the Genie from-source section (FEAT-013 DOC-02, DOC-04)"
 
 echo
 echo "validate-install-consistency: PASS"
