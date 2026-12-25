@@ -46,7 +46,7 @@ ddx:
 3. **Given** a project principles file exists, **When** any skill runs,
    **Then** it loads principles exclusively from the project file, ignoring
    HELIX defaults.
-4. **Given** a judgment-making action prompt (design, build, review, evolve,
+4. **Given** a judgment-making mode (design, build, review, evolve,
    align, polish, frame), **When** it executes, **Then** the active
    principles appear in the prompt context.
 5. **Given** a user adds a principle that tensions with an existing one,
@@ -153,25 +153,27 @@ A shared resolution pattern used by all skills that need principles:
 ```
 
 This is not a shell function or library — it is a documented pattern that
-each action prompt follows. The pattern is defined once in a shared
-reference file (`workflows/references/principles-resolution.md`) and
-action prompts reference it.
+each judgment-making mode follows. The pattern is defined once in a shared
+reference file (`workflows/references/principles-resolution.md`), which the
+skill loads for those modes.
 
-### Component: Action prompt injection
+### Component: Mode injection
 
-Each judgment-making action prompt adds a principles loading step to its
-Activity 0 / bootstrap section:
+Each judgment-making mode resolves and injects principles before deciding.
+The skill loads `workflows/references/principles-resolution.md` for the
+modes its §When to Apply table lists; that table is the single source:
 
-| Action Prompt | File | Injection Point |
+| Mode | File | Injection Point |
 |---|---|---|
-| Fresh-eyes review | `workflows/actions/fresh-eyes-review.md` | Activity 0 (Identify Review Target) — load as review criteria |
-| Plan/Design | `workflows/actions/plan.md` | Before first refinement round — load as design guidance |
-| Evolve | `workflows/actions/evolve.md` | Activity 1 (Requirement Analysis) — load as scoping guidance |
-| Reconcile-alignment | `workflows/actions/reconcile-alignment.md` | Activity 0 — load as alignment criteria |
-| Polish | `workflows/actions/polish.md` | Bootstrap — load as refinement guidance |
-| Frame | `workflows/actions/frame.md` | Bootstrap — load to shape requirements priorities |
-| Backfill | `workflows/actions/backfill-helix-docs.md` | Not injected — backfill reconstructs what exists, does not make design choices |
-| Experiment | `workflows/actions/experiment.md` | Bootstrap — load to inform metric selection and experiment design |
+| Runtime handoff | `workflows/modes/runtime-handoff.md` | Execution handoff — alongside quality gates |
+| Review | `workflows/modes/review.md` | Review target evaluation — as review criteria |
+| Design | `workflows/modes/design.md` | Before drafting — as design guidance |
+| Evolve | `workflows/modes/evolve.md` | Requirement analysis — as scoping guidance |
+| Align | `workflows/modes/align.md` | Alignment comparison — as alignment criteria |
+| Polish | `workflows/modes/polish.md` | Work-item refinement — as refinement guidance |
+| Frame | `workflows/modes/frame.md` | Framing — to shape requirements priorities |
+| Experiment | `workflows/modes/experiment.md` | Setup — to inform metric selection and experiment design |
+| Check, Backfill | `workflows/modes/check.md`, `workflows/modes/backfill.md` | Not injected — mechanical evaluation, or reconstruction of what exists |
 
 The injection preamble for the initial (baseline) implementation:
 
@@ -187,8 +189,8 @@ with the principles above.
 
 ### Component: Bootstrap in `/helix frame`
 
-The frame action (`workflows/actions/frame.md`) and frame skill
-(`skills/helix-frame/SKILL.md`) gain a principles bootstrap step:
+The frame mode (`workflows/modes/frame.md`), reached through the `helix`
+skill's routing, carries a principles bootstrap step:
 
 1. Check whether `docs/helix/01-frame/principles.md` exists.
 2. If not, read `workflows/principles.md` (HELIX defaults).
@@ -358,7 +360,7 @@ tension_detection:
 | FR-3: Default fallback | Resolution function | Project file > defaults | Test with and without project file |
 | FR-4: Bootstrap on frame | Frame action + skill | Bootstrap conversation flow | End-to-end frame run on empty project |
 | FR-5: Project precedence | Resolution function | Single-source rule | Test that defaults are ignored when project file exists |
-| FR-6: Downstream injection | All judgment action prompts | Preamble injection at Activity 0 | Verify each action prompt includes resolution step |
+| FR-6: Downstream injection | All judgment modes | Preamble injection at Activity 0 | Verify each judgment mode is listed in the resolution reference |
 | FR-7: Update scaffolding | meta.yml, template.md, prompt.md | Rewritten to match new design | Validation checks pass on new template |
 | FR-8: Tension detection | Management sub-capability | Pairwise evaluation + flagging | Test with known-conflicting principle pairs |
 | FR-9: Tension resolution section | Template + management | Resolution section in template | Test that tensions produce resolution prompts |
@@ -418,7 +420,7 @@ tension_detection:
       defaults with warning
 - [ ] **Bootstrap flow**: `/helix frame` on empty project creates principles
       file from defaults + user input
-- [ ] **Injection coverage**: every judgment-making action prompt includes
+- [ ] **Injection coverage**: every judgment-making mode includes
       the resolution step (grep/audit test)
 - [ ] **Tension detection**: known-conflicting pairs are flagged; known-
       compatible pairs are not; resolution section addresses flagged pairs
@@ -447,12 +449,12 @@ tension_detection:
 
 - **Backward compatibility**: Skills that do not yet include the
   resolution step simply operate without principles, as they do today.
-  Injection can be rolled out incrementally per action prompt.
+  Injection can be rolled out incrementally per mode.
 - **Data migration**: The rewrite of `workflows/principles.md` is a
   content change, not a schema change. Git history preserves the old
   content.
 - **Rollback**: Revert the `workflows/principles.md` rewrite and remove
-  injection preambles from action prompts. No structural damage.
+  injection preambles from mode contracts. No structural damage.
 
 ## Implementation Sequence
 
@@ -470,24 +472,23 @@ tension_detection:
 - **Files**: `workflows/activities/01-frame/artifacts/principles/*`
 - **Tests**: Validation checks against updated meta.yml
 
-### Slice 3: Create resolution reference and inject into action prompts
+### Slice 3: Create resolution reference and inject into modes
 - Write `workflows/references/principles-resolution.md`
-- Add resolution + injection preamble to each judgment-making action prompt
+- List the judgment-making modes in its §When to Apply table, which the
+  skill loads for those modes
 - **Files**: `workflows/references/principles-resolution.md`,
-  `workflows/actions/{implementation,fresh-eyes-review,plan,evolve,
-  reconcile-alignment,polish,frame,experiment}.md`
-- **Tests**: Audit that each judgment action includes the resolution step
+  `skills/helix/SKILL.md` §Mode Contracts
+- **Tests**: Audit that each judgment mode is listed
 
 ### Slice 4: Bootstrap in helix frame
-- Add bootstrap logic to `workflows/actions/frame.md` and
-  `skills/helix-frame/SKILL.md`
-- **Files**: `workflows/actions/frame.md`, `skills/helix-frame/SKILL.md`
+- Add bootstrap logic to the frame mode
+- **Files**: `workflows/modes/frame.md`
 - **Tests**: End-to-end frame run on project without principles file
 
 ### Slice 5: Tension detection and size management
 - Add tension detection and size ceiling logic to the frame action's
   principles management sub-capability
-- **Files**: `workflows/actions/frame.md` (principles management section)
+- **Files**: `workflows/modes/frame.md` (principles management section)
 - **Tests**: Known-conflicting pairs flagged; size thresholds trigger
 
 ### Slice 6: DDx document graph integration
