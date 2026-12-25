@@ -695,4 +695,31 @@ if errors:
     sys.exit(1)
 PYEOF
 
+skill_md="$repo_root/skills/helix/SKILL.md"
+assert_file_contains "$skill_md" \
+  'override → governing artifact frontmatter `autonomy:` → project policy' \
+  "SKILL.md must state autonomy precedence: invocation, then artifact frontmatter, then project policy (FEAT-011-AC2, ADR-003)"
+assert_file_contains "$skill_md" \
+  '(`.helix.yml` `autonomy:` or `autonomy.level:`) → `medium`' \
+  "SKILL.md must fall back from project policy to medium (FEAT-011-AC1)"
+assert_file_contains "$skill_md" 'than the three levels counts as unset' \
+  "SKILL.md must treat an autonomy value outside the three levels as unset (FEAT-011-AC6)"
+assert_file_contains "$skill_md" \
+  '| Plan or report a human iteration (roadmap, workstreams, iteration/sprint plan, status report) | iterate |' \
+  "SKILL.md must route sprint plans and status reports to iterate (FEAT-017 AC-1)"
+
+shared_edit="$repo_root/workflows/modes/shared-edit.md"
+assert_file_contains "$shared_edit" "skills/helix/scripts/assessment-tables-guard" \
+  "shared-edit mode must guard generated tables with assessment-tables-guard (ADR-019 item 4)"
+assert_file_contains "$shared_edit" "edit front matter as text" \
+  "shared-edit mode must forbid editing front matter as text (ADR-019 item 4)"
+assert_file_contains "$shared_edit" "whose file hash changed" \
+  "shared-edit mode must report documents whose file hash changed (ADR-019 item 4)"
+
+for type_dir in "$repo_root"/workflows/activities/*/artifacts/*/; do
+  for part in template.md prompt.md meta.yml example.md; do
+    [[ -f "$type_dir$part" ]] || fail "artifact type ${type_dir#"$repo_root"/} is missing $part (FEAT-008 FR-5)"
+  done
+done
+
 printf 'validated %d HELIX skills\n' "${#expected_skills[@]}"
