@@ -695,31 +695,45 @@ if errors:
     sys.exit(1)
 PYEOF
 
+assert_file_contains_text() {
+  local path="$1"
+  local needle="$2"
+  local message="$3"
+  local text
+
+  [[ -f "$path" ]] || fail "missing file for validation: $path"
+  text="$(tr -s '[:space:]' ' ' <"$path")"
+  [[ "$text" == *"$needle"* ]] || fail "$message"
+}
+
 skill_md="$repo_root/skills/helix/SKILL.md"
-assert_file_contains "$skill_md" \
-  'override → governing artifact frontmatter `autonomy:` → project policy' \
-  "SKILL.md must state autonomy precedence: invocation, then artifact frontmatter, then project policy (FEAT-011-AC2, ADR-003)"
-assert_file_contains "$skill_md" \
-  '(`.helix.yml` `autonomy:` or `autonomy.level:`) → `medium`' \
-  "SKILL.md must fall back from project policy to medium (FEAT-011-AC1)"
-assert_file_contains "$skill_md" 'than the three levels counts as unset' \
-  "SKILL.md must treat an autonomy value outside the three levels as unset (FEAT-011-AC6)"
+assert_file_contains_text "$skill_md" \
+  'Precedence: per-invocation override → governing artifact frontmatter `autonomy:` → project policy (`.helix.yml` `autonomy:` or `autonomy.level:`) → `medium`.' \
+  "SKILL.md must state autonomy precedence: invocation, artifact frontmatter, project policy, then medium (FEAT-011-AC1, FEAT-011-AC2, ADR-003)"
+assert_file_contains_text "$skill_md" 'A value other than the three levels counts as unset' \
+  "SKILL.md must treat an autonomy value outside the three levels as unset (FEAT-011 Edge Cases: unknown level token)"
+assert_file_contains_text "$skill_md" 'When an artifact and project policy disagree, the artifact wins' \
+  "SKILL.md must let artifact frontmatter win over project policy (FEAT-011 Edge Cases: conflicting precedence sources)"
 assert_file_contains "$skill_md" \
   '| Plan or report a human iteration (roadmap, workstreams, iteration/sprint plan, status report) | iterate |' \
-  "SKILL.md must route sprint plans and status reports to iterate (FEAT-017 AC-1)"
+  "SKILL.md must route sprint plans and status reports to iterate (FEAT-017 AC-1, routing half)"
 
 shared_edit="$repo_root/workflows/modes/shared-edit.md"
-assert_file_contains "$shared_edit" "skills/helix/scripts/assessment-tables-guard" \
-  "shared-edit mode must guard generated tables with assessment-tables-guard (ADR-019 item 4)"
-assert_file_contains "$shared_edit" "edit front matter as text" \
-  "shared-edit mode must forbid editing front matter as text (ADR-019 item 4)"
+assert_file_contains_text "$shared_edit" "--guard <plugin-root>/skills/helix/scripts/assessment-tables-guard" \
+  "shared-edit mode must pass assessment-tables-guard as the apply guard (ADR-019 item 4)"
+never_section="$(awk '/^## /{in_never = ($0 == "## Never")} in_never' "$shared_edit")"
+[[ "$never_section" == *"edit front matter as text"* ]] || \
+  fail "shared-edit mode must list editing front matter as text under ## Never (ADR-019 item 4)"
 assert_file_contains "$shared_edit" "whose file hash changed" \
   "shared-edit mode must report documents whose file hash changed (ADR-019 item 4)"
 
 for type_dir in "$repo_root"/workflows/activities/*/artifacts/*/; do
-  for part in template.md prompt.md meta.yml example.md; do
-    [[ -f "$type_dir$part" ]] || fail "artifact type ${type_dir#"$repo_root"/} is missing $part (FEAT-008 FR-5)"
-  done
+  type_rel="${type_dir#"$repo_root"/}"
+  [[ -s "${type_dir}template.md" ]] || fail "artifact type $type_rel has no template.md (FEAT-008 FR-1)"
+  [[ -s "${type_dir}prompt.md" ]] || fail "artifact type $type_rel has no prompt.md (FEAT-008 FR-2)"
+  [[ -s "${type_dir}meta.yml" ]] || fail "artifact type $type_rel has no meta.yml"
+  [[ -s "${type_dir}example.md" ]] || \
+    fail "artifact type $type_rel has no example.md (FEAT-008 FR-5; this catalog keeps exemplars as example.md)"
 done
 
 printf 'validated %d HELIX skills\n' "${#expected_skills[@]}"
