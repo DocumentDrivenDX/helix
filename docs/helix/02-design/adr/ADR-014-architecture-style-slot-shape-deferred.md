@@ -72,7 +72,7 @@ handles the restated-boundary verbosity independently
 
 ## References
 
-- Plan: docs/helix/02-design/plan-2026-05-30-artifact-types-and-concerns-audit.md (Open Questions item 7)
+- Plan: docs/archive/helix/02-design/plan-2026-05-30-artifact-types-and-concerns-audit.md (Open Questions item 7)
 - ADR-006: Concern boundary lives once
 - workflows/concerns/onion-architecture/
 - workflows/concerns/clean-architecture/

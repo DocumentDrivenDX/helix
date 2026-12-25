@@ -74,7 +74,7 @@ concerns describe frameworks, not component libraries
 - ADR-006: Concern boundary lives once
 - workflows/concerns/ux-radix/concern.md
 - workflows/concerns/react-nextjs/concern.md
-- docs/helix/02-design/plan-2026-05-30-artifact-types-and-concerns-audit.md
+- docs/archive/helix/02-design/plan-2026-05-30-artifact-types-and-concerns-audit.md
 
 ## Ownership clarification — 2026-10-11
 

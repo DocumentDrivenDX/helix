@@ -24,9 +24,9 @@ ddx:
 **Status:** Draft
 **Owner:** HELIX maintainers
 **Related:** [PRD](../../01-frame/prd.md) (R-4, R-7),
-[Minimal Runtime Contract](../../../docs/install/README.md#minimal-runtime-contract),
+[Minimal Runtime Contract](../../../install/README.md#minimal-runtime-contract),
 [CONTRACT-002](CONTRACT-002-helix-execution-doc-conventions.md),
-[Artifact Schema](../../../workflows/artifact-schema.md)
+[Artifact Schema](../../../../workflows/artifact-schema.md)
 
 ## Purpose
 
@@ -374,9 +374,9 @@ The adapter boundary is healthy when all of the following are true:
 ## References
 
 - [PRD](../../01-frame/prd.md) — R-4 (runtime-neutral), R-7 (per-runtime packages), Constraints
-- [Minimal Runtime Contract](../../../docs/install/README.md#minimal-runtime-contract)
-- [Install guide, Claude Code section](../../../docs/install/README.md#claude-code)
-- [Artifact Schema](../../../workflows/artifact-schema.md)
-- [Routing Skill](../../../skills/helix/SKILL.md)
+- [Minimal Runtime Contract](../../../install/README.md#minimal-runtime-contract)
+- [Install guide, Claude Code section](../../../install/README.md#claude-code)
+- [Artifact Schema](../../../../workflows/artifact-schema.md)
+- [Routing Skill](../../../../skills/helix/SKILL.md)
 - [CONTRACT-001: DDx / HELIX Boundary Contract](CONTRACT-001-ddx-helix-boundary.md) — superseded by this contract; historical record
 - [CONTRACT-002: HELIX Execution-Document Conventions](CONTRACT-002-helix-execution-doc-conventions.md)

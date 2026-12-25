@@ -88,6 +88,6 @@ first-class mutation APIs instead of manual JSONL edits
 
 ## References
 
-- [Product Vision](/home/erik/Projects/helix/docs/helix/00-discover/product-vision.md)
-- [PRD](/home/erik/Projects/helix/docs/helix/01-frame/prd.md)
+- [Product Vision](../../00-discover/product-vision.md)
+- [PRD](../../01-frame/prd.md)
 - ADR-001: HELIX Supervisory Control Model

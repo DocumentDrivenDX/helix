@@ -89,7 +89,7 @@ generated: true
   cycle — the writer stops emitting first, then a later major version drops
   read tolerance.
 - Backfill or cleanup: Historical migration from the legacy `.helix/issues.jsonl`
-  store is captured in `docs/helix/02-design/plan-2026-03-27-supervisory-concurrency.md`
+  store is captured in the 2026-03-27 supervisory-concurrency plan
   and the surrounding planning beads. The migration was a one-shot rewrite
   with the legacy file retired; no live rollback path is supported.
 - Rollback: Because the file is plain JSONL under git, any unintended schema

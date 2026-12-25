@@ -78,5 +78,5 @@ topic-keyed concerns convert in Phase 3
 ## References
 
 - [PRD](../../01-frame/prd.md)
-- Phase 1A plan: `docs/helix/02-design/plan-2026-05-30-artifact-types-and-concerns-audit.md`
+- Phase 1A plan: `docs/archive/helix/02-design/plan-2026-05-30-artifact-types-and-concerns-audit.md`
 - Concerns library: `workflows/concerns/`
