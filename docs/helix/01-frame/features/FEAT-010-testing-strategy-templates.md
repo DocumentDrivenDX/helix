@@ -48,6 +48,14 @@ write better tests and help humans define what "works" means.
 
 ### FR-1: Acceptance Test Generation
 
+**Status**: Retired by owner decision. The need is met by the Story Test Plan
+(`workflows/activities/03-test/artifacts/story-test-plan/`, which names the
+commands and planned checks for a story and requires each test to cite its
+criterion with `@covers`), the Test Plan's "Acceptance Criteria Layer
+Allocation" (`workflows/activities/03-test/artifacts/test-plan/`) and the
+`testing` concern's "Test names and requirement citations" practices. No
+scaffold-generating template exists or is planned.
+
 Templates and prompts for generating test scaffolding directly from
 acceptance criteria. Given a feature spec with acceptance criteria, the
 template guides agents to produce:
@@ -57,6 +65,10 @@ template guides agents to produce:
 - Assertions that map directly to the criterion's expected outcomes.
 
 ### FR-2: Property-Based Testing Patterns
+
+**Status**: Retired by owner decision. The need is met by the
+"Property-based testing" practices and the invariant-identification rule in
+the `testing` concern (`workflows/concerns/testing/practices.md`).
 
 Templates for defining invariants — properties that should hold across all
 inputs. Includes:
@@ -69,6 +81,12 @@ inputs. Includes:
 
 ### FR-3: Integration and Flow Testing
 
+**Status**: Retired by owner decision. The need is met by the testing
+pyramid and "Surface → real-path harness" table in the `testing` concern
+(`workflows/concerns/testing/practices.md`, including the contract and
+integration layers) and by the `e2e-playwright` run-the-core-flow practice
+(`workflows/concerns/e2e-playwright/practices.md`; see FR-7).
+
 Templates for testing multi-step workflows where individual units pass but
 the composition fails:
 
@@ -77,6 +95,11 @@ the composition fails:
 - State machine testing for stateful protocols.
 
 ### FR-4: Performance Benchmarking
+
+**Status**: Retired by owner decision. The need is met by the "Performance
+ratchets" practices in the `testing` concern
+(`workflows/concerns/testing/practices.md`) and the ratchet pattern in
+`workflows/ratchets.md`.
 
 Templates for defining and measuring performance targets:
 
@@ -87,6 +110,11 @@ Templates for defining and measuring performance targets:
 - How to set ratchet floors for performance metrics.
 
 ### FR-5: Concern-Specific Testing
+
+**Status**: Retired by owner decision. Each concern now carries its own
+testing practices in its `practices.md`: `a11y-wcag-aa`, `i18n-icu`,
+`o11y-otel` and `security-owasp` each have a Testing section
+(`workflows/concerns/<concern>/practices.md`).
 
 Testing templates that activate based on project concerns:
 
@@ -182,14 +210,22 @@ tests, and performance benchmarks simultaneously.
 
 ## Acceptance Criteria
 
-1. Acceptance test generation template exists and can produce test
-   scaffolding from a feature spec's acceptance criteria.
-2. Property-based testing template exists with at least three domain-specific
+1. Retired by owner decision (FR-1; met by the Story Test Plan, Test Plan and
+   `testing` concern practices): acceptance test generation template exists
+   and can produce test scaffolding from a feature spec's acceptance criteria.
+2. Retired by owner decision (FR-2; met by the `testing` concern practices):
+   property-based testing template exists with at least three domain-specific
    examples.
-3. Integration/flow testing template exists with multi-step workflow
-   coverage.
-4. Performance benchmarking template exists with ratchet floor integration.
-5. At least two concern-specific testing templates exist (e.g., a11y, o11y).
+3. Retired by owner decision (FR-3; met by the `testing` concern practices and
+   the `e2e-playwright` core-flow practice): integration/flow testing template
+   exists with multi-step workflow coverage.
+4. Retired by owner decision (FR-4; met by the `testing` concern's performance
+   ratchet practices and `workflows/ratchets.md`): performance benchmarking
+   template exists with ratchet floor integration.
+5. Retired by owner decision (FR-5; met by the Testing sections in the
+   `a11y-wcag-aa`, `i18n-icu`, `o11y-otel` and `security-owasp` concern
+   practices): at least two concern-specific testing templates exist (e.g.,
+   a11y, o11y).
 6. Templates are referenced from `/helix frame` and `/helix plan` prompts
    so agents use them when generating test strategies.
 7. Every acceptance criterion traces to ≥1 exercising test; an untested AC is a
