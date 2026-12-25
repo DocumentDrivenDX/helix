@@ -71,9 +71,11 @@ acceptance sketch?" rather than generic "Is this complete?").
 
 ### FR-4: Relationship Declarations
 
-Each artifact template must declare its upstream dependencies and downstream
-artifacts in a machine-readable format (frontmatter `depends_on` and
-`enables` fields), so the artifact graph can be traversed programmatically.
+Each artifact type must declare its upstream dependencies and downstream
+artifacts in a machine-readable format, so the artifact graph can be traversed
+programmatically. Per ADR-004, these live in the type's `meta.yml` under
+`relationships` (`depends_on`, `informs`, and peer relations), not in a
+separate file or in template frontmatter.
 
 ### FR-5: Exemplar Artifacts
 
