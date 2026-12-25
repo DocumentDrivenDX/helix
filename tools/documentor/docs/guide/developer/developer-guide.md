@@ -1,7 +1,7 @@
-<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-22/agent-sonnet/78cdad99ca04d2f5 -->
+<!-- helix:publish audience=developer page=developer-guide kind=how-to voice=onboarding budget=1300 written=agent-opus reviewed=2026-12-25/agent-sonnet-helper/00e2c9409cb196d6 -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:f9b55e2f31023f5c -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:25301412a5ca6999 -->
 <!-- helix:source ../../scripts/release-version.py sha256:b00b4f8a12f0551d -->
 <!-- helix:source ../../.github/workflows/release-ui.yml sha256:83b8be272f7302ca -->
 <!-- helix:source ../../.github/workflows/release-genie-bundle.yml sha256:3abf5ba9f6f0fddf -->
@@ -146,8 +146,8 @@ documentor:
     run:
       working-directory: tools/documentor
   steps:
-    - uses: actions/checkout@v4
-    - uses: astral-sh/setup-uv@v6
+    - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v7
       with: { python-version: "3.12" }
     - uses: peaceiris/actions-hugo@v3
       with: { hugo-version: "0.160.0", extended: true }
