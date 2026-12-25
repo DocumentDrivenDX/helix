@@ -20,8 +20,9 @@ ddx:
 
 # Modularity and Encapsulation Execution Plan
 
-Status: complete. Slices M1 to M5 have landed; `just test-modularity` runs
-`tests/test_modularity.py`, which covers the result.
+Status: complete. Slices M1 to M5 landed on `main` as commits 19065f86,
+34f8ad7d and ced6ff62; `just test-modularity` runs `tests/test_modularity.py`,
+which covers the result.
 
 ## Scope
 
@@ -77,4 +78,4 @@ Plan review: Astra Ultra requested revisions; all four findings and both refinem
 
 Validation completed: 13 modularity regression tests; 55 artifact schemas; all 55 catalog examples; full `just test`; `git diff --check`; and `lefthook run pre-commit --all-files`. The deck lane was rerun with bundled pptxgenjs and passed geometry/raster checks; its additional external PPTX validator was unavailable locally. The local Innsigle lane skipped because its optional CLI was unavailable; remote Website CI is the landing gate for website checks. Policy assertions verify methodology propagation, not runtime agency; structural checks verify populated evidence, not semantic truth.
 
-No tracker was mutated or queue work dispatched. The implementation remains on an isolated branch so unrelated operator changes are preserved. Landing requires green PR checks and a plain fast-forward; no squash or rebase.
+No tracker was mutated or queue work dispatched. The implementation was kept on an isolated branch so unrelated operator changes were preserved, and landed as a plain fast-forward with no squash or rebase.
