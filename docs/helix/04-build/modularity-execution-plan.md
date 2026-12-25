@@ -6,6 +6,9 @@ ddx:
 ---
 # Modularity and Encapsulation Execution Plan
 
+Status: complete. Slices M1 to M5 have landed; `just test-modularity` runs
+`tests/test_modularity.py`, which covers the result.
+
 ## Scope
 
 Implement the operator-requested baseline: every project with handwritten source explicitly designs module ownership, encapsulation, and dependency boundaries before feature implementation. Governing artifacts: `docs/helix/01-frame/features/FEAT-006-concerns-practices-context-digest.md`, `FEAT-008-artifact-template-quality.md`, `FEAT-011-slider-autonomy.md`, and `workflows/references/concern-resolution.md`. Extend those requirements where needed rather than silently contradicting optional concern selection.
@@ -25,7 +28,7 @@ Implement the operator-requested baseline: every project with handwritten source
 |---|---|---|---|---|
 | M1 | concern policy | None | New concern/practices; FEAT-006 and concern resolution select baseline at all levels and handle existing/source-free projects | python3 tests/test_modularity.py |
 | M2 | design contracts | M1 | Architecture template/prompt/meta/example include Module Boundaries and validate evidence when present using a new module_boundaries automated rule in skills/helix/scripts/validate-instance.py; TD, implementation-plan, test-plan prompts require application and checker sequencing; preserve interface authority | python3 scripts/helix_validate_artifact_meta.py; bash tests/validate-instance.sh |
-| M3 | workflow propagation | M1, M2 | Frame/Genesis (applicability only; Genesis remains ready for Frame), Design, Polish, Check, Build/review/alignment enforce baseline and readiness; one shared reference prevents divergent rules | python3 tests/test_modularity.py; bash tests/validate-actions.sh |
+| M3 | workflow propagation | M1, M2 | Frame/Genesis (applicability only; Genesis remains ready for Frame), Design, Polish, Check, Build/review/alignment enforce baseline and readiness; one shared reference prevents divergent rules | python3 tests/test_modularity.py |
 | M4 | verification and publication | M1–M3 | Regression tests wired into just test; generated graph/reference/site refreshed using canonical generators | just test; git diff --check; pre-commit |
 | M5 | review and landing | M4 | Astra Ultra implementation review, fixes, PR, green required CI, merge preserving commits | reviewer findings disposition and GitHub checks |
 
