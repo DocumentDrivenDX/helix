@@ -71,6 +71,8 @@ class CiWorkflowCoverage(unittest.TestCase):
             "test-context-digests",
             "test-deck-render",
             "test-eval-checks",
+            "test-genie-install-safety",
+            "test-refresh",
         }
         self.assertTrue(required <= lanes, f"just test missing lanes: {required - lanes}")
 

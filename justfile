@@ -1,4 +1,4 @@
-test: test-python-policy test-release-version test-publish-plugin test-verification-contract test-comment-standard test-ux-governance test-plan-execution test-modularity test-agent-diagnostics test-formal-methods test-deploy-artifacts test-skills test-profiles test-plugin-package test-plugin-catalog-resolution test-genie-bundle test-install-consistency test-surface-leakage test-microsite-doctrine test-context-digests test-evolve-impact test-validate-instance test-validate-deliverable test-headline-sync test-deck-render test-demos test-innsigle test-eval-checks test-ci-workflow-coverage test-website-generated-gate test-ci-install-ddx
+test: test-python-policy test-release-version test-publish-plugin test-verification-contract test-comment-standard test-ux-governance test-plan-execution test-modularity test-agent-diagnostics test-formal-methods test-deploy-artifacts test-skills test-profiles test-plugin-package test-plugin-catalog-resolution test-genie-bundle test-install-consistency test-surface-leakage test-microsite-doctrine test-context-digests test-evolve-impact test-validate-instance test-validate-deliverable test-headline-sync test-deck-render test-demos test-innsigle test-eval-checks test-ci-workflow-coverage test-website-generated-gate test-ci-install-ddx test-genie-install-safety test-refresh
 
 test-documentor:
     cd tools/documentor && uv run just test
@@ -166,3 +166,9 @@ test-website-generated-gate:
 
 test-ci-install-ddx:
     uv run --locked python tests/test_ci_install_ddx.py
+
+test-genie-install-safety:
+    uv run --locked python tests/test_genie_install_safety.py
+
+test-refresh:
+    bash tests/refresh/run.sh
