@@ -282,5 +282,28 @@ if "./skills" not in package.get("pi", {}).get("skills", []):
 print(f"ok: package.json matches plugin.json and declares the Pi skill root ({plugin.get('version')})")
 PY
 
+if grep -q "supervisory autopilot" "$PLUGIN_JSON"; then
+  echo "FAIL: plugin.json description still says 'supervisory autopilot' (FEAT-013 ADAPT-01)" >&2
+  exit 1
+fi
+echo "ok: plugin.json description is current (FEAT-013 ADAPT-01)"
+
+GENIE_DOC="$INSTALL_DOCS_DIR/databricks-genie.md"
+if grep -nE "helix-genie-bundle/skill|format still moving" "$GENIE_DOC" >&2; then
+  echo "FAIL: databricks-genie.md describes the retired bundle wrapper or the format hedge (FEAT-013 DOC-04)" >&2
+  exit 1
+fi
+CLONES=$(awk '
+  FNR == 1 { section = "" }
+  /^## / { section = $0 }
+  /git clone/ && !(FILENAME ~ /databricks-genie\.md$/ && section == "## Manual install (no installer)") { print FILENAME ":" FNR ": " $0 }
+' "$INSTALL_DOCS_DIR"/*.md)
+if [[ -n "$CLONES" ]]; then
+  echo "FAIL: install procedures must name a canonical install command, not git clone (FEAT-013 DOC-02):" >&2
+  echo "$CLONES" >&2
+  exit 1
+fi
+echo "ok: install docs carry no git clone outside the Genie from-source section (FEAT-013 DOC-02, DOC-04)"
+
 echo
 echo "validate-install-consistency: PASS"

@@ -174,7 +174,7 @@ verify steps, and captures all screencasts in one invocation.
 | ADAPT-03 | Codex marketplace flow works | a clean Codex CLI env | documented Codex marketplace install flow runs | plugin appears in the runtime plugin list |
 | ADAPT-04 | Copilot instructions auto-discovered | a clean repo checkout | `gh copilot suggest "what HELIX modes exist?"` | response names align/frame/evolve/review modes |
 | GENIE-01,02,03 | Genie bundle installs and verifies | a clean Databricks workspace + admin PAT | `python scripts/install-genie.py && python scripts/verify-genie.py` | verification reports success without browser interaction |
-| DOC-01..04 | docs reflect verified reality | `docs/install/` contents | `grep -rn "git clone" docs/install/ \| grep -v "no-fork policy"` | zero matches in install procedure sections |
+| DOC-01..04 | docs reflect verified reality | `docs/install/` contents | `grep -rn "git clone" docs/install/` | zero matches, except the from-source "Manual install (no installer)" section of `databricks-genie.md`, which builds and uploads the same bundle that `genie-install` automates |
 | TEST-01..06 | Docker harness passes | `tests/install/` | `just install-test` | every runtime scenario produces a captured screencast in its directory |
 
 ### Non-Functional Requirements
