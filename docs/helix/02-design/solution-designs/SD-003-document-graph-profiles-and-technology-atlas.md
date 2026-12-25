@@ -30,7 +30,7 @@ remains.
 | ADR | Update in place; separate superseding ADR only on request, linked by `ddx.supersedes` / `superseded_by`. Authority is positional (design-activity artifact governing downstream work in the same flow). | `adr/meta.yml` |
 | Concerns | Registry of cross-cutting engineering practices, activated per project. Not a knowledge registry. | `workflows/concerns/`, `docs/helix/01-frame/concerns.md` |
 | Research-like types | `component-profile` (discover, optional): candidate-by-capability desk research with cited claims, scored alternatives and a verdict. | `00-discover/artifacts/component-profile/meta.yml` |
-| Presentation | `deliverable` (iterate): `deck`/`one-pager`/`brief`, driven by `deliverables/deliverable-mappings.yml`, rendered by `skills/helix/scripts/render-deck.js`. | `06-iterate/artifacts/deliverable/meta.yml` |
+| Presentation | `deliverable` (iterate): `deck`/`one-pager`/`brief`, driven by `deliverables/deliverable-mappings.yml`, rendered by `tools/documentor/src/documentor/deliverable/render-deck.js`. | `06-iterate/artifacts/deliverable/meta.yml` |
 | UMF / `umf-visual` | **No references in this repository.** | grep |
 
 ## 2. Gap analysis
