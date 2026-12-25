@@ -16,7 +16,7 @@
 <!-- helix:source src/documentor/architecture/tour.py sha256:701104c0bd7944d2 -->
 <!-- helix:source pyproject.toml sha256:9137939c435d9a97 -->
 <!-- helix:source justfile sha256:70068f1bcd44b7d9 -->
-<!-- helix:source ../../.github/workflows/test.yml sha256:f9b55e2f31023f5c -->
+<!-- helix:source ../../.github/workflows/test.yml sha256:25301412a5ca6999 -->
 <!-- helix:source src/documentor/catalog/ci/github-actions.yml sha256:40fbab08748e28bb -->
 <!-- helix:source tests/validate-package.sh sha256:04d10a286b09eec7 -->
 <!-- helix:source docs/helix/01-frame/prd.md#requirements sha256:faab177063c3e4e8 -->
