@@ -96,7 +96,11 @@ A `rev` is `git:<commit>` (7 to 40 hex) or `sha256:<64 hex>`; anything else fail
 
 By hand, read the lines added since `git merge-base <base-rev> HEAD`, including staged, unstaged and untracked work. An added comment line passes only if it is a URL reference, `SAFETY:` (Rust, with its continuation lines), `@covers US-<n>-AC<m>`, a bare `ADR-`/`CONTRACT-`/`TD-` reference, a license header, a build or codegen directive or shebang, a suppression carrying a reason or its closer, or an API doc comment on an externally consumed interface. Fail every other comment and every added suppression without a reason. Generated files are out of scope.
 
-The script exits 1 on a failure and 2 when the base or diff cannot be resolved; in CI it also exits 2 when the base contains HEAD. `--repo-wide` audits every line. It needs Git and `uv`, and no packages. It reports how many files it did not check.
+Skip a generated file if a leading comment starts with `@generated` or contains the standard `Code generated … DO NOT EDIT` notice at the start of its comment text. Only consider comment-only lines before the first line containing code. Code after a closing block comment ends the header on that line.
+
+Also skip paths listed in the repository-root `.comment-gate-generated` file. For a diff check, read that file from the merge base so a change to the list cannot exempt files in the same diff. For a repository-wide audit, read the working-tree copy. Use UTF-8, with an optional byte order mark, and put one literal repository-relative path per line. Trim surrounding whitespace and ignore blank lines and lines starting with `#`. An entry ending in `/` covers that directory and its descendants. All other entries match one exact path, including any glob characters. For example, `src/*.py` matches only a file literally named `*.py` in `src`. A missing list gives no exemptions. Stop and report an error if the list cannot be read or decoded, or if it is a symlink or another non-regular file.
+
+The script exits 1 for disallowed comments or suppressions. It exits 2 if it cannot resolve the base or diff, cannot read the generated-path list, or runs in CI with a base that contains HEAD. `--repo-wide` audits every line of each in-scope file. The script needs Git and `uv` and reports how many files it did not check.
 
 It checks recognized forms only:
 
