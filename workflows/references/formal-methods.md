@@ -59,7 +59,7 @@ Link analyzer/proof reports from the owning specification's evidence record unde
 
 | Field | Required content |
 |---|---|
-| Identity | Requirement/property IDs; model, configuration, mapped production functions, and the commit at which that mapping was last confirmed |
+| Identity | Requirement/property IDs; model, configuration, mapped production functions, confirmed commit, and function digest where supported |
 | Tool | Tool/version and relevant runtime/dependency versions |
 | Reproduction | Exact command, environment, complete config and input references |
 | Scope | Domains, bounds, assumptions, abstractions, exclusions and property coverage |
@@ -90,9 +90,13 @@ implementation behavior refines that model.
 A model that stays green while production moves away from it gives false
 assurance. Keep every model tied to live code with four rules:
 
-1. **Mapped functions and confirmed commit**: record the production functions
-   each model stands for and the commit at which that mapping was last
-   confirmed. Check that production still calls those functions.
+1. **Mapped functions, confirmed commit, and digest**: record the production
+   functions each model stands for and the commit at which that mapping was
+   last confirmed. Check that production still calls those functions. Where the
+   stack allows it, record a digest of the mapped functions next to the
+   confirmed commit so a deterministic check reports `out of date` when the
+   digest no longer matches; a person or agent then decides the outcome, while
+   the program only reports that the code moved.
 2. **One explicit outcome after a change**: whenever mapped code, requirements,
    or the model changes, record exactly one outcome:
    - `in sync` — mapped functions and guards still match the model, the check

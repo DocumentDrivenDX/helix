@@ -39,13 +39,13 @@ For precise-only work, record semantic review instead of inventing a tool pass.
 
 ## Build
 
-Implement the enforcing guards, record the production functions each model
-stands for and the commit at which that mapping is confirmed, and map actual
-code locations/tests to model elements. Review the mapping and rerun affected
-analysis before claiming its level satisfied. Keep run metadata and results
-with verification evidence. Do not substitute model-green for tests or
-full-system exercise. A fenced landing model does not establish that external
-side effects are fenced.
+Implement the enforcing guards, map actual code locations/tests to model
+elements, and record the mapped production functions, confirmed commit, and
+function digest (where supported) per `workflows/references/formal-methods.md`
+§Model Upkeep. Review the mapping and rerun affected analysis before claiming
+its level satisfied. Keep run metadata and results with verification evidence.
+Do not substitute model-green for tests or full-system exercise. A fenced
+landing model does not establish that external side effects are fenced.
 
 ## Deploy
 
@@ -58,27 +58,25 @@ justification and residual risk; deployment does not automatically prove it.
 ## Iterate
 
 Incidents and counterexamples refine governing requirements, model and tests.
-After a change to mapped code, requirements, model, assumptions, bounds, or
-tool/config, record exactly one upkeep outcome: `in sync`, `updated`,
-`found a bug`, or `out of date` (which blocks the formal assurance claim, not
-the merge). After any update, put a known old fault back into the code or model
-and show that the model fails, then remove it and re-verify. Remove or rename
-any model that proves an uncalled or wrong function rather than keeping it as
-green evidence. Keep old results as history, clearly stale for current claims.
-Revisit the selected level when risk or complexity changes.
+When mapped code, requirements, model, assumptions, bounds, or tool/config
+change—or a digest check flags drift—apply `workflows/references/formal-methods.md`
+§Model Upkeep to record the upkeep outcome, verify updates by fault injection,
+and retire or rename wrong proofs. Keep old results as history, clearly stale
+for current claims. Revisit the selected level when risk or complexity changes.
 
 ## Review and Align
 
 Check property authority, applicability and chosen level, non-vacuity,
-reproducibility, live mapped production functions, confirmed commit, upkeep
-outcome, and correspondence. Separate model findings, implementation findings
-and missing evidence. Preserve legacy artifact validity: adoption gaps block
-dependent scoped readiness, not unrelated work or all old documents.
+reproducibility, correspondence, and upkeep status
+(`workflows/references/formal-methods.md` §Model Upkeep). Separate model
+findings, implementation findings and missing evidence. Preserve legacy
+artifact validity: adoption gaps block dependent scoped readiness, not
+unrelated work or all old documents.
 
 ## Quality Gates
 
-- Affected slices: chosen-level evidence is complete and current; failures, unknown/incomplete outcomes, and `out of date` models block that assurance claim (an `out of date` model blocks the claim, not unrelated merges).
-- Upkeep: every model names the live production functions it stands for and its last-confirmed commit; updated models show a failing check when a known old fault is re-injected; proofs of uncalled or wrong functions are removed or renamed, never kept green.
+- Affected slices: chosen-level evidence is complete and current; failures, unknown/incomplete outcomes, and `out of date` models block that assurance claim (not unrelated merges).
+- Upkeep: mapped live functions, confirmed commit (and digest where supported), upkeep outcome, and post-update fault injection satisfy `workflows/references/formal-methods.md` §Model Upkeep.
 - Precise-only: semantic review records states/transitions, property authority and assumptions; no machine-checked claim.
 - Executable/proof: observed command and tool/config revision, checked properties, bounds/assumptions, witnesses and applicable negative controls.
 - Implementation claim: reviewed correspondence and implementation verification remain required; model-only evidence is insufficient.

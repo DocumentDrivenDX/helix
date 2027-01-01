@@ -49,6 +49,11 @@ each run.
 7. **Order repairs "deletes code" before "adds code."** Rank repairs that
    delete dead code, duplicate paths, or unused exports ahead of repairs that
    add new code or abstractions.
+8. **Turn decidable findings into checks.** When a program can decide a finding
+   (a size, an import, a list of writers, a date), the repair includes a
+   deterministic check with a committed baseline so later runs no longer spend
+   a reader on it. Save the reading part of the review for what only a reader
+   can judge.
 
 Keep the run read-only on product code unless edits are separately authorized;
 update only the findings ledger and review report when requested.
