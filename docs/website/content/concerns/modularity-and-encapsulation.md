@@ -24,18 +24,19 @@ Neighbors: `architecture-style` (macro direction; enforces chosen rules includin
 
 ## Constraints
 
-- **Ownership & minimal API**: modules own types/state; callers never touch internals or bypass invariants.
+- **Ownership & minimal API**: modules own types and state; each change of state (for example closing an account, finishing a job, or applying an event) has one owning writer, and callers go through that owner rather than duplicating the transition or bypassing invariants.
 - **Type separation**: separate domain types/invariants from orchestration, transport, persistence, and vendor types; prefer pure domain types (pure computational external libraries allowed).
 - **Acyclic dependencies**: record allowed/forbidden edges; reject cycles. Exceptions need authority + alternative verification; never silently allow cycles or widen baselines.
 - **Integration ownership**: one named module per external integration translating vendor data/errors/transport (no SDK sprawl or shared-types dumping ground).
 - **Wiring policy**: document construction — composition root for inversion; `classic-layered` may use local construction/concrete data access when coupling is recorded.
-- **Automated + semantic checks**: enforce via visibility/package rules and dependency checks; record semantic review obligations (import checks alone do not prove encapsulation).
+- **Automated + semantic checks**: enforce via visibility/package rules, dependency checks, and allowed-writer checks. A check that cannot fail is not a check: commit the lists of allowed imports and allowed state writers so any new edge or unlisted writer fails until changed on purpose, and lists only get shorter without an explicit override. Record semantic review obligations (import checks alone do not prove encapsulation).
 
 ## Drift Signals (anti-patterns to reject in review)
 
 - SDK/ORM/transport sprawl; vendor-owned core types or integration DTOs reused as domain models without recorded coupling
 - Public mutable internals, bypassable invariants, cycles, cross-module private access, grab-bag utils
-- Unchecked boundaries, checker lacking forbidden-edge negative control, or baselines/exceptions widened for new violations
+- The same change of state written in multiple files instead of one owning writer
+- Unchecked boundaries, a check that cannot fail (lacking a forbidden-edge or unlisted-writer negative control), or committed allowlists/baselines widened for new violations
 
 ## When to use
 
@@ -88,23 +89,34 @@ including type ownership, API visibility, invariants, translation, and style fit
 
 Do not copy normative signatures into Architecture or TD. Shared interface details
 belong in Contracts; module maps may name APIs and reference their Contract IDs.
+Give each key state transition one owning module, and commit the allowed-imports
+list and the allowed-writers list (the files permitted to write that state) so
+the boundary check fails whenever a new edge or unlisted writer appears.
 
 ## Build
 
-Establish the map and a stack-appropriate dependency checker before dependent
-feature work. Use one command in local checks, pre-commit, and CI; prove both an
-allowed dependency passes and a forbidden dependency fails. Test the real checker,
-not a test-only clone. Use compiler/package visibility where available; supplement
-unsupported checks with explicitly named review evidence.
+Establish the map and a stack-appropriate boundary checker before dependent
+feature work. Use one command in local checks, pre-commit, and CI. A check that
+cannot fail is not a check: prove that an allowed import passes, a forbidden
+import fails, and an unlisted file writing a guarded state fails. Test the real
+checker, not a test-only clone. Commit the lists of allowed imports and allowed
+state writers; any new edge or writer fails until someone changes the list on
+purpose, and committed lists only get shorter. Use compiler/package visibility
+where available; supplement unsupported checks with explicitly named review
+evidence.
 
 Changes add code to its owning module, not whichever orchestrator is convenient.
-New external integrations get a named module. Preserve minimal exports and avoid
-passing mutable internal state across public interfaces.
+Each change of state (for example closing an account, finishing a job, or
+applying an event) lives in one owning writer; callers invoke that owner rather
+than copying the transition. New external integrations get a named module.
+Preserve minimal exports and avoid passing mutable internal state across public
+interfaces.
 
 ## Test
 
-- Run the actual import checker against allowed and forbidden edges; prove cycle
-  and private-access detection where the chosen tool supports them.
+- Run the actual boundary checker against allowed and forbidden edges and
+  against an unlisted writer for a guarded state; prove cycle and private-access
+  detection where the chosen tool supports them.
 - Test invariants through public APIs, including mutation/invalid-state rejection
   where applicable. Check vendor/ORM/transport shapes do not leak into APIs unless
   deliberately accepted by the selected architecture style.
@@ -117,8 +129,11 @@ passing mutable internal state across public interfaces.
 
 Inventory specific violations by source and target, with remediation
 work. Baseline only existing violations; unchanged debt may remain while new edges
-fail. Baseline/adoption/checker work may execute before the gate exists; dependent
-feature work is not ready. Tighten the baseline as remediation lands.
+fail. When existing code writes the same change of state in multiple files,
+commit the current list of allowed writers so no new writer can appear, then
+shorten the list as copies fold into the single owner. Baseline/adoption/checker
+work may execute before the gate exists; dependent feature work is not ready.
+Tighten the baseline as remediation lands.
 
 Overrides may adapt enforcement mechanisms. Departures require an exception with
 exact scope, governing authority, rationale, alternative verification, and
@@ -127,7 +142,12 @@ hide new violations is not valid adoption.
 
 ## Review and Align
 
-Compare current imports and public surfaces with the map and Contracts within the
-requested scope. Report missing baseline, incomplete boundary evidence, unmeasured
-checker gates, and new violations as blocking readiness findings. Preserve legacy
-artifact validity and report adoption gaps separately from structural validation.
+Compare current imports, public surfaces, and state-transition writers with the
+map and Contracts within the requested scope. Report missing baseline,
+incomplete boundary evidence, checks that cannot fail, duplicated state
+transitions, and new violations as blocking readiness findings. A structural
+finding beyond a mechanical gate failure must name its price today (changes
+that had to be made twice, files touched per change, or faults that came from
+it) and what the repair removes; without a price it is a note, not a finding.
+Preserve legacy artifact validity and report adoption gaps separately from
+structural validation.

@@ -68,6 +68,8 @@ Every ratchet has five components:
   level.
 - Measurement commands must be deterministic and reproducible. Flaky metrics
   make ratchets harmful.
+- A check that cannot fail is not a check: prove each ratchet fails on a
+  synthetic regression before trusting a green run.
 
 ### Enforcement Interface
 
@@ -168,6 +170,12 @@ projects start at the worst value in the tree today. Raising a ceiling, or addin
 `eslint-disable` / `biome-ignore` for one of these rules, is a blocking regression, resolved by
 splitting the code, never by relaxing the check. Adopting projects enforce it in the same gate as the
 other ratchets through the concern's `check_ceilings.py` and `just lint`.
+
+**Allowlist sub-ratchet (list only gets shorter)**: the `modularity-and-encapsulation` concern enforces
+module boundaries and single-owner state transitions through committed lists of allowed imports and
+allowed state writers. Any new import edge or unlisted writer fails the check until someone changes the
+list on purpose. The list is a ratchet: entries may only be removed as debt is eliminated, never added
+without the override protocol.
 
 ### Test Coverage Ratchet
 

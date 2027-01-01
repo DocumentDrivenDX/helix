@@ -125,7 +125,7 @@ Prefer the first matching route:
 | Run an optimization experiment | experiment |
 | Bootstrap a new project from bare intent (name, research, vision, scaffold) | genesis |
 | Drive a plan or completed work to convergence (adversarial review, fix, re-review until clean) | converge |
-| Explicitly audit a named scope across specs, implementation, and tests | project-audit |
+| Explicitly audit a named scope, or run a standing review of main | project-audit |
 | Decompose an oversized code module into encapsulated units behind a verify gate | decompose-module |
 | Build end-to-end coverage as a ladder of real-client scenarios | e2e-ladder |
 | Turn governed artifacts into a client/exec deck, one-pager, or brief | present |

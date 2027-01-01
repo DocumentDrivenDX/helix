@@ -29,7 +29,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
 | Run an optimization experiment | [experiment](experiment) |
 | Bootstrap a new project from bare intent (name, research, vision, scaffold) | [genesis](genesis) |
 | Drive a plan or completed work to convergence (adversarial review, fix, re-review until clean) | [converge](converge) |
-| Explicitly audit a named scope across specs, implementation, and tests | [project-audit](project-audit) |
+| Explicitly audit a named scope, or run a standing review of main | [project-audit](project-audit) |
 | Decompose an oversized code module into encapsulated units behind a verify gate | [decompose-module](decompose-module) |
 | Build end-to-end coverage as a ladder of real-client scenarios | [e2e-ladder](e2e-ladder) |
 | Turn governed artifacts into a client/exec deck, one-pager, or brief | [present](present) |
@@ -57,7 +57,7 @@ Generated from [`skills/helix/SKILL.md`](https://github.com/DocumentDrivenDX/hel
   {{< card link="iterate" title="Iterate" subtitle="Use to plan or report a human iteration: sequence a roadmap, define workstreams, cut an iteration plan from the backlog and roadmap, or record status against t…" >}}
   {{< card link="polish" title="Polish" subtitle="Use when the user asks to decompose or refine work items for a named scope. Infer the scope from the task; ask when it is unclear. Do not select all open work…" >}}
   {{< card link="present" title="Present" subtitle="Use to turn governed artifacts into a deck, brief, or one-pager a client, sponsor, or executive can read or watch on the first try. Output: a `deliverable` art…" >}}
-  {{< card link="project-audit" title="Project Audit" subtitle="Use only when the user explicitly asks for an implementation audit of what is built. Aligning a named system or component (`align`) already inspects its code a…" >}}
+  {{< card link="project-audit" title="Project Audit" subtitle="Use when the user asks for an implementation audit of what is built, or for a standing review of the whole `main` branch. Aligning a named system or component…" >}}
   {{< card link="refresh" title="Refresh" subtitle="Use to bring every artifact instance under a project HELIX tree up to date on material content expectations in the current templates and prompts. Refresh is `m…" >}}
   {{< card link="review" title="Review" subtitle="Use for an explicitly requested fresh-eyes review of a plan, artifact, change, or implementation." >}}
   {{< card link="runtime-handoff" title="Runtime Handoff" subtitle="Use when a workflow mode concludes that the next step is execution, source control, packaging, or a long-lived operator loop. HELIX does not own those surfaces…" >}}

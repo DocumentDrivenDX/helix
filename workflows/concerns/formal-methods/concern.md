@@ -24,12 +24,13 @@ Owns precise behavioral specs (state, rules, transitions, assumptions) and analy
 - **Bounded assumptions**: declare init, transitions, exclusions, abstractions, bounds, env assumptions. Liveness requires explicit fairness, availability, time—never infer from safety/finite traces.
 - **Distinct outcomes**: separate violation, bounded pass, proof, unknown/incomplete/error (timeout/OOM/unsupported/unchecked ≠ pass; bounded ≠ unrestricted proof).
 - **Non-vacuous models**: reachable witnesses for success and failure/recovery; weaken a guard for targeted violation (replayable counterexample where supported; crash ≠ negative control). Deductive proofs check assumption consistency + valid cases; log unsupported negative controls.
-- **Correspondence & freshness**: map properties to code/enforcement/tests (mark gaps); turn counterexamples into regressions (not refinement proof). Log command, tool version, revision, coverage, bounds, result, counterexamples; invalidate on requirement/model/config/assumption/tool/code changes. Running `verification` stays required; illustrative models give zero assurance.
+- **Correspondence & upkeep**: map each model to the production functions it stands for and the commit last confirmed, plus tests and gaps; turn counterexamples into regressions (not refinement proof). Log command, tool version, revision, coverage, bounds, result, counterexamples. After a change to mapped code, requirements, or the model, record one outcome: `in sync`, `updated`, `found a bug`, or `out of date` (blocks the assurance claim, not the merge). After an update, put a known old fault back into the code or model and show that the model fails. Remove or rename any proof of an uncalled or wrong function; never keep it as green evidence. Running `verification` stays required; illustrative models give zero assurance.
 
 ## Drift Signals
 
 - Informal diagram as checked spec; bounded check as production proof; silent fairness; safety as liveness
 - Vacuous pass (unreachable success/recovery); mutant crash instead of violation; unmapped model or stale evidence
+- Proof of an uncalled or wrong function kept as green evidence; missing confirmed commit or upkeep outcome; updated model not checked by re-injecting a known old fault
 - Heavy proof forced on all concurrency; excluded slice blocked on analyzer
 
 ## When to use

@@ -59,11 +59,11 @@ Link analyzer/proof reports from the owning specification's evidence record unde
 
 | Field | Required content |
 |---|---|
-| Identity | Requirement/property IDs; model, configuration and mapped source revisions or digests |
+| Identity | Requirement/property IDs; model, configuration, mapped production functions, and the commit at which that mapping was last confirmed |
 | Tool | Tool/version and relevant runtime/dependency versions |
 | Reproduction | Exact command, environment, complete config and input references |
 | Scope | Domains, bounds, assumptions, abstractions, exclusions and property coverage |
-| Outcome | Reviewed specification, completed bounded check, checked proof, violation, or unknown/incomplete/error |
+| Outcome | Reviewed specification, completed bounded check, checked proof, violation, or unknown/incomplete/error; plus upkeep outcome (`in sync`, `updated`, `found a bug`, or `out of date`) |
 | Non-vacuity | Reachable witnesses, negative-control result and replay evidence where supported |
 | Correspondence | Code/enforcement/test mapping and reviewed residual gaps |
 | Review | Reviewer, decision, limitations, and changes that require rechecking |
@@ -80,9 +80,36 @@ Store counterexample traces and preserve stale results as history.
 | [Property ID, state or action] | [Feature/story/Contract reference] | [Actual file/symbol/revision] | [Named test and result] | [Unmapped, abstraction or residual risk] |
 
 Review whether modeled atomic actions match real transaction/lock boundaries,
-whether guards use authoritative state, and whether failures between operations
-are represented. A test derived from a model is useful but does not by itself
-establish that every implementation behavior refines that model.
+whether guards use authoritative state, whether production still calls every
+mapped function, and whether failures between operations are represented. A
+test derived from a model is useful but does not by itself establish that every
+implementation behavior refines that model.
+
+## Model Upkeep
+
+A model that stays green while production moves away from it gives false
+assurance. Keep every model tied to live code with four rules:
+
+1. **Mapped functions and confirmed commit**: record the production functions
+   each model stands for and the commit at which that mapping was last
+   confirmed. Check that production still calls those functions.
+2. **One explicit outcome after a change**: whenever mapped code, requirements,
+   or the model changes, record exactly one outcome:
+   - `in sync` — mapped functions and guards still match the model, the check
+     passes, and the confirmed commit is updated.
+   - `updated` — the model or mapping changed to match intended behavior,
+     passed, and survived fault injection below.
+   - `found a bug` — the check exposed a defect in code or specification;
+     record the counterexample and track the fix.
+   - `out of date` — the code moved ahead of the model; this blocks the formal
+     assurance claim, not the merge.
+3. **Fault injection after every update**: after updating a model or its mapped
+   code, put a known old fault back into the code or the model and show that
+   the model fails, then remove the fault and confirm it passes again.
+4. **Remove or rename wrong proofs**: if production no longer calls the modeled
+   function, or the model proves a different function than production runs,
+   remove or rename the model. Never keep a proof of the wrong function as
+   green evidence.
 
 ## Methods and Tool Choice
 

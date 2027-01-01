@@ -55,7 +55,7 @@ Check `modularity-and-encapsulation` selection and realization across relevant A
 ## OpenTelemetry and Formal Methods Alignment
 
 - When selected `o11y-otel` practices apply, check their Artifact Impact against owning artifacts (conditional trace context, pre-sink privacy, transport ownership, bounded retrieval, capture-loss disclosures) and inspect actual receiver/correlation, duplicate-ingestion, and failure evidence (`workflows/references/agent-diagnostics.md`).
-- For selected `formal-methods`, compare owning requirements, Contracts, and designs with chosen scope/rigor, current analysis results, bounds/assumptions, reachable witnesses, negative controls, and model/code/test correspondence (`workflows/references/formal-methods.md`). Safety analysis does not prove liveness or production correctness.
+- For selected `formal-methods`, compare owning requirements, Contracts, and designs with chosen scope/rigor, current analysis results, bounds/assumptions, reachable witnesses, negative controls, mapped live production functions, confirmed commit, upkeep outcome, and model/code/test correspondence (`workflows/references/formal-methods.md`). Safety analysis does not prove liveness or production correctness.
 
 ## Fan-out
 

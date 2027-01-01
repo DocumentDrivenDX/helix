@@ -34,12 +34,13 @@ Owns precise behavioral specs (state, rules, transitions, assumptions) and analy
 - **Bounded assumptions**: declare init, transitions, exclusions, abstractions, bounds, env assumptions. Liveness requires explicit fairness, availability, time—never infer from safety/finite traces.
 - **Distinct outcomes**: separate violation, bounded pass, proof, unknown/incomplete/error (timeout/OOM/unsupported/unchecked ≠ pass; bounded ≠ unrestricted proof).
 - **Non-vacuous models**: reachable witnesses for success and failure/recovery; weaken a guard for targeted violation (replayable counterexample where supported; crash ≠ negative control). Deductive proofs check assumption consistency + valid cases; log unsupported negative controls.
-- **Correspondence & freshness**: map properties to code/enforcement/tests (mark gaps); turn counterexamples into regressions (not refinement proof). Log command, tool version, revision, coverage, bounds, result, counterexamples; invalidate on requirement/model/config/assumption/tool/code changes. Running `verification` stays required; illustrative models give zero assurance.
+- **Correspondence & upkeep**: map each model to the production functions it stands for and the commit last confirmed, plus tests and gaps; turn counterexamples into regressions (not refinement proof). Log command, tool version, revision, coverage, bounds, result, counterexamples. After a change to mapped code, requirements, or the model, record one outcome: `in sync`, `updated`, `found a bug`, or `out of date` (blocks the assurance claim, not the merge). After an update, put a known old fault back into the code or model and show that the model fails. Remove or rename any proof of an uncalled or wrong function; never keep it as green evidence. Running `verification` stays required; illustrative models give zero assurance.
 
 ## Drift Signals
 
 - Informal diagram as checked spec; bounded check as production proof; silent fairness; safety as liveness
 - Vacuous pass (unreachable success/recovery); mutant crash instead of violation; unmapped model or stale evidence
+- Proof of an uncalled or wrong function kept as green evidence; missing confirmed commit or upkeep outcome; updated model not checked by re-injecting a known old fault
 - Heavy proof forced on all concurrency; excluded slice blocked on analyzer
 
 ## When to use
@@ -101,11 +102,13 @@ For precise-only work, record semantic review instead of inventing a tool pass.
 
 ## Build
 
-Implement the enforcing guards and map actual code locations/tests to model
-elements. Review the mapping and rerun affected analysis before claiming its
-level satisfied. Keep run metadata and results with verification evidence.
-Do not substitute model-green for tests or full-system exercise. A fenced
-landing model does not establish that external side effects are fenced.
+Implement the enforcing guards, record the production functions each model
+stands for and the commit at which that mapping is confirmed, and map actual
+code locations/tests to model elements. Review the mapping and rerun affected
+analysis before claiming its level satisfied. Keep run metadata and results
+with verification evidence. Do not substitute model-green for tests or
+full-system exercise. A fenced landing model does not establish that external
+side effects are fenced.
 
 ## Deploy
 
@@ -118,20 +121,27 @@ justification and residual risk; deployment does not automatically prove it.
 ## Iterate
 
 Incidents and counterexamples refine governing requirements, model and tests.
-Recheck affected evidence after model, assumptions, bounds, tool/config or mapped
-implementation changes. Keep old results as history, clearly stale for current
-claims. Revisit the selected level when risk or complexity changes.
+After a change to mapped code, requirements, model, assumptions, bounds, or
+tool/config, record exactly one upkeep outcome: `in sync`, `updated`,
+`found a bug`, or `out of date` (which blocks the formal assurance claim, not
+the merge). After any update, put a known old fault back into the code or model
+and show that the model fails, then remove it and re-verify. Remove or rename
+any model that proves an uncalled or wrong function rather than keeping it as
+green evidence. Keep old results as history, clearly stale for current claims.
+Revisit the selected level when risk or complexity changes.
 
 ## Review and Align
 
 Check property authority, applicability and chosen level, non-vacuity,
-reproducibility and correspondence. Separate model findings, implementation
-findings and missing evidence. Preserve legacy artifact validity: adoption gaps
-block dependent scoped readiness, not unrelated work or all old documents.
+reproducibility, live mapped production functions, confirmed commit, upkeep
+outcome, and correspondence. Separate model findings, implementation findings
+and missing evidence. Preserve legacy artifact validity: adoption gaps block
+dependent scoped readiness, not unrelated work or all old documents.
 
 ## Quality Gates
 
-- Affected slices: chosen-level evidence is complete and current; failures and unknown/incomplete outcomes block that assurance claim.
+- Affected slices: chosen-level evidence is complete and current; failures, unknown/incomplete outcomes, and `out of date` models block that assurance claim (an `out of date` model blocks the claim, not unrelated merges).
+- Upkeep: every model names the live production functions it stands for and its last-confirmed commit; updated models show a failing check when a known old fault is re-injected; proofs of uncalled or wrong functions are removed or renamed, never kept green.
 - Precise-only: semantic review records states/transitions, property authority and assumptions; no machine-checked claim.
 - Executable/proof: observed command and tool/config revision, checked properties, bounds/assumptions, witnesses and applicable negative controls.
 - Implementation claim: reviewed correspondence and implementation verification remain required; model-only evidence is insufficient.

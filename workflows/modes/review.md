@@ -17,8 +17,11 @@ or implementation.
    Verify factual claims about tests, coverage, or metrics before relying on
    them. A claim that behavior is wrong stays only when a run shows the
    command, the output, and how that output breaks the governing statement.
-   A design risk or a planning gap may stay as a reasoned finding. Preserve
-   security, correctness, and user-authorized stop rules.
+   A design risk or a planning gap may stay as a reasoned finding. A finding
+   about structure names its price today (changes that had to be made twice,
+   files touched per change, or faults that came from it) and what the repair
+   removes; without a price it is a note, not a finding. Preserve security,
+   correctness, and user-authorized stop rules.
 4. Separate confirmed defects from uncertain observations and optional
    improvements.
 
@@ -60,7 +63,7 @@ hand: `workflows/references/without-scripts.md`); its whole-tree audit is
 
 ## Source-Code Boundaries
 
-For source changes, review `modularity-and-encapsulation` against Architecture, Contracts, and the project checker evidence. Inspect relevant imports, exports, mutable state/invariants, vendor-type leakage, integration translation and construction ownership. Respect the chosen style and authorized exceptions. Report missing adoption or new violations; do not infer semantics from a populated table.
+For source changes, review `modularity-and-encapsulation` against Architecture, Contracts, and the project checker evidence. Inspect relevant imports, exports, single-owner state transitions, mutable state/invariants, vendor-type leakage, integration translation, construction ownership, and committed allowed-imports and allowed-writers lists. Respect the chosen style and authorized exceptions. Report missing adoption, checks that cannot fail, or new violations; do not infer semantics from a populated table.
 
 ## Fan-out
 
